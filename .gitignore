@@ -1,0 +1,42 @@
+# Data and large artifacts
+data/raw/
+data/processed/
+*.csv
+*.parquet
+*.zip
+
+# Model weights and checkpoints
+models/*.pt
+models/*.pth
+models/*.onnx
+models/*.bin
+models/*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# Credentials and environment
+.env
+.env.*
+kaggle.json
+access_token
+*.key
+*.pem
+*token*
+
+# Python and virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Logs and temp
+logs/
+*.log
+samples/overlays/

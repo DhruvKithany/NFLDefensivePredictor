@@ -1,0 +1,48 @@
+seed: 42
+
+paths:
+  rawDir: "data/raw"
+  processedDir: "data/processed"
+  snapParquet: "data/processed/snapPositions.parquet"
+  nflverseParquet: "data/processed/nflversePlays.parquet"
+  modelsDir: "models"
+  samplesDir: "samples"
+  overlaysDir: "samples/overlays"
+
+data:
+  kaggleDataset: "ameau01/nfl-big-data-bowl-2025-archived-data"
+  nflverseSeasons: [2022, 2023, 2024]
+  trainFrac: 0.70
+  valFrac: 0.15
+  testFrac: 0.15
+  shrinkageM: 30.0
+
+phase1:
+  nEstimators: 300
+  learningRate: 0.05
+  numLeaves: 31
+  minChildSamples: 30
+  subsample: 0.8
+  colsampleBytree: 0.8
+
+phase2:
+  nEstimators: 300
+  learningRate: 0.05
+  numLeaves: 31
+  minChildSamples: 25
+  posNoiseStd: 0.6
+  farFieldDropoutProb: 0.15
+  farFieldDistYards: 18.0
+  augCopies: 2
+
+phase3:
+  detectorModel: "yolov8n.pt"
+  confThreshold: 0.25
+  minPlayers: 10
+  minLines: 4
+  fieldLengthYards: 120.0
+  fieldWidthYards: 53.333
+
+phase4:
+  topKPlays: 5
+  bootstrapSamples: 20
