@@ -1,0 +1,227 @@
+{
+  "shell_noAug_cleanTest": {
+    "accuracy": 0.7125,
+    "logLoss": 0.6087,
+    "ece": 0.0111,
+    "baselineAccuracy": 0.5391,
+    "baselineLogLoss": 0.91,
+    "nSamples": 1534
+  },
+  "shell_noAug_noisyTest": {
+    "accuracy": 0.6825,
+    "logLoss": 0.6673,
+    "ece": 0.0309,
+    "baselineAccuracy": 0.5391,
+    "baselineLogLoss": 0.91,
+    "nSamples": 1534
+  },
+  "shell_withAug_cleanTest": {
+    "accuracy": 0.721,
+    "logLoss": 0.6059,
+    "ece": 0.0128,
+    "baselineAccuracy": 0.5391,
+    "baselineLogLoss": 0.91,
+    "nSamples": 1534
+  },
+  "shell_withAug_noisyTest": {
+    "accuracy": 0.6936,
+    "logLoss": 0.6398,
+    "ece": 0.0152,
+    "baselineAccuracy": 0.5391,
+    "baselineLogLoss": 0.91,
+    "nSamples": 1534
+  },
+  "shell_classes": [
+    "Other",
+    "Single-High",
+    "Two-High"
+  ],
+  "manZone_noAug_cleanTest": {
+    "accuracy": 0.8018,
+    "logLoss": 0.4793,
+    "ece": 0.0241,
+    "baselineAccuracy": 0.6975,
+    "baselineLogLoss": 0.7413,
+    "nSamples": 1534
+  },
+  "manZone_noAug_noisyTest": {
+    "accuracy": 0.7666,
+    "logLoss": 0.5544,
+    "ece": 0.0357,
+    "baselineAccuracy": 0.6975,
+    "baselineLogLoss": 0.7413,
+    "nSamples": 1534
+  },
+  "manZone_withAug_cleanTest": {
+    "accuracy": 0.809,
+    "logLoss": 0.4708,
+    "ece": 0.0149,
+    "baselineAccuracy": 0.6975,
+    "baselineLogLoss": 0.7413,
+    "nSamples": 1534
+  },
+  "manZone_withAug_noisyTest": {
+    "accuracy": 0.7784,
+    "logLoss": 0.5205,
+    "ece": 0.0296,
+    "baselineAccuracy": 0.6975,
+    "baselineLogLoss": 0.7413,
+    "nSamples": 1534
+  },
+  "manZone_classes": [
+    "Man",
+    "Other",
+    "Zone"
+  ],
+  "coverage_noAug_cleanTest": {
+    "accuracy": 0.5111,
+    "logLoss": 1.2663,
+    "ece": 0.0248,
+    "baselineAccuracy": 0.3292,
+    "baselineLogLoss": 1.7326,
+    "nSamples": 1534
+  },
+  "coverage_noAug_noisyTest": {
+    "accuracy": 0.4687,
+    "logLoss": 1.3579,
+    "ece": 0.0475,
+    "baselineAccuracy": 0.3292,
+    "baselineLogLoss": 1.7326,
+    "nSamples": 1534
+  },
+  "coverage_withAug_cleanTest": {
+    "accuracy": 0.5169,
+    "logLoss": 1.2525,
+    "ece": 0.026,
+    "baselineAccuracy": 0.3292,
+    "baselineLogLoss": 1.7326,
+    "nSamples": 1534
+  },
+  "coverage_withAug_noisyTest": {
+    "accuracy": 0.487,
+    "logLoss": 1.3313,
+    "ece": 0.026,
+    "baselineAccuracy": 0.3292,
+    "baselineLogLoss": 1.7326,
+    "nSamples": 1534
+  },
+  "coverage_classes": [
+    "Cover-0",
+    "Cover-1",
+    "Cover-2",
+    "Cover-3",
+    "Cover-6",
+    "Other",
+    "Quarters"
+  ],
+  "blitz_noAug_cleanTest": {
+    "accuracy": 0.7744,
+    "logLoss": 0.4674,
+    "ece": 0.0085,
+    "baselineAccuracy": 0.7269,
+    "baselineLogLoss": 0.5864,
+    "nSamples": 1534
+  },
+  "blitz_noAug_noisyTest": {
+    "accuracy": 0.7425,
+    "logLoss": 0.5103,
+    "ece": 0.0223,
+    "baselineAccuracy": 0.7269,
+    "baselineLogLoss": 0.5864,
+    "nSamples": 1534
+  },
+  "blitz_withAug_cleanTest": {
+    "accuracy": 0.7777,
+    "logLoss": 0.463,
+    "ece": 0.0208,
+    "baselineAccuracy": 0.7269,
+    "baselineLogLoss": 0.5864,
+    "nSamples": 1534
+  },
+  "blitz_withAug_noisyTest": {
+    "accuracy": 0.7647,
+    "logLoss": 0.4885,
+    "ece": 0.0191,
+    "baselineAccuracy": 0.7269,
+    "baselineLogLoss": 0.5864,
+    "nSamples": 1534
+  },
+  "blitz_classes": [
+    "NoBlitz",
+    "Blitz"
+  ],
+  "runBox_noAug_cleanTest": {
+    "accuracy": 1.0,
+    "logLoss": 0.0,
+    "ece": 0.0,
+    "baselineAccuracy": 0.5862,
+    "baselineLogLoss": 0.947,
+    "nSamples": 998
+  },
+  "runBox_noAug_noisyTest": {
+    "accuracy": 0.8016,
+    "logLoss": 3.0054,
+    "ece": 0.1984,
+    "baselineAccuracy": 0.5862,
+    "baselineLogLoss": 0.947,
+    "nSamples": 998
+  },
+  "runBox_withAug_cleanTest": {
+    "accuracy": 0.987,
+    "logLoss": 0.1076,
+    "ece": 0.076,
+    "baselineAccuracy": 0.5862,
+    "baselineLogLoss": 0.947,
+    "nSamples": 998
+  },
+  "runBox_withAug_noisyTest": {
+    "accuracy": 0.7966,
+    "logLoss": 0.5621,
+    "ece": 0.0859,
+    "baselineAccuracy": 0.5862,
+    "baselineLogLoss": 0.947,
+    "nSamples": 998
+  },
+  "runBox_classes": [
+    "Heavy(8+)",
+    "Light(<=6)",
+    "Standard(7)"
+  ],
+  "runFront_noAug_cleanTest": {
+    "accuracy": 1.0,
+    "logLoss": 0.0001,
+    "ece": 0.0001,
+    "baselineAccuracy": 0.5691,
+    "baselineLogLoss": 0.9813,
+    "nSamples": 998
+  },
+  "runFront_noAug_noisyTest": {
+    "accuracy": 0.6733,
+    "logLoss": 4.8561,
+    "ece": 0.3386,
+    "baselineAccuracy": 0.5691,
+    "baselineLogLoss": 0.9813,
+    "nSamples": 998
+  },
+  "runFront_withAug_cleanTest": {
+    "accuracy": 0.988,
+    "logLoss": 0.1379,
+    "ece": 0.1019,
+    "baselineAccuracy": 0.5691,
+    "baselineLogLoss": 0.9813,
+    "nSamples": 998
+  },
+  "runFront_withAug_noisyTest": {
+    "accuracy": 0.6924,
+    "logLoss": 0.7075,
+    "ece": 0.1278,
+    "baselineAccuracy": 0.5691,
+    "baselineLogLoss": 0.9813,
+    "nSamples": 998
+  },
+  "runFront_classes": [
+    "3-Down",
+    "4-Down",
+    "5-Down"
+  ]
+}
