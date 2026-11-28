@@ -1,0 +1,272 @@
+import os
+import cv2
+import numpy as np
+from sklearn.cluster import KMeans
+
+
+def computeFieldHomography(imgPts, fieldPts):
+  src=np.asarray(imgPts, dtype=np.float32)
+  dst=np.asarray(fieldPts, dtype=np.float32)
+  if len(src) < 4 or len(dst) < 4 or len(src) != len(dst):
+    raise ValueError("Need at least 4 matching point pairs for homography")
+  H, mask=cv2.findHomography(src, dst, cv2.RANSAC, 5.0)
+  if H is None:
+    raise ValueError("Homography estimation failed")
+  return H
+
+
+def projectPointsToField(imgPts, H):
+  pts=np.asarray(imgPts, dtype=np.float32).reshape(-1, 1, 2)
+  mapped=cv2.perspectiveTransform(pts, H)
+  return mapped.reshape(-1, 2)
+
+
+def detectYardLinesAndSidelines(imgBgr, minLines=4):
+  hsv=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
+  greenMask=cv2.inRange(hsv, np.array([30, 35, 35]), np.array([95, 255, 255]))
+  whiteMask=cv2.inRange(hsv, np.array([0, 0, 185]), np.array([180, 65, 255]))
+  kernel=np.ones((5, 5), np.uint8)
+  fieldArea=cv2.dilate(greenMask, kernel, iterations=3)
+  lineMask=cv2.bitwise_and(whiteMask, fieldArea)
+
+  edges=cv2.Canny(lineMask, 50, 150)
+  lines=cv2.HoughLinesP(edges, 1, np.pi/180, threshold=50, minLineLength=60, maxLineGap=25)
+  if lines is None:
+    return [], [], lineMask
+
+  vertLines=[]
+  horizLines=[]
+  for l in lines.reshape(-1, 4):
+    x1, y1, x2, y2=int(l[0]), int(l[1]), int(l[2]), int(l[3])
+    dx=abs(x2 - x1)
+    dy=abs(y2 - y1)
+    if dy > 2*dx:
+      vertLines.append((x1, y1, x2, y2))
+    elif dx > 2*dy:
+      horizLines.append((x1, y1, x2, y2))
+
+  # cluster vertical yard lines by midpoint x
+  vertLines.sort(key=lambda t: (t[0] + t[2]) / 2.0)
+  clusteredVert=[]
+  for seg in vertLines:
+    mx=(seg[0] + seg[2]) / 2.0
+    if not clusteredVert or abs(mx - ((clusteredVert[-1][0] + clusteredVert[-1][2]) / 2.0)) > 25:
+      clusteredVert.append(seg)
+
+  horizLines.sort(key=lambda t: (t[1] + t[3]) / 2.0)
+  clusteredHoriz=[]
+  for seg in horizLines:
+    my=(seg[1] + seg[3]) / 2.0
+    if not clusteredHoriz or abs(my - ((clusteredHoriz[-1][1] + clusteredHoriz[-1][3]) / 2.0)) > 25:
+      clusteredHoriz.append(seg)
+
+  return clusteredVert, clusteredHoriz, lineMask
+
+
+def estimateHomographyFromLines(imgBgr, minLines=4):
+  vertLines, horizLines, _=detectYardLinesAndSidelines(imgBgr, minLines=minLines)
+  if len(vertLines) < minLines:
+    return None, f"Too few yard lines detected ({len(vertLines)} < {minLines})", vertLines, horizLines
+
+  h, w=imgBgr.shape[:2]
+  if len(horizLines) >= 2:
+    topY=(horizLines[0][1] + horizLines[0][3]) / 2.0
+    botY=(horizLines[-1][1] + horizLines[-1][3]) / 2.0
+  else:
+    topY=0.12 * h
+    botY=0.88 * h
+
+  # assign 5-yard spacing across detected vertical yard lines centered around 50
+  nV=len(vertLines)
+  midIdx=nV // 2
+  imgPts=[]
+  fieldPts=[]
+  for i, seg in enumerate(vertLines):
+    topX=seg[0] if seg[1] < seg[3] else seg[2]
+    botX=seg[2] if seg[1] < seg[3] else seg[0]
+    fx=60.0 + (i - midIdx)*5.0
+    imgPts.append([topX, topY])
+    fieldPts.append([fx, 53.333])
+    imgPts.append([botX, botY])
+    fieldPts.append([fx, 0.0])
+
+  H=computeFieldHomography(imgPts, fieldPts)
+  return H, None, vertLines, horizLines
+
+
+def clusterJerseyTeams(imgBgr, boxes, fieldPts):
+  colors=[]
+  for (x1, y1, x2, y2) in boxes:
+    bh=max(1, y2 - y1)
+    bw=max(1, x2 - x1)
+    cy1=max(0, int(y1 + 0.2*bh))
+    cy2=min(imgBgr.shape[0], int(y1 + 0.65*bh))
+    cx1=max(0, int(x1 + 0.2*bw))
+    cx2=min(imgBgr.shape[1], int(x1 + 0.8*bw))
+    crop=imgBgr[cy1:cy2, cx1:cx2]
+    if crop.size == 0:
+      colors.append([128.0, 128.0, 128.0])
+    else:
+      lab=cv2.cvtColor(crop, cv2.COLOR_BGR2LAB)
+      colors.append(np.median(lab.reshape(-1, 3), axis=0))
+
+  colorsArr=np.array(colors, dtype=np.float32)
+  km=KMeans(n_clusters=2, n_init=10, random_state=42)
+  labels=km.fit_predict(colorsArr)
+
+  # decide which cluster is offense (assume offense is on the left / lower fieldX)
+  meanX0=float(np.mean(fieldPts[labels == 0, 0])) if np.any(labels == 0) else 0.0
+  meanX1=float(np.mean(fieldPts[labels == 1, 0])) if np.any(labels == 1) else 0.0
+  offCluster=0 if meanX0 <= meanX1 else 1
+  isOff=(labels == offCluster)
+  return isOff
+
+
+def detectPlayersYolo(imgBgr, modelPath="yolov8n.pt", conf=0.25):
+  from ultralytics import YOLO
+  model=YOLO(modelPath)
+  preds=model.predict(imgBgr, conf=conf, classes=[0], verbose=False)
+  boxes=[]
+  if preds and len(preds) > 0 and preds[0].boxes is not None:
+    for b in preds[0].boxes.xyxy.cpu().numpy():
+      boxes.append((int(b[0]), int(b[1]), int(b[2]), int(b[3])))
+  return boxes
+
+
+def detectPlayersColorFallback(imgBgr):
+  # fallback for synthetic top-down renders where YOLO person detector may not fire
+  hsv=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
+  greenMask=cv2.inRange(hsv, np.array([30, 35, 35]), np.array([95, 255, 255]))
+  whiteMask=cv2.inRange(hsv, np.array([0, 0, 195]), np.array([180, 50, 255]))
+  nonField=cv2.bitwise_not(cv2.bitwise_or(greenMask, whiteMask))
+  kernel=np.ones((3, 3), np.uint8)
+  clean=cv2.morphologyEx(nonField, cv2.MORPH_OPEN, kernel)
+  contours, _=cv2.findContours(clean, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+  boxes=[]
+  for c in contours:
+    area=cv2.contourArea(c)
+    if 60 <= area <= 2500:
+      x, y, w, h=cv2.boundingRect(c)
+      boxes.append((x, y, x + w, y + h))
+  return boxes
+
+
+def drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, errMsg=None):
+  vis=imgBgr.copy()
+  for (x1, y1, x2, y2) in vertLines:
+    cv2.line(vis, (x1, y1), (x2, y2), (0, 255, 255), 2)
+  for (x1, y1, x2, y2) in horizLines:
+    cv2.line(vis, (x1, y1), (x2, y2), (255, 255, 0), 2)
+
+  for idx, (x1, y1, x2, y2) in enumerate(boxes):
+    color=(255, 160, 0) if (isOff is not None and isOff[idx]) else (0, 60, 255)
+    label="OFF" if (isOff is not None and isOff[idx]) else "DEF"
+    cv2.rectangle(vis, (x1, y1), (x2, y2), color, 2)
+    cv2.putText(vis, label, (x1, max(12, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1)
+
+  if errMsg:
+    cv2.putText(vis, f"ERROR: {errMsg}", (20, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 255), 2)
+  return vis
+
+
+def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath=None):
+  H, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
+  if lineErr is not None:
+    overlay=drawDebugOverlay(imgBgr, [], None, vertLines, horizLines, errMsg=lineErr)
+    if overlayOutPath:
+      os.makedirs(os.path.dirname(overlayOutPath), exist_ok=True)
+      cv2.imwrite(overlayOutPath, overlay)
+    return {"ok": False, "error": lineErr, "overlay": overlay}
+
+  usedFallback=False
+  try:
+    boxes=detectPlayersYolo(imgBgr, modelPath=cfgP3["detectorModel"], conf=cfgP3["confThreshold"])
+  except Exception:
+    boxes=[]
+
+  if len(boxes) < cfgP3["minPlayers"] and allowSyntheticFallback:
+    fbBoxes=detectPlayersColorFallback(imgBgr)
+    if len(fbBoxes) >= len(boxes):
+      boxes=fbBoxes
+      usedFallback=True
+
+  if len(boxes) < cfgP3["minPlayers"]:
+    err=f"Too few players detected ({len(boxes)} < {cfgP3['minPlayers']})"
+    overlay=drawDebugOverlay(imgBgr, boxes, None, vertLines, horizLines, errMsg=err)
+    if overlayOutPath:
+      os.makedirs(os.path.dirname(overlayOutPath), exist_ok=True)
+      cv2.imwrite(overlayOutPath, overlay)
+    return {"ok": False, "error": err, "overlay": overlay}
+
+  feetPts=np.array([[(x1 + x2) / 2.0, float(y2)] for (x1, y1, x2, y2) in boxes], dtype=np.float32)
+  fieldPts=projectPointsToField(feetPts, H)
+  isOff=clusterJerseyTeams(imgBgr, boxes, fieldPts)
+
+  # center on estimated LOS (median offense x + 1.0 yard)
+  offRaw=fieldPts[isOff]
+  defRaw=fieldPts[~isOff]
+  losX=float(np.median(offRaw[:, 0])) + 1.0 if len(offRaw) > 0 else 60.0
+  losY=26.666
+  offNorm=np.column_stack([offRaw[:, 0] - losX, offRaw[:, 1] - losY])
+  defNorm=np.column_stack([defRaw[:, 0] - losX, defRaw[:, 1] - losY])
+
+  overlay=drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines)
+  if overlayOutPath:
+    os.makedirs(os.path.dirname(overlayOutPath), exist_ok=True)
+    cv2.imwrite(overlayOutPath, overlay)
+
+  return {
+    "ok": True,
+    "offCoords": offNorm,
+    "defCoords": defNorm,
+    "nPlayers": len(boxes),
+    "nLines": len(vertLines),
+    "usedFallback": usedFallback,
+    "overlay": overlay,
+  }
+
+
+def renderSyntheticFieldImage(offCoords, defCoords, outPath=None, width=1280, height=720):
+  img=np.zeros((height, width, 3), dtype=np.uint8)
+  img[:, :]=(38, 122, 48)  # turf green BGR
+
+  # perspective-free clean field view mapping relX in [-18, 28], relY in [-28, 28]
+  def toPx(rx, ry):
+    px=int((rx + 18.0) / 46.0 * (width - 120) + 60)
+    py=int((ry + 28.0) / 56.0 * (height - 100) + 50)
+    return px, py
+
+  # sidelines
+  topL, topR=toPx(-18.0, -26.6), toPx(28.0, -26.6)
+  botL, botR=toPx(-18.0, 26.6), toPx(28.0, 26.6)
+  cv2.line(img, topL, topR, (255, 255, 255), 3)
+  cv2.line(img, botL, botR, (255, 255, 255), 3)
+
+  # yard lines every 5 yards
+  for yx in range(-15, 26, 5):
+    p1=toPx(yx, -26.6)
+    p2=toPx(yx, 26.6)
+    cv2.line(img, p1, p2, (255, 255, 255), 2)
+
+  # hash marks
+  for yx in range(-15, 26, 1):
+    for hy in [-3.1, 3.1]:
+      p1=toPx(yx, hy - 0.3)
+      p2=toPx(yx, hy + 0.3)
+      cv2.line(img, p1, p2, (255, 255, 255), 1)
+
+  # draw players: offense = bright orange/red, defense = deep blue
+  for rx, ry in offCoords:
+    px, py=toPx(rx, ry)
+    cv2.rectangle(img, (px - 7, py - 12), (px + 7, py + 12), (20, 90, 240), -1)
+    cv2.circle(img, (px, py - 14), 5, (200, 220, 255), -1)
+
+  for rx, ry in defCoords:
+    px, py=toPx(rx, ry)
+    cv2.rectangle(img, (px - 7, py - 12), (px + 7, py + 12), (210, 50, 20), -1)
+    cv2.circle(img, (px, py - 14), 5, (200, 220, 255), -1)
+
+  if outPath:
+    os.makedirs(os.path.dirname(outPath), exist_ok=True)
+    cv2.imwrite(outPath, img)
+  return img
