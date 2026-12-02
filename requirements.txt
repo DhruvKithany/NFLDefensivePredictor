@@ -12,3 +12,4 @@ opencv-python-headless>=4.9.0
 ultralytics>=8.2.0
 nfl_data_py>=0.3.2
 matplotlib>=3.8.0
+rapidocr-onnxruntime>=1.2.3

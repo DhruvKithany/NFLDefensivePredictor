@@ -1,10 +1,13 @@
 import glob
+import hashlib
 import os
 import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
+from src.autoSituation import autoExtractSituation
 from src.configLoader import loadConfig
+from src.phase3Vision import runVisionPipeline
 from src.predictorPipeline import DefensivePredictorPipeline
 
 
@@ -24,23 +27,6 @@ def getPipeline():
 
 pipe=getPipeline()
 
-with st.sidebar:
-  st.header("Game Situation")
-  down=st.selectbox("Down", [1, 2, 3, 4], index=1)
-  yardsToGo=st.slider("Yards to Go", 1, 25, 7)
-  yardline100=st.slider("Yards to Opponent Endzone", 1, 99, 45)
-  scoreDiff=st.slider("Score Differential (Off - Def)", -28, 28, 0)
-  gameSec=st.slider("Game Seconds Remaining", 0, 3600, 1800, step=30)
-  winProb=st.slider("Offense Win Probability", 0.01, 0.99, 0.50, step=0.01)
-  offForm=st.selectbox(
-    "Offense Formation",
-    ["SHOTGUN", "SINGLEBACK", "EMPTY", "I_FORM", "PISTOL", "JUMBO", "WILDCAT"],
-    index=0
-  )
-  recAlign=st.selectbox("Receiver Alignment", ["2x2", "3x1", "2x1", "3x2", "1x1", "4x1"], index=0)
-  motionSnap=st.checkbox("Motion at Snap", value=False)
-  shiftLineset=st.checkbox("Shift Since Lineset", value=False)
-
 st.subheader("1. Upload Pre-Snap Screengrab or Select a Synthetic Sample")
 colUp, colSample=st.columns(2)
 with colUp:
@@ -50,11 +36,66 @@ with colSample:
   selectedSample=st.selectbox("Or choose a sample image", ["None"] + sampleFiles)
 
 imgBgr=None
+imgKey=None
 if uploaded is not None:
-  fileBytes=np.asarray(bytearray(uploaded.read()), dtype=np.uint8)
+  rawBytes=uploaded.read()
+  imgKey=hashlib.md5(rawBytes).hexdigest()
+  fileBytes=np.asarray(bytearray(rawBytes), dtype=np.uint8)
   imgBgr=cv2.imdecode(fileBytes, cv2.IMREAD_COLOR)
 elif selectedSample != "None" and os.path.exists(selectedSample):
+  with open(selectedSample, "rb") as f:
+    rawBytes=f.read()
+  imgKey=hashlib.md5(rawBytes).hexdigest()
   imgBgr=cv2.imread(selectedSample)
+
+# Auto-populate sidebar situation whenever a new image is loaded
+visRes=None
+if imgBgr is not None:
+  visRes=runVisionPipeline(imgBgr, pipe.cfg["phase3"], allowSyntheticFallback=True)
+  if st.session_state.get("lastImgKey") != imgKey:
+    offC=visRes["offCoords"] if visRes["ok"] else None
+    autoSit=autoExtractSituation(imgBgr, offC)
+    st.session_state["lastImgKey"]=imgKey
+    st.session_state["down"]=autoSit["down"]
+    st.session_state["yardsToGo"]=autoSit["yardsToGo"]
+    st.session_state["yardline100"]=autoSit["yardline100"]
+    st.session_state["scoreDiff"]=autoSit["scoreDiff"]
+    st.session_state["gameSec"]=autoSit["gameSecondsRemaining"]
+    st.session_state["winProb"]=autoSit["posWinProb"]
+    st.session_state["offForm"]=autoSit["offenseFormation"]
+    st.session_state["recAlign"]=autoSit["receiverAlignment"]
+    st.session_state["motionSnap"]=False
+    st.session_state["shiftLineset"]=False
+    st.session_state["autoSources"]=autoSit["sources"]
+
+with st.sidebar:
+  st.header("Game Situation (Auto-Detected)")
+  downOptions=[1, 2, 3, 4]
+  downIdx=downOptions.index(st.session_state.get("down", 2)) if st.session_state.get("down", 2) in downOptions else 1
+  down=st.selectbox("Down", downOptions, index=downIdx)
+  yardsToGo=st.slider("Yards to Go", 1, 25, int(st.session_state.get("yardsToGo", 7)))
+  yardline100=st.slider("Yards to Opponent Endzone", 1, 99, int(st.session_state.get("yardline100", 45)))
+  scoreDiff=st.slider("Score Differential (Off - Def)", -28, 28, int(st.session_state.get("scoreDiff", 0)))
+  gameSec=st.slider("Game Seconds Remaining", 0, 3600, int(st.session_state.get("gameSec", 1800)), step=30)
+  winProb=st.slider("Offense Win Probability", 0.01, 0.99, float(st.session_state.get("winProb", 0.50)), step=0.01)
+
+  formOptions=["SHOTGUN", "SINGLEBACK", "EMPTY", "I_FORM", "PISTOL", "JUMBO", "WILDCAT"]
+  formVal=st.session_state.get("offForm", "SHOTGUN")
+  formIdx=formOptions.index(formVal) if formVal in formOptions else 0
+  offForm=st.selectbox("Offense Formation", formOptions, index=formIdx)
+
+  alignOptions=["2x2", "3x1", "2x1", "3x2", "1x1", "4x1"]
+  alignVal=st.session_state.get("recAlign", "2x2")
+  alignIdx=alignOptions.index(alignVal) if alignVal in alignOptions else 0
+  recAlign=st.selectbox("Receiver Alignment", alignOptions, index=alignIdx)
+
+  motionSnap=st.checkbox("Motion at Snap", value=bool(st.session_state.get("motionSnap", False)))
+  shiftLineset=st.checkbox("Shift Since Lineset", value=bool(st.session_state.get("shiftLineset", False)))
+
+  if "autoSources" in st.session_state:
+    with st.expander("Auto-Detection Sources", expanded=False):
+      for k, v in st.session_state["autoSources"].items():
+        st.caption(f"{k}: {v}")
 
 if imgBgr is not None:
   situation={

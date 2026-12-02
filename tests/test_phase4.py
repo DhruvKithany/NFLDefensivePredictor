@@ -1,6 +1,22 @@
 import cv2
+import numpy as np
+from src.autoSituation import autoExtractSituation, inferFormationFromOffCoords, parseScorebugText
 from src.configLoader import loadConfig
 from src.predictorPipeline import DefensivePredictorPipeline
+
+
+def testAutoSituationFormationAndScorebug():
+  offC=np.array([
+    [-1.0, -2.0], [-1.0, -1.0], [-1.0, 0.0], [-1.0, 1.0], [-1.0, 2.0],
+    [-5.0, 0.0], [-5.5, 1.5], [-1.0, -12.0], [-1.0, -6.0], [-1.0, 6.0], [-1.0, 12.0]
+  ])
+  form, align=inferFormationFromOffCoords(offC)
+  assert form in {"SHOTGUN", "PISTOL", "SINGLEBACK", "EMPTY", "I_FORM"}
+  assert align == "2x2"
+  parsed=parseScorebugText(["KC 21", "BUF 17", "3RD & 4", "Q4 02:15"])
+  assert parsed["down"] == 3
+  assert parsed["yardsToGo"] == 4
+  assert parsed["gameSecondsRemaining"] == 135
 
 
 def testEndToEndSyntheticPrediction():
