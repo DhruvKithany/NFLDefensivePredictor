@@ -21,37 +21,57 @@ def projectPointsToField(imgPts, H):
   return mapped.reshape(-1, 2)
 
 
-def detectYardLinesAndSidelines(imgBgr, minLines=4):
+def getFieldMask(imgBgr):
   hsv=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
-  greenMask=cv2.inRange(hsv, np.array([30, 35, 35]), np.array([95, 255, 255]))
-  whiteMask=cv2.inRange(hsv, np.array([0, 0, 185]), np.array([180, 65, 255]))
-  kernel=np.ones((5, 5), np.uint8)
-  fieldArea=cv2.dilate(greenMask, kernel, iterations=3)
+  greenMask=cv2.inRange(hsv, np.array([28, 30, 30]), np.array([95, 255, 255]))
+  kernel=np.ones((9, 9), np.uint8)
+  closed=cv2.morphologyEx(greenMask, cv2.MORPH_CLOSE, kernel, iterations=2)
+  numLabels, labels, stats, _=cv2.connectedComponentsWithStats(closed)
+  if numLabels > 1:
+    # keep largest green region (the playing field)
+    largest=1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    fieldArea=(labels == largest).astype(np.uint8) * 255
+  else:
+    fieldArea=closed
+  fieldArea=cv2.dilate(fieldArea, np.ones((7, 7), np.uint8), iterations=2)
+  return hsv, fieldArea
+
+
+def detectYardLinesAndSidelines(imgBgr, minLines=4):
+  hsv, fieldArea=getFieldMask(imgBgr)
+  whiteMask=cv2.inRange(hsv, np.array([0, 0, 175]), np.array([180, 75, 255]))
   lineMask=cv2.bitwise_and(whiteMask, fieldArea)
 
-  edges=cv2.Canny(lineMask, 50, 150)
-  lines=cv2.HoughLinesP(edges, 1, np.pi/180, threshold=50, minLineLength=60, maxLineGap=25)
+  edges=cv2.Canny(lineMask, 40, 140)
+  lines=cv2.HoughLinesP(edges, 1, np.pi/180, threshold=40, minLineLength=50, maxLineGap=40)
   if lines is None:
     return [], [], lineMask
 
+  h, w=imgBgr.shape[:2]
+  midY=0.5 * h
   vertLines=[]
   horizLines=[]
   for l in lines.reshape(-1, 4):
     x1, y1, x2, y2=int(l[0]), int(l[1]), int(l[2]), int(l[3])
     dx=abs(x2 - x1)
     dy=abs(y2 - y1)
-    if dy > 2*dx:
-      vertLines.append((x1, y1, x2, y2))
-    elif dx > 2*dy:
+    if dy > 0.8 * dx and dy > 35:
+      # compute x-intercept at midY for clustering
+      if y2 != y1:
+        xMid=x1 + (midY - y1) * (x2 - x1) / float(y2 - y1)
+      else:
+        xMid=(x1 + x2) / 2.0
+      vertLines.append((x1, y1, x2, y2, xMid))
+    elif dx > 2 * dy and dx > 60:
       horizLines.append((x1, y1, x2, y2))
 
-  # cluster vertical yard lines by midpoint x
-  vertLines.sort(key=lambda t: (t[0] + t[2]) / 2.0)
+  # cluster vertical yard lines by x-intercept at midY
+  vertLines.sort(key=lambda t: t[4])
   clusteredVert=[]
   for seg in vertLines:
-    mx=(seg[0] + seg[2]) / 2.0
-    if not clusteredVert or abs(mx - ((clusteredVert[-1][0] + clusteredVert[-1][2]) / 2.0)) > 25:
+    if not clusteredVert or abs(seg[4] - clusteredVert[-1][4]) > 35:
       clusteredVert.append(seg)
+  clusteredVert=[(s[0], s[1], s[2], s[3]) for s in clusteredVert]
 
   horizLines.sort(key=lambda t: (t[1] + t[3]) / 2.0)
   clusteredHoriz=[]
@@ -169,6 +189,23 @@ def drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, errMsg=None):
   return vis
 
 
+def filterOnFieldBoxes(boxes, fieldArea):
+  h, w=fieldArea.shape[:2]
+  rowGreen=np.mean(fieldArea > 0, axis=1)
+  greenRows=np.where(rowGreen > 0.45)[0]
+  if len(greenRows) == 0:
+    return boxes
+  topBound=int(greenRows[0]) + 12
+  botBound=int(greenRows[-1]) - 4
+  filtered=[]
+  for (x1, y1, x2, y2) in boxes:
+    cx=int(np.clip((x1 + x2) / 2.0, 0, w - 1))
+    fy=int(np.clip(y2 - 2, 0, h - 1))
+    if topBound < fy < botBound and fieldArea[fy, cx] > 0:
+      filtered.append((x1, y1, x2, y2))
+  return filtered
+
+
 def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath=None):
   H, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
   if lineErr is not None:
@@ -178,9 +215,11 @@ def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath
       cv2.imwrite(overlayOutPath, overlay)
     return {"ok": False, "error": lineErr, "overlay": overlay}
 
+  _, fieldArea=getFieldMask(imgBgr)
   usedFallback=False
   try:
     boxes=detectPlayersYolo(imgBgr, modelPath=cfgP3["detectorModel"], conf=cfgP3["confThreshold"])
+    boxes=filterOnFieldBoxes(boxes, fieldArea)
   except Exception:
     boxes=[]
 

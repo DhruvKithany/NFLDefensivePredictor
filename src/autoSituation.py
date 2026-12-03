@@ -57,6 +57,8 @@ def estimateWinProb(scoreDiff, gameSecRemaining, yardline100, down, yardsToGo):
 
 def parseScorebugText(textLines):
   joined=" | ".join(textLines).upper()
+  # normalize common OCR confusion (IST -> 1ST)
+  joined=re.sub(r"\b[IL]ST\b", "1ST", joined)
   parsed={}
 
   # Down and distance, e.g. 1ST & 10, 2ND & 7, 3RD & GOAL
@@ -68,40 +70,53 @@ def parseScorebugText(textLines):
 
   # Clock MM:SS
   clkMatch=re.search(r"\b(\d{1,2}):([0-5]\d)\b", joined)
-  qtrMatch=re.search(r"\b(?:Q|QTR)\s*([1-4])|\b([1-4])(?:ST|ND|RD|TH)\s*Q", joined)
+  qtrMatch=re.search(r"\b(?:Q|QTR)\s*([1-4])\b|\b([1-4])(?:ST|ND|RD|TH)\b(?!\s*(?:&|AND))", joined)
   if clkMatch:
     mins=int(clkMatch.group(1))
     secs=int(clkMatch.group(2))
     qtr=int(qtrMatch.group(1) or qtrMatch.group(2)) if qtrMatch else 2
     parsed["gameSecondsRemaining"]=int(np.clip((4 - qtr)*900 + mins*60 + secs, 0, 3600))
 
-  # Two small integer scores near each other
-  nums=[int(x) for x in re.findall(r"\b(\d{1,2})\b", joined) if 0 <= int(x) <= 65]
-  if len(nums) >= 2 and "down" not in parsed:
-    parsed["scoreDiff"]=int(np.clip(nums[0] - nums[1], -28, 28))
+  # Standalone team scores (excluding down/distance and clock numbers)
+  scoreNums=[]
+  for tok in textLines:
+    t=tok.strip()
+    if re.fullmatch(r"\d{1,2}", t):
+      val=int(t)
+      if 0 <= val <= 65:
+        scoreNums.append(val)
+  if len(scoreNums) >= 2:
+    parsed["scoreDiff"]=int(np.clip(scoreNums[0] - scoreNums[1], -28, 28))
 
   return parsed
 
 
+_OCR_READER=None
+
+
+def getOcrReader():
+  global _OCR_READER
+  if _OCR_READER is None:
+    import easyocr
+    _OCR_READER=easyocr.Reader(["en"], gpu=False, verbose=False)
+  return _OCR_READER
+
+
 def runScorebugOcr(imgBgr):
   try:
-    from rapidocr_onnxruntime import RapidOCR
+    reader=getOcrReader()
   except Exception:
     return {}
 
   h, w=imgBgr.shape[:2]
-  # broadcast scorebugs are typically in the bottom 18% or top 14%
-  botCrop=imgBgr[int(0.82 * h):h, :]
+  botCrop=imgBgr[int(0.80 * h):h, :]
   topCrop=imgBgr[0:int(0.14 * h), :]
 
-  ocr=RapidOCR()
   texts=[]
   for crop in [botCrop, topCrop]:
-    res, _=ocr(crop)
+    res=reader.readtext(crop, detail=0)
     if res:
-      for item in res:
-        if len(item) >= 2 and item[1]:
-          texts.append(str(item[1]))
+      texts.extend([str(t) for t in res if str(t).strip()])
 
   if not texts:
     return {}
