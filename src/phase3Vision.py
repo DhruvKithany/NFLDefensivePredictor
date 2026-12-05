@@ -189,19 +189,21 @@ def drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, errMsg=None):
   return vis
 
 
-def filterOnFieldBoxes(boxes, fieldArea):
-  h, w=fieldArea.shape[:2]
-  rowGreen=np.mean(fieldArea > 0, axis=1)
-  greenRows=np.where(rowGreen > 0.45)[0]
+def filterOnFieldBoxes(boxes, imgBgr):
+  hsv=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
+  rawGreen=cv2.inRange(hsv, np.array([28, 35, 35]), np.array([95, 255, 255]))
+  h, w=rawGreen.shape[:2]
+  rowGreen=np.mean(rawGreen > 0, axis=1)
+  greenRows=np.where(rowGreen > 0.55)[0]
   if len(greenRows) == 0:
     return boxes
-  topBound=int(greenRows[0]) + 12
-  botBound=int(greenRows[-1]) - 4
+  topBound=int(greenRows[0]) + 15
+  botBound=int(greenRows[-1]) - 8
   filtered=[]
   for (x1, y1, x2, y2) in boxes:
     cx=int(np.clip((x1 + x2) / 2.0, 0, w - 1))
     fy=int(np.clip(y2 - 2, 0, h - 1))
-    if topBound < fy < botBound and fieldArea[fy, cx] > 0:
+    if topBound < fy < botBound and rawGreen[fy, cx] > 0:
       filtered.append((x1, y1, x2, y2))
   return filtered
 
@@ -215,11 +217,10 @@ def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath
       cv2.imwrite(overlayOutPath, overlay)
     return {"ok": False, "error": lineErr, "overlay": overlay}
 
-  _, fieldArea=getFieldMask(imgBgr)
   usedFallback=False
   try:
     boxes=detectPlayersYolo(imgBgr, modelPath=cfgP3["detectorModel"], conf=cfgP3["confThreshold"])
-    boxes=filterOnFieldBoxes(boxes, fieldArea)
+    boxes=filterOnFieldBoxes(boxes, imgBgr)
   except Exception:
     boxes=[]
 
