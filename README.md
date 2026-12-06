@@ -31,7 +31,21 @@ streamlit run app.py
 
 ## Results Summary
 
-See [RESULTS.md](RESULTS.md) for full test-set metrics, baselines, and calibration numbers.
+See [RESULTS.md](RESULTS.md) for full test-set metrics, baselines, and calibration numbers, and [UI_NOTES.md](UI_NOTES.md) for frontend design notes.
+
+## Screenshots
+
+Light mode (`1440px` desktop):
+
+![Light mode hero and situation](docs/screenshots/light_1440.png)
+
+![Light mode results](docs/screenshots/light_1440_results.png)
+
+![Light mode ranked plays](docs/screenshots/light_1440_plays.png)
+
+Dark mode (`1440px` desktop):
+
+![Dark mode results](docs/screenshots/dark_1440_results.png)
 
 ## Limitations and Future Work
 

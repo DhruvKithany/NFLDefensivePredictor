@@ -36,8 +36,11 @@ class DefensivePredictorPipeline:
       row[cCol + "_enc"]=int(cMap.get(val, -1))
     return row
 
-  def predictFromImage(self, imgBgr, situation, overlayOutPath=None):
-    visRes=runVisionPipeline(imgBgr, self.cfg["phase3"], allowSyntheticFallback=True, overlayOutPath=overlayOutPath)
+  def predictFromImage(self, imgBgr, situation, overlayOutPath=None, quietStyle=False):
+    visRes=runVisionPipeline(
+      imgBgr, self.cfg["phase3"], allowSyntheticFallback=True,
+      overlayOutPath=overlayOutPath, quietStyle=quietStyle
+    )
     if not visRes["ok"]:
       return visRes
 

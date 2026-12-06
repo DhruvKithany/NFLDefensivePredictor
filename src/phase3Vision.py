@@ -171,18 +171,26 @@ def detectPlayersColorFallback(imgBgr):
   return boxes
 
 
-def drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, errMsg=None):
+def drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, errMsg=None, quietStyle=False):
   vis=imgBgr.copy()
+  vCol=(165, 175, 165) if quietStyle else (0, 255, 255)
+  hCol=(180, 185, 180) if quietStyle else (255, 255, 0)
+  lineThick=1 if quietStyle else 2
   for (x1, y1, x2, y2) in vertLines:
-    cv2.line(vis, (x1, y1), (x2, y2), (0, 255, 255), 2)
+    cv2.line(vis, (x1, y1), (x2, y2), vCol, lineThick)
   for (x1, y1, x2, y2) in horizLines:
-    cv2.line(vis, (x1, y1), (x2, y2), (255, 255, 0), 2)
+    cv2.line(vis, (x1, y1), (x2, y2), hCol, lineThick)
+
+  offCol=(185, 125, 70) if quietStyle else (255, 160, 0)
+  defCol=(85, 90, 190) if quietStyle else (0, 60, 255)
+  boxThick=1 if quietStyle else 2
+  fontScale=0.35 if quietStyle else 0.4
 
   for idx, (x1, y1, x2, y2) in enumerate(boxes):
-    color=(255, 160, 0) if (isOff is not None and isOff[idx]) else (0, 60, 255)
+    color=offCol if (isOff is not None and isOff[idx]) else defCol
     label="OFF" if (isOff is not None and isOff[idx]) else "DEF"
-    cv2.rectangle(vis, (x1, y1), (x2, y2), color, 2)
-    cv2.putText(vis, label, (x1, max(12, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1)
+    cv2.rectangle(vis, (x1, y1), (x2, y2), color, boxThick)
+    cv2.putText(vis, label, (x1, max(12, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, fontScale, color, 1)
 
   if errMsg:
     cv2.putText(vis, f"ERROR: {errMsg}", (20, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 255), 2)
@@ -208,10 +216,10 @@ def filterOnFieldBoxes(boxes, imgBgr):
   return filtered
 
 
-def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath=None):
+def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath=None, quietStyle=False):
   H, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
   if lineErr is not None:
-    overlay=drawDebugOverlay(imgBgr, [], None, vertLines, horizLines, errMsg=lineErr)
+    overlay=drawDebugOverlay(imgBgr, [], None, vertLines, horizLines, errMsg=lineErr, quietStyle=quietStyle)
     if overlayOutPath:
       os.makedirs(os.path.dirname(overlayOutPath), exist_ok=True)
       cv2.imwrite(overlayOutPath, overlay)
@@ -232,7 +240,7 @@ def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath
 
   if len(boxes) < cfgP3["minPlayers"]:
     err=f"Too few players detected ({len(boxes)} < {cfgP3['minPlayers']})"
-    overlay=drawDebugOverlay(imgBgr, boxes, None, vertLines, horizLines, errMsg=err)
+    overlay=drawDebugOverlay(imgBgr, boxes, None, vertLines, horizLines, errMsg=err, quietStyle=quietStyle)
     if overlayOutPath:
       os.makedirs(os.path.dirname(overlayOutPath), exist_ok=True)
       cv2.imwrite(overlayOutPath, overlay)
@@ -250,7 +258,7 @@ def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath
   offNorm=np.column_stack([offRaw[:, 0] - losX, offRaw[:, 1] - losY])
   defNorm=np.column_stack([defRaw[:, 0] - losX, defRaw[:, 1] - losY])
 
-  overlay=drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines)
+  overlay=drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, quietStyle=quietStyle)
   if overlayOutPath:
     os.makedirs(os.path.dirname(overlayOutPath), exist_ok=True)
     cv2.imwrite(overlayOutPath, overlay)
