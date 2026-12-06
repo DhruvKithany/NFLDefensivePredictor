@@ -1,0 +1,650 @@
+:root {
+  --bg: #fbfbfd;
+  --text: #1d1d1f;
+  --secondary: #6e6e73;
+  --hairline: rgba(0, 0, 0, 0.1);
+  --accent: #0071e3;
+  --barMuted: rgba(0, 0, 0, 0.22);
+  --splitRun: rgba(0, 0, 0, 0.28);
+  --radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --text: #f5f5f7;
+    --secondary: #a1a1a6;
+    --hairline: rgba(255, 255, 255, 0.14);
+    --accent: #2997ff;
+    --barMuted: rgba(255, 255, 255, 0.24);
+    --splitRun: rgba(255, 255, 255, 0.32);
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "SF Pro Display", Inter, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mainContainer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 48px 72px 48px;
+}
+
+@media (max-width: 640px) {
+  .mainContainer {
+    padding: 0 20px 56px 20px;
+  }
+}
+
+.topBar {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.topBarTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.heroSection {
+  padding: 48px 0 40px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.heroTitle {
+  margin: 0 0 14px 0;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.heroSub {
+  margin: 0;
+  font-size: 17px;
+  color: var(--secondary);
+  max-width: 680px;
+}
+
+.splitLayout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 0;
+  align-items: start;
+}
+
+.leftPane {
+  padding: 36px 36px 36px 0;
+  border-right: 1px solid var(--hairline);
+  position: sticky;
+  top: 0;
+}
+
+.rightPane {
+  padding: 36px 0 36px 48px;
+  min-width: 0;
+}
+
+@media (max-width: 1099px) {
+  .splitLayout {
+    grid-template-columns: 1fr;
+  }
+  .leftPane {
+    position: static;
+    padding: 32px 0;
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .rightPane {
+    padding: 32px 0;
+  }
+}
+
+.dropZone {
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.dropZoneActive {
+  border-color: var(--text);
+}
+
+.dropText {
+  margin: 0 0 14px 0;
+  font-size: 14px;
+  color: var(--secondary);
+}
+
+.primaryBtn {
+  appearance: none;
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fieldGroup {
+  margin-bottom: 20px;
+}
+
+.fieldLabel {
+  display: block;
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+.controlHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.controlVal {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.selectWrap {
+  position: relative;
+  margin-top: 6px;
+}
+
+.selectWrap::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--secondary);
+  border-bottom: 1.5px solid var(--secondary);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+
+.customSelect {
+  width: 100%;
+  appearance: none;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 9px 32px 9px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.paneRule {
+  height: 1px;
+  background: var(--hairline);
+  margin: 24px 0;
+}
+
+/* Segmented controls */
+.segGroup {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.segBtn {
+  flex: 1 1 auto;
+  appearance: none;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  border-right: 1px solid var(--hairline);
+  padding: 7px 6px;
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.segBtn:last-child {
+  border-right: none;
+}
+
+.segBtnActive {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Custom range slider without gradients */
+.rangeWrap {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.rangeTrack {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--hairline);
+}
+
+.rangeFill {
+  height: 100%;
+  background: var(--text);
+  width: 0%;
+}
+
+.rangeInput {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rangeInput::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+  border: none;
+}
+
+.rangeInput::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+  border: none;
+}
+
+/* Custom checkboxes */
+.checkRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.checkInput {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.checkBox {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--secondary);
+  border-radius: var(--radius);
+  display: inline-block;
+  position: relative;
+  background: transparent;
+}
+
+.checkInput:checked + .checkBox {
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.checkInput:checked + .checkBox::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid var(--bg);
+  border-bottom: 2px solid var(--bg);
+  transform: rotate(45deg);
+}
+
+/* Loading and error states */
+.loadingBarWrap {
+  margin-bottom: 24px;
+}
+
+.loadingText {
+  font-size: 14px;
+  color: var(--secondary);
+  margin-bottom: 8px;
+}
+
+.loadingTrack {
+  width: 100%;
+  height: 2px;
+  background: var(--hairline);
+}
+
+.loadingBar {
+  width: 45%;
+  height: 100%;
+  background: var(--text);
+}
+
+.errorState {
+  padding: 20px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  font-size: 16px;
+  color: var(--text);
+}
+
+/* Results sections */
+.resultsWrap {
+  animation: fadeResults 150ms ease-out;
+}
+
+@keyframes fadeResults {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.resSectionFirst {
+  padding-bottom: 64px;
+}
+
+.resSection {
+  padding: 64px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.resSection:last-child {
+  padding-bottom: 0;
+}
+
+.sectionTitle {
+  margin: 0 0 24px 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.overlayImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+
+.visionMeta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legendRow {
+  display: inline-flex;
+  gap: 18px;
+}
+
+.legendSwatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.swatchOff {
+  background: #467db9;
+}
+
+.swatchDef {
+  background: #be5a55;
+}
+
+/* Run or pass */
+.rpRow {
+  display: flex;
+  gap: 56px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.rpNum {
+  font-size: clamp(36px, 6vw, 72px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .rpRow {
+    gap: 28px;
+    flex-wrap: nowrap;
+  }
+}
+
+.rpSplitTrack {
+  display: flex;
+  width: 100%;
+  height: 4px;
+  background: var(--hairline);
+}
+
+.rpSplitPass {
+  height: 100%;
+  background: var(--accent);
+  transition: width 300ms ease-out;
+}
+
+.rpSplitRun {
+  height: 100%;
+  background: var(--splitRun);
+  transition: width 300ms ease-out;
+}
+
+/* Defensive look */
+.defRow {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 24px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.defRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .defRow {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.defTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.defTopName {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.defTopPct {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.probItem {
+  margin-bottom: 10px;
+}
+
+.probItem:last-child {
+  margin-bottom: 0;
+}
+
+.probHead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.probTrack {
+  width: 100%;
+  height: 4px;
+  background: var(--hairline);
+}
+
+.probFillTop {
+  height: 100%;
+  background: var(--accent);
+  transition: width 300ms ease-out;
+}
+
+.probFillRest {
+  height: 100%;
+  background: var(--barMuted);
+  transition: width 300ms ease-out;
+}
+
+/* Ranked plays table */
+.playsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.playsTable th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.playsTable td {
+  padding: 15px 10px 15px 0;
+  font-size: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.playsValCell {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .playsTable td, .playsTable th {
+    font-size: 14px;
+    padding: 12px 6px 12px 0;
+  }
+  .rangeBox {
+    width: 72px;
+  }
+}
+
+.playsTop td {
+  font-weight: 600;
+}
+
+.rangeBox {
+  position: relative;
+  display: inline-block;
+  width: 110px;
+  height: 12px;
+  vertical-align: middle;
+}
+
+.rangeAxis {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.rangeSpan {
+  position: absolute;
+  top: 4px;
+  height: 3px;
+  background: var(--secondary);
+}
+
+.rangeDot {
+  position: absolute;
+  top: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text);
+  transform: translateX(-50%);
+}
+
+.uncText {
+  font-size: 13px;
+  color: var(--secondary);
+  margin-left: 8px;
+}
+
+.appFooter {
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hairline);
+  font-size: 13px;
+  color: var(--secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpSplitPass, .rpSplitRun, .probFillTop, .probFillRest, .resultsWrap {
+    transition: none;
+    animation: none;
+  }
+}

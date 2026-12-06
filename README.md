@@ -26,26 +26,26 @@ https://www.kaggle.com/datasets/ameau01/nfl-big-data-bowl-2025-archived-data
 python -m venv .venv
 source .venv/bin/activate  # or .venv\Scripts\activate on Windows
 pip install -r requirements.txt
-streamlit run app.py
+uvicorn app.server:app --host 0.0.0.0 --port 8000
 ```
 
 ## Results Summary
 
-See [RESULTS.md](RESULTS.md) for full test-set metrics, baselines, and calibration numbers, and [UI_NOTES.md](UI_NOTES.md) for frontend design notes.
+See [RESULTS.md](RESULTS.md) for full test-set metrics, baselines, and calibration numbers, and [UI_NOTES.md](UI_NOTES.md) for frontend architecture and design notes.
 
 ## Screenshots
 
 Light mode (`1440px` desktop):
 
-![Light mode hero and situation](docs/screenshots/light_1440.png)
-
-![Light mode results](docs/screenshots/light_1440_results.png)
-
-![Light mode ranked plays](docs/screenshots/light_1440_plays.png)
+![Light mode desktop](docs/screenshots/light_1440.png)
 
 Dark mode (`1440px` desktop):
 
-![Dark mode results](docs/screenshots/dark_1440_results.png)
+![Dark mode desktop](docs/screenshots/dark_1440.png)
+
+Mobile (`390px`):
+
+![Light mode mobile](docs/screenshots/light_390.png)
 
 ## Limitations and Future Work
 

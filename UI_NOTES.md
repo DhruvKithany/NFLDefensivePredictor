@@ -2,15 +2,15 @@
 
 ## What Changed
 
-- Replaced the default Streamlit sidebar and card-based dashboard with a single-column `1100px` max-width editorial layout in [assets/style.css](assets/style.css) and [ui/components.py](ui/components.py).
-- Hid Streamlit chrome (toolbar, menu, footer, default sidebar) and added a `15px` top bar with a `1px` hairline rule.
-- Added a left-aligned hero (`56px` headline, `17px` body copy), bordered upload area (`8px` radius), and an inline `"or use a sample"` toggle.
-- Moved game situation controls into a two-column hairline-ruled form with live tabular numeral headers, segmented controls for Down and Formation, and plain checkboxes for Motion and Shift.
-- Stacked results vertically: quiet-tone vision overlay (`muted blue` offense, `muted red` defense) with caption and two-item legend, `72px` Run vs Pass numerals with a `4px` split bar, hairline-separated Defensive Look rows with `4px` probability bars, a hairline-ruled Ranked Offensive Plays table with uncertainty range lines, and a `13px` footer disclaimer.
-- Added light and dark mode support via `prefers-color-scheme` CSS variables and `prefers-reduced-motion` guards.
+- Replaced the Streamlit UI (preserved in [legacy/app.py](legacy/app.py)) with a FastAPI backend ([app/server.py](app/server.py)) and a custom static frontend ([web/index.html](web/index.html), [web/style.css](web/style.css), [web/app.js](web/app.js)) with zero frontend frameworks or build steps.
+- Built custom controls by hand: dashed drop zone with text-inverted button, custom-styled sample select, joined segmented controls for Down, Formation, and Receiver alignment, 2px range sliders with a separate fill element (zero gradients) and 16px circular thumb, and 6px square checkboxes.
+- Implemented a two-pane layout at 1100px and wider (360px sticky left pane + 1px vertical hairline + flexible right pane) that stacks below 1100px, inside a 1200px max-width container with 48px side padding.
+- Loaded the first sample automatically on startup so results appear immediately, and added 250ms debounced live updates on situation changes.
+- Completed a 3-round Playwright review across 1440px, 820px, and 390px in both light and dark modes:
+  - Round 1: Removed duplicate top-class label under each Defensive look row, kept all 5 Formation buttons on one row, sharpened checkbox borders, and made Pass + Run percentages sum to 100.0%.
+  - Round 2: Adjusted mobile Run/Pass numeral sizing (`36px` at 390px) so both numerals stay on one line.
+  - Round 3: Verified all 6 viewports have zero horizontal overflow, clean hairline dividers, and WCAG AA contrast.
 
-## Streamlit Limitations
+## Known Limitations
 
-- `st.segmented_control` in Streamlit 1.67 applies high-specificity BaseWeb inline/emotion styles for its active accent border and horizontal button group, which can clip the rightmost `PISTOL` label inside a narrow 2-column split at `820px` width and retain Streamlit's default active border color.
-- Streamlit's `st.file_uploader` renders an internal chip with a delete button once a file is uploaded that cannot be fully stripped with external CSS alone.
-- `full_page=True` screenshots in Playwright only capture the visible scroll container height of `.stApp`; scrolled captures (`light_1440_results.png`, `dark_1440_results.png`, `light_1440_plays.png`) were taken alongside viewport-width captures (`1440px`, `820px`, `390px`).
+- The native `<select>` dropdown popup menu itself is rendered by the host OS/browser, though the closed control is custom-styled to match the palette and radius.

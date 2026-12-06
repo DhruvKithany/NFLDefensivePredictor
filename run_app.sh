@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 set -e
-streamlit run app.py --server.port 8501 --server.address 0.0.0.0
+uvicorn app.server:app --host 0.0.0.0 --port 8000
