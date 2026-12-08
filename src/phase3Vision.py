@@ -115,37 +115,47 @@ def estimateHomographyFromLines(imgBgr, minLines=4):
 
 
 def clusterJerseyTeams(imgBgr, boxes, fieldPts):
+  hsvImg=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
+  labImg=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2LAB)
+  greenMask=cv2.inRange(hsvImg, np.array([28, 30, 30]), np.array([95, 255, 255]))
+
   colors=[]
   for (x1, y1, x2, y2) in boxes:
     bh=max(1, y2 - y1)
     bw=max(1, x2 - x1)
-    cy1=max(0, int(y1 + 0.2*bh))
-    cy2=min(imgBgr.shape[0], int(y1 + 0.65*bh))
-    cx1=max(0, int(x1 + 0.2*bw))
-    cx2=min(imgBgr.shape[1], int(x1 + 0.8*bw))
-    crop=imgBgr[cy1:cy2, cx1:cx2]
-    if crop.size == 0:
-      colors.append([128.0, 128.0, 128.0])
+    cy1=max(0, int(y1 + 0.18*bh))
+    cy2=min(imgBgr.shape[0], int(y1 + 0.52*bh))
+    cx1=max(0, int(x1 + 0.25*bw))
+    cx2=min(imgBgr.shape[1], int(x1 + 0.75*bw))
+    cropLab=labImg[cy1:cy2, cx1:cx2]
+    cropGreen=greenMask[cy1:cy2, cx1:cx2]
+    if cropLab.size == 0:
+      colors.append([128.0, 128.0])
     else:
-      lab=cv2.cvtColor(crop, cv2.COLOR_BGR2LAB)
-      colors.append(np.median(lab.reshape(-1, 3), axis=0))
+      fgMask=(cropGreen == 0)
+      if np.sum(fgMask) >= 8:
+        fgPixels=cropLab[fgMask][:, 1:3]
+      else:
+        fgPixels=cropLab.reshape(-1, 3)[:, 1:3]
+      colors.append(np.median(fgPixels, axis=0))
 
   colorsArr=np.array(colors, dtype=np.float32)
   km=KMeans(n_clusters=2, n_init=10, random_state=42)
   labels=km.fit_predict(colorsArr)
 
-  # decide which cluster is offense (assume offense is on the left / lower fieldX)
-  meanX0=float(np.mean(fieldPts[labels == 0, 0])) if np.any(labels == 0) else 0.0
-  meanX1=float(np.mean(fieldPts[labels == 1, 0])) if np.any(labels == 1) else 0.0
-  offCluster=0 if meanX0 <= meanX1 else 1
-  isOff=(labels == offCluster)
+  # Deepest player from global median X is typically a safety on defense
+  medX=float(np.median(fieldPts[:, 0]))
+  maxDist0=float(np.max(np.abs(fieldPts[labels == 0, 0] - medX))) if np.any(labels == 0) else 0.0
+  maxDist1=float(np.max(np.abs(fieldPts[labels == 1, 0] - medX))) if np.any(labels == 1) else 0.0
+  defCluster=0 if maxDist0 >= maxDist1 else 1
+  isOff=(labels != defCluster)
   return isOff
 
 
-def detectPlayersYolo(imgBgr, modelPath="yolov8n.pt", conf=0.25):
+def detectPlayersYolo(imgBgr, modelPath="yolov8n.pt", conf=0.15):
   from ultralytics import YOLO
   model=YOLO(modelPath)
-  preds=model.predict(imgBgr, conf=conf, classes=[0], verbose=False)
+  preds=model.predict(imgBgr, conf=conf, imgsz=1280, iou=0.55, classes=[0], verbose=False)
   boxes=[]
   if preds and len(preds) > 0 and preds[0].boxes is not None:
     for b in preds[0].boxes.xyxy.cpu().numpy():
@@ -205,13 +215,13 @@ def filterOnFieldBoxes(boxes, imgBgr):
   greenRows=np.where(rowGreen > 0.55)[0]
   if len(greenRows) == 0:
     return boxes
-  topBound=int(greenRows[0]) + 15
-  botBound=int(greenRows[-1]) - 8
+  topBound=int(greenRows[0]) + 28
+  botBound=int(greenRows[-1]) - 10
   filtered=[]
   for (x1, y1, x2, y2) in boxes:
     cx=int(np.clip((x1 + x2) / 2.0, 0, w - 1))
     fy=int(np.clip(y2 - 2, 0, h - 1))
-    if topBound < fy < botBound and rawGreen[fy, cx] > 0:
+    if topBound < fy < botBound and y1 > int(greenRows[0]) and rawGreen[fy, cx] > 0:
       filtered.append((x1, y1, x2, y2))
   return filtered
 
@@ -227,7 +237,8 @@ def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath
 
   usedFallback=False
   try:
-    boxes=detectPlayersYolo(imgBgr, modelPath=cfgP3["detectorModel"], conf=cfgP3["confThreshold"])
+    yoloConf=min(float(cfgP3.get("confThreshold", 0.25)), 0.15)
+    boxes=detectPlayersYolo(imgBgr, modelPath=cfgP3["detectorModel"], conf=yoloConf)
     boxes=filterOnFieldBoxes(boxes, imgBgr)
   except Exception:
     boxes=[]
