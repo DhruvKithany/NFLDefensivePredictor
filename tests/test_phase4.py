@@ -22,7 +22,7 @@ def testAutoSituationFormationAndScorebug():
 def testEndToEndSyntheticPrediction():
   cfg=loadConfig("config.yaml")
   pipe=DefensivePredictorPipeline(cfg)
-  img=cv2.imread("samples/synthetic_play_1.png")
+  img=cv2.imread("samples/play_01.png")
   assert img is not None
   situation={
     "down": 2,

@@ -1,6 +1,7 @@
 # Data and large artifacts
 data/raw/
 data/processed/
+data/rendered/
 *.csv
 *.parquet
 *.zip
