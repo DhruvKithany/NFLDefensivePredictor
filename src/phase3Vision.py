@@ -141,7 +141,19 @@ def clusterJerseyTeams(imgBgr, boxes, fieldPts):
 
   colorsArr=np.array(colors, dtype=np.float32)
   km=KMeans(n_clusters=2, n_init=10, random_state=42)
-  labels=km.fit_predict(colorsArr)
+  km.fit(colorsArr)
+  c0, c1=km.cluster_centers_[0], km.cluster_centers_[1]
+
+  # Enforce football 11-per-side cap using margin to cluster centers
+  d0=np.linalg.norm(colorsArr - c0, axis=1)
+  d1=np.linalg.norm(colorsArr - c1, axis=1)
+  margin=d1 - d0  # higher means closer to cluster 0
+  nTotal=len(boxes)
+  maxPerSide=11
+  target0=min(maxPerSide, max(nTotal - maxPerSide, int(np.sum(margin >= 0))))
+  order=np.argsort(-margin)
+  labels=np.ones(nTotal, dtype=int)
+  labels[order[:target0]]=0
 
   # Deepest player from global median X is typically a safety on defense
   medX=float(np.median(fieldPts[:, 0]))
@@ -152,15 +164,29 @@ def clusterJerseyTeams(imgBgr, boxes, fieldPts):
   return isOff
 
 
-def detectPlayersYolo(imgBgr, modelPath="yolov8n.pt", conf=0.15):
+def detectPlayersYolo(imgBgr, modelPath="models/gridiron_yolov8.pt", conf=0.25):
   from ultralytics import YOLO
-  model=YOLO(modelPath)
-  preds=model.predict(imgBgr, conf=conf, imgsz=1280, iou=0.55, classes=[0], verbose=False)
+  actualPath=modelPath if os.path.exists(modelPath) else "yolov8n.pt"
+  model=YOLO(actualPath)
+  isGridiron=("gridiron" in os.path.basename(actualPath).lower())
+  if isGridiron:
+    preds=model.predict(imgBgr, conf=conf, imgsz=1280, iou=0.55, verbose=False)
+  else:
+    preds=model.predict(imgBgr, conf=min(conf, 0.15), imgsz=1280, iou=0.55, classes=[0], verbose=False)
+
   boxes=[]
+  clsNames=[]
   if preds and len(preds) > 0 and preds[0].boxes is not None:
-    for b in preds[0].boxes.xyxy.cpu().numpy():
+    xyxy=preds[0].boxes.xyxy.cpu().numpy()
+    clss=preds[0].boxes.cls.cpu().numpy()
+    names=preds[0].names
+    for b, c in zip(xyxy, clss):
+      cname=str(names[int(c)])
+      if cname == "ref":
+        continue
       boxes.append((int(b[0]), int(b[1]), int(b[2]), int(b[3])))
-  return boxes
+      clsNames.append(cname)
+  return boxes, clsNames
 
 
 def detectPlayersColorFallback(imgBgr):
@@ -175,9 +201,17 @@ def detectPlayersColorFallback(imgBgr):
   boxes=[]
   for c in contours:
     area=cv2.contourArea(c)
-    if 60 <= area <= 2500:
+    if 60 <= area <= 8000:
       x, y, w, h=cv2.boundingRect(c)
-      boxes.append((x, y, x + w, y + h))
+      if w > 22:
+        nSplit=max(2, int(round(w / 14.0)))
+        step=w / float(nSplit)
+        for i in range(nSplit):
+          sx=int(x + i*step)
+          ex=int(x + (i + 1)*step)
+          boxes.append((sx, y, ex, y + h))
+      else:
+        boxes.append((x, y, x + w, y + h))
   return boxes
 
 
@@ -207,22 +241,27 @@ def drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, errMsg=None, q
   return vis
 
 
-def filterOnFieldBoxes(boxes, imgBgr):
+def filterOnFieldBoxes(boxes, imgBgr, clsNames=None):
   hsv=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
   rawGreen=cv2.inRange(hsv, np.array([28, 35, 35]), np.array([95, 255, 255]))
   h, w=rawGreen.shape[:2]
   rowGreen=np.mean(rawGreen > 0, axis=1)
   greenRows=np.where(rowGreen > 0.55)[0]
   if len(greenRows) == 0:
-    return boxes
+    return (boxes, clsNames) if clsNames is not None else boxes
   topBound=int(greenRows[0]) + 28
   botBound=int(greenRows[-1]) - 10
   filtered=[]
-  for (x1, y1, x2, y2) in boxes:
+  filteredCls=[]
+  for i, (x1, y1, x2, y2) in enumerate(boxes):
     cx=int(np.clip((x1 + x2) / 2.0, 0, w - 1))
     fy=int(np.clip(y2 - 2, 0, h - 1))
     if topBound < fy < botBound and y1 > int(greenRows[0]) and rawGreen[fy, cx] > 0:
       filtered.append((x1, y1, x2, y2))
+      if clsNames is not None:
+        filteredCls.append(clsNames[i])
+  if clsNames is not None:
+    return filtered, filteredCls
   return filtered
 
 
@@ -236,17 +275,19 @@ def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath
     return {"ok": False, "error": lineErr, "overlay": overlay}
 
   usedFallback=False
+  clsNames=[]
   try:
-    yoloConf=min(float(cfgP3.get("confThreshold", 0.25)), 0.15)
-    boxes=detectPlayersYolo(imgBgr, modelPath=cfgP3["detectorModel"], conf=yoloConf)
-    boxes=filterOnFieldBoxes(boxes, imgBgr)
+    boxes, clsNames=detectPlayersYolo(imgBgr, modelPath=cfgP3["detectorModel"], conf=float(cfgP3.get("confThreshold", 0.25)))
+    boxes, clsNames=filterOnFieldBoxes(boxes, imgBgr, clsNames)
   except Exception:
     boxes=[]
+    clsNames=[]
 
   if len(boxes) < cfgP3["minPlayers"] and allowSyntheticFallback:
     fbBoxes=detectPlayersColorFallback(imgBgr)
     if len(fbBoxes) >= len(boxes):
       boxes=fbBoxes
+      clsNames=[]
       usedFallback=True
 
   if len(boxes) < cfgP3["minPlayers"]:
@@ -260,6 +301,14 @@ def runVisionPipeline(imgBgr, cfgP3, allowSyntheticFallback=True, overlayOutPath
   feetPts=np.array([[(x1 + x2) / 2.0, float(y2)] for (x1, y1, x2, y2) in boxes], dtype=np.float32)
   fieldPts=projectPointsToField(feetPts, H)
   isOff=clusterJerseyTeams(imgBgr, boxes, fieldPts)
+
+  # If gridiron classes are available, align cluster polarity with offense/defense class majority
+  offClasses={"oline", "qb", "running_back", "tight_end", "wide_receiver"}
+  if clsNames and len(clsNames) == len(isOff):
+    offVotesClusterTrue=sum(1 for c, o in zip(clsNames, isOff) if o and c in offClasses)
+    offVotesClusterFalse=sum(1 for c, o in zip(clsNames, isOff) if (not o) and c in offClasses)
+    if offVotesClusterFalse > offVotesClusterTrue:
+      isOff=~isOff
 
   # center on estimated LOS (median offense x + 1.0 yard)
   offRaw=fieldPts[isOff]

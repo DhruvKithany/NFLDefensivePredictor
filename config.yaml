@@ -36,7 +36,8 @@ phase2:
   augCopies: 2
 
 phase3:
-  detectorModel: "yolov8n.pt"
+  detectorModel: "models/gridiron_yolov8.pt"
+  fallbackDetectorModel: "yolov8n.pt"
   confThreshold: 0.25
   minPlayers: 10
   minLines: 4
