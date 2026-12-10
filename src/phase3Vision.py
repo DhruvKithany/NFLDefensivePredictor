@@ -141,19 +141,21 @@ def clusterJerseyTeams(imgBgr, boxes, fieldPts):
 
   colorsArr=np.array(colors, dtype=np.float32)
   km=KMeans(n_clusters=2, n_init=10, random_state=42)
-  km.fit(colorsArr)
+  labels=km.fit_predict(colorsArr)
   c0, c1=km.cluster_centers_[0], km.cluster_centers_[1]
 
-  # Enforce football 11-per-side cap using margin to cluster centers
+  # Only rebalance if a cluster exceeds 11 players
   d0=np.linalg.norm(colorsArr - c0, axis=1)
   d1=np.linalg.norm(colorsArr - c1, axis=1)
-  margin=d1 - d0  # higher means closer to cluster 0
-  nTotal=len(boxes)
-  maxPerSide=11
-  target0=min(maxPerSide, max(nTotal - maxPerSide, int(np.sum(margin >= 0))))
-  order=np.argsort(-margin)
-  labels=np.ones(nTotal, dtype=int)
-  labels[order[:target0]]=0
+  margin=d1 - d0
+  if np.sum(labels == 0) > 11:
+    order=np.argsort(-margin)
+    labels=np.ones(len(boxes), dtype=int)
+    labels[order[:11]]=0
+  elif np.sum(labels == 1) > 11:
+    order=np.argsort(margin)
+    labels=np.zeros(len(boxes), dtype=int)
+    labels[order[:11]]=1
 
   # Deepest player from global median X is typically a safety on defense
   medX=float(np.median(fieldPts[:, 0]))
@@ -170,9 +172,9 @@ def detectPlayersYolo(imgBgr, modelPath="models/gridiron_yolov8.pt", conf=0.25):
   model=YOLO(actualPath)
   isGridiron=("gridiron" in os.path.basename(actualPath).lower())
   if isGridiron:
-    preds=model.predict(imgBgr, conf=conf, imgsz=1280, iou=0.55, verbose=False)
+    preds=model.predict(imgBgr, conf=conf, imgsz=1280, iou=0.45, agnostic_nms=True, verbose=False)
   else:
-    preds=model.predict(imgBgr, conf=min(conf, 0.15), imgsz=1280, iou=0.55, classes=[0], verbose=False)
+    preds=model.predict(imgBgr, conf=min(conf, 0.15), imgsz=1280, iou=0.45, agnostic_nms=True, classes=[0], verbose=False)
 
   boxes=[]
   clsNames=[]
