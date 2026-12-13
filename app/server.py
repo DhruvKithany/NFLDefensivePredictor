@@ -3,13 +3,11 @@ import glob
 import os
 from typing import Optional
 import cv2
-import numpy as np
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from src.autoSituation import autoExtractSituation
 from src.configLoader import loadConfig
-from src.phase3Vision import runVisionPipeline
+from src.pipeline.ingest import ingestImage
 from src.predictorPipeline import DefensivePredictorPipeline
 
 
@@ -56,34 +54,18 @@ async def postPredict(
   hasShiftSinceLineset: int = Form(default=0),
 ):
   pipe=getPipeline()
-  imgBgr=None
+  ing={"ok": False, "error": "No valid image or sample provided."}
 
   if image is not None:
     rawBytes=await image.read()
-    arr=np.frombuffer(rawBytes, dtype=np.uint8)
-    imgBgr=cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    ing=ingestImage(imageBytes=rawBytes)
   elif sampleName:
     safeName=os.path.basename(sampleName)
     sPath=os.path.join(pipe.cfg["paths"]["samplesDir"], safeName)
-    if os.path.exists(sPath):
-      imgBgr=cv2.imread(sPath)
+    ing=ingestImage(filePath=sPath)
 
-  if imgBgr is None:
-    return {"ok": False, "error": "No valid image or sample provided."}
-
-  autoSit=None
-  if autoExtract:
-    visPre=runVisionPipeline(imgBgr, pipe.cfg["phase3"], allowSyntheticFallback=True, quietStyle=True)
-    offC=visPre["offCoords"] if visPre["ok"] else None
-    autoSit=autoExtractSituation(imgBgr, offC)
-    down=autoSit["down"]
-    yardsToGo=autoSit["yardsToGo"]
-    yardline100=autoSit["yardline100"]
-    scoreDiff=autoSit["scoreDiff"]
-    gameSecondsRemaining=autoSit["gameSecondsRemaining"]
-    posWinProb=autoSit["posWinProb"]
-    offenseFormation=autoSit["offenseFormation"]
-    receiverAlignment=autoSit["receiverAlignment"]
+  if not ing["ok"]:
+    return {"ok": False, "error": ing["error"]}
 
   situation={
     "down": down,
@@ -100,7 +82,7 @@ async def postPredict(
     "hasMotionSinceLineset": hasMotionAtSnap,
   }
 
-  res=pipe.predictFromImage(imgBgr, situation, quietStyle=True)
+  res=pipe.predictFromImage(ing["imgBgr"], situation, quietStyle=True, autoExtract=autoExtract)
   if not res["ok"]:
     return {"ok": False, "error": res["error"]}
 
@@ -111,13 +93,18 @@ async def postPredict(
     "ok": True,
     "nPlayers": res["nPlayers"],
     "nLines": res["nLines"],
+    "nOffense": res["nOffense"],
+    "nDefense": res["nDefense"],
+    "exact11v11": res["exact11v11"],
+    "countWarning": res["countWarning"],
     "overlayBase64": overlayB64,
     "runPass": res["runPass"],
     "defensiveLook": res["defensiveLook"],
     "rankedPlays": res["rankedPlays"],
+    "evidence": res["evidence"],
   }
-  if autoSit is not None:
-    payload["autoSituation"]=autoSit
+  if "autoSituation" in res:
+    payload["autoSituation"]=res["autoSituation"]
   return payload
 
 

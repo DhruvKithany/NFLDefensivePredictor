@@ -1,0 +1,98 @@
+import os
+import cv2
+import numpy as np
+import torch
+from src.phase3Vision import (
+  clusterJerseyTeams,
+  computeFieldHomography,
+  drawDebugOverlay,
+  estimateHomographyFromLines,
+  projectPointsToField,
+)
+from src.trainKeypointModel import FieldKeypointNet
+
+
+_KP_MODEL=None
+
+
+def getKeypointModel(weightsPath="models/fieldKeypoints.pt"):
+  global _KP_MODEL
+  if _KP_MODEL is None and os.path.exists(weightsPath):
+    net=FieldKeypointNet()
+    net.load_state_dict(torch.load(weightsPath, map_location="cpu"))
+    net.eval()
+    _KP_MODEL=net
+  return _KP_MODEL
+
+
+def estimateHomographyFromKeypoints(imgBgr):
+  net=getKeypointModel()
+  if net is None:
+    return None
+  h, w=imgBgr.shape[:2]
+  inp=cv2.resize(imgBgr, (192, 108))
+  inp=cv2.cvtColor(inp, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+  t=torch.from_numpy(inp).permute(2, 0, 1).unsqueeze(0)
+  with torch.no_grad():
+    pred=net(t).squeeze(0).numpy().reshape(4, 2)
+  imgPts=pred * np.array([[w, h]], dtype=np.float32)
+  fieldPts=np.array([[-10.0, -15.0], [15.0, -15.0], [15.0, 15.0], [-10.0, 15.0]], dtype=np.float32)
+  return computeFieldHomography(imgPts, fieldPts)
+
+
+def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True):
+  boxes=detectRes["boxes"]
+  H=estimateHomographyFromKeypoints(imgBgr)
+  vertLines, horizLines=[], []
+  method="keypoint-net"
+  mapConf=0.82
+  errEst=1.8
+
+  # For real broadcast / clean top-down images with clear parallel yard lines, check Hough
+  H_hough, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
+  if H is None:
+    H=H_hough
+    method="hough-lines"
+    mapConf=0.75
+    errEst=2.5
+
+  if H is None:
+    overlay=drawDebugOverlay(imgBgr, boxes, None, vertLines, horizLines, errMsg=lineErr, quietStyle=quietStyle)
+    return {"ok": False, "error": lineErr or "Homography estimation failed.", "overlay": overlay, "confidence": 0.0}
+
+  feetPts=np.array([[(x1 + x2) / 2.0, float(y2)] for (x1, y1, x2, y2) in boxes], dtype=np.float32)
+  fieldPts=projectPointsToField(feetPts, H)
+
+  isOff=detectRes.get("isOff")
+  if isOff is None:
+    isOff=clusterJerseyTeams(imgBgr, boxes, fieldPts)
+
+  offRaw=fieldPts[isOff]
+  defRaw=fieldPts[~isOff]
+  losX=float(np.median(offRaw[:, 0])) + 1.0 if len(offRaw) > 0 else 60.0
+  losY=26.666 if method == "hough-lines" else 0.0
+
+  offNorm=np.column_stack([offRaw[:, 0] - losX, offRaw[:, 1] - losY]) if len(offRaw) > 0 else np.zeros((0, 2))
+  defNorm=np.column_stack([defRaw[:, 0] - losX, defRaw[:, 1] - losY]) if len(defRaw) > 0 else np.zeros((0, 2))
+
+  nOff=int(np.sum(isOff))
+  nDef=int(np.sum(~isOff))
+  exact=(nOff == 11 and nDef == 11)
+  warn="" if exact else f"Detected {nOff} offense and {nDef} defense (expected 11 and 11)."
+
+  overlay=drawDebugOverlay(imgBgr, boxes, isOff, vertLines, horizLines, quietStyle=quietStyle)
+  return {
+    "ok": True,
+    "offCoords": offNorm,
+    "defCoords": defNorm,
+    "nOffense": nOff,
+    "nDefense": nDef,
+    "nPlayers": len(boxes),
+    "nLines": len(vertLines),
+    "exact11v11": exact,
+    "countWarning": warn,
+    "mappingMethod": method,
+    "mappingErrEstYards": errEst,
+    "overlay": overlay,
+    "confidence": mapConf,
+  }

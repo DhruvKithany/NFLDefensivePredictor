@@ -1,0 +1,28 @@
+{
+  "setA_detection": {
+    "precision": 0.9399,
+    "recall": 0.9277,
+    "mAP50": 0.9624,
+    "mAP50_95": 0.6902,
+    "epochs": 6,
+    "imgsz": 480
+  },
+  "setA_evaluatedPlays": 38,
+  "setA_exact11v11Share": 0.0526,
+  "setA_mappingErrorMeanYards": 8.525,
+  "setA_mappingErrorP90Yards": 19.471,
+  "downstream_dropbacks": 21,
+  "downstream_shellAcc_truePos": 0.5714,
+  "downstream_shellAcc_visionPos": 0.381,
+  "downstream_manZoneAcc_truePos": 0.7143,
+  "downstream_manZoneAcc_visionPos": 0.4762,
+  "downstream_blitzAcc_truePos": 0.6667,
+  "downstream_blitzAcc_visionPos": 0.5238,
+  "realBroadcastSample": {
+    "tested": true,
+    "ok": true,
+    "nOffense": 8,
+    "nDefense": 9,
+    "exact11v11": false
+  }
+}

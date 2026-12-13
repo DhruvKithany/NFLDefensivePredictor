@@ -34,9 +34,25 @@ Model C (Expected EPA Regressor, N = 2532):
 
 ## Phase 3: Vision Pipeline
 
-- Real broadcast frames are untested (no real broadcast images were provided in `samples/`).
-- Tested on 5 synthetic field renders generated from `snapPositions.parquet`: 5/5 succeeded, averaging 15.8 detected players and 9.0 detected yard lines.
-- Blank/uncalibrated failure case cleanly rejected (`Too few yard lines detected (0 < 4)`).
+### Set A (Rendered Held-Out Games, 200 Test Images)
+- Detection (`models/setA_detector.pt`, 2-class `offense` / `defense`):
+  - Precision: `0.9399`
+  - Recall: `0.9277`
+  - mAP@0.5: `0.9624`
+  - mAP@0.5:0.95: `0.6902`
+- Exact 11 offense and 11 defense share (38 evaluated plays): `0.0526` (2 of 38 plays had exact 11v11 without inventing players; crowded linemen and edge crops account for misses).
+- Field mapping error (`FieldKeypointNet`, 38 evaluated plays):
+  - Mean error: `8.525` yards
+  - 90th percentile error: `19.471` yards
+
+### Downstream Phase 2 Impact (21 Held-Out Dropbacks, Vision-Mapped vs True Tracking Positions)
+- Shell accuracy: `0.3810` (vision-mapped) vs `0.5714` (true tracking positions)
+- Man/Zone accuracy: `0.4762` (vision-mapped) vs `0.7143` (true tracking positions)
+- Blitz accuracy: `0.5238` (vision-mapped) vs `0.6667` (true tracking positions)
+
+### Real Data (Set B and Practice Broadcast Frame)
+- Kaggle Set B competitions (`nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`) returned HTTP 403 Forbidden (rules not accepted), so real-footage fine-tuning and 10 Hz video tracking evaluation are blocked (logged in `BLOCKERS.md`).
+- Practice real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`): detected `8` offense and `9` defense (`exact11v11 = False`), saved to `docs/failures/real_broadcast_count_mismatch.png` alongside Set A count-mismatch overlays in `docs/failures/`.
 
 ## Resume Bullets
 

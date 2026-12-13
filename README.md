@@ -31,7 +31,7 @@ uvicorn app.server:app --host 0.0.0.0 --port 8000
 
 ## Results Summary
 
-See [RESULTS.md](RESULTS.md) for full test-set metrics, baselines, and calibration numbers, and [UI_NOTES.md](UI_NOTES.md) for frontend architecture and design notes.
+See [RESULTS.md](RESULTS.md) for full test-set metrics, baselines, and calibration numbers, [VISION_NOTES.md](VISION_NOTES.md) for Set A detector and keypoint training details, [DATASETS.md](DATASETS.md) for data sources and licenses, and [UI_NOTES.md](UI_NOTES.md) for frontend architecture notes.
 
 ## Screenshots
 

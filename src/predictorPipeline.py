@@ -3,11 +3,13 @@ import json
 import os
 import cv2
 import joblib
-import numpy as np
-import pandas as pd
 from src.configLoader import loadConfig
-from src.phase2Features import extractPositionFeatures
-from src.phase3Vision import runVisionPipeline
+from src.pipeline.defense import predictDefenseStage
+from src.pipeline.detect import detectPlayersStage
+from src.pipeline.fieldMap import mapFieldStage
+from src.pipeline.formation import extractFormationStage
+from src.pipeline.ingest import ingestImage
+from src.pipeline.recommend import recommendPlaysStage
 
 
 class DefensivePredictorPipeline:
@@ -17,117 +19,88 @@ class DefensivePredictorPipeline:
     self.p1=joblib.load(os.path.join(modelsDir, "phase1Bundle.joblib"))
     self.p2=joblib.load(os.path.join(modelsDir, "phase2Bundle.joblib"))
 
-  def buildSituationRow(self, situation):
-    row={}
-    for col in [
-      "down", "yardsToGo", "yardline100", "scoreDiff",
-      "gameSecondsRemaining", "posWinProb",
-      "hasMotionAtSnap", "hasShiftSinceLineset", "hasMotionSinceLineset"
-    ]:
-      row[col]=float(situation.get(col, 0.0))
+  def predictFromImage(self, imgBgr, situation, overlayOutPath=None, quietStyle=True, autoExtract=False):
+    if imgBgr is None or imgBgr.size == 0:
+      return {"ok": False, "error": "Empty image."}
 
-    defTeam=situation.get("defensiveTeam", "UNK")
-    for tCol, tObj in self.p1["tendencyMaps"].items():
-      row[tCol]=float(tObj["map"].get(defTeam, tObj["prior"]))
+    det=detectPlayersStage(imgBgr, self.cfg["phase3"])
+    if not det["ok"]:
+      return {"ok": False, "error": det["error"]}
 
-    for cCol in ["offenseFormation", "receiverAlignment"]:
-      val=str(situation.get(cCol, "UNKNOWN"))
-      cMap=self.p1["catEncoders"][cCol]
-      row[cCol + "_enc"]=int(cMap.get(val, -1))
-    return row
+    fmap=mapFieldStage(imgBgr, det, self.cfg["phase3"], quietStyle=quietStyle)
+    if not fmap["ok"]:
+      return {"ok": False, "error": fmap["error"], "overlay": fmap.get("overlay")}
 
-  def predictFromImage(self, imgBgr, situation, overlayOutPath=None, quietStyle=False):
-    visRes=runVisionPipeline(
-      imgBgr, self.cfg["phase3"], allowSyntheticFallback=True,
-      overlayOutPath=overlayOutPath, quietStyle=quietStyle
+    if overlayOutPath:
+      os.makedirs(os.path.dirname(overlayOutPath), exist_ok=True)
+      cv2.imwrite(overlayOutPath, fmap["overlay"])
+
+    form=extractFormationStage(
+      imgBgr, fmap["offCoords"], fmap["defCoords"],
+      self.p2["featCols"], autoExtract=autoExtract
     )
-    if not visRes["ok"]:
-      return visRes
+    if autoExtract and form["autoSituation"] is not None:
+      situation=dict(situation)
+      for k in [
+        "down", "yardsToGo", "yardline100", "scoreDiff",
+        "gameSecondsRemaining", "posWinProb", "offenseFormation", "receiverAlignment"
+      ]:
+        situation[k]=form["autoSituation"][k]
 
-    posFeats=extractPositionFeatures(visRes["offCoords"], visRes["defCoords"])
-    posDf=pd.DataFrame([posFeats])[self.p2["featCols"]]
+    defRes=predictDefenseStage(form["posDf"], self.p2)
+    recRes=recommendPlaysStage(situation, defRes["defensiveLook"], self.p1)
 
-    defProbs={}
-    for name, obj in self.p2["models"].items():
-      probs=obj["model"].predict_proba(posDf)[0]
-      defProbs[name]={cls: round(float(p), 4) for cls, p in zip(obj["classes"], probs)}
-
-    sitRow=self.buildSituationRow(situation)
-    sitDf=pd.DataFrame([sitRow])[self.p1["featCols"]]
-    rpProbs=self.p1["modelA"].predict_proba(sitDf)[0]
-    runPass={"Run": round(float(rpProbs[0]), 4), "Pass": round(float(rpProbs[1]), 4)}
-
-    # Rank offensive play types by marginalizing Model C over predicted defensive looks
-    mzProbs=defProbs["manZone"]
-    covProbs=defProbs["coverage"]
-    blitzProb=defProbs["blitz"].get("Blitz", 0.25)
-
-    mzEnc=self.p1["catEncoders"]["manZoneGroup"]
-    covEnc=self.p1["catEncoders"]["coverageGroup"]
-    playEnc=self.p1["catEncoders"]["offPlayType"]
-
-    # Top-3 coverage hypotheses x Man/Zone x Blitz={0,1}
-    topCovs=sorted(covProbs.items(), key=lambda x: x[1], reverse=True)[:3]
-    covSum=sum(p for _, p in topCovs) or 1.0
-    topCovs=[(c, p / covSum) for c, p in topCovs]
-
-    rankedPlays=[]
-    for playType in self.p1["offPlayTypes"]:
-      epas=[]
-      weights=[]
-      for mzLabel, mzP in mzProbs.items():
-        if mzP < 0.01:
-          continue
-        for covLabel, covP in topCovs:
-          for bFlag, bP in [(0, 1.0 - blitzProb), (1, blitzProb)]:
-            w=mzP * covP * bP
-            cRow=dict(sitRow)
-            cRow["manZoneGroup_enc"]=int(mzEnc.get(mzLabel, -1))
-            cRow["coverageGroup_enc"]=int(covEnc.get(covLabel, -1))
-            cRow["offPlayType_enc"]=int(playEnc.get(playType, -1))
-            cRow["isBlitz"]=bFlag
-            cDf=pd.DataFrame([cRow])[self.p1["cFeatCols"]]
-            epaPred=float(self.p1["modelC_epa"].predict(cDf)[0])
-            epas.append(epaPred)
-            weights.append(w)
-
-      wArr=np.array(weights, dtype=float)
-      wArr=wArr / (np.sum(wArr) or 1.0)
-      eArr=np.array(epas, dtype=float)
-      meanEpa=float(np.sum(wArr * eArr))
-      stdEpa=float(np.sqrt(np.sum(wArr * (eArr - meanEpa) ** 2)))
-      rankedPlays.append({
-        "playType": playType,
-        "expectedEpa": round(meanEpa, 4),
-        "uncertaintyStd": round(stdEpa, 4),
-      })
-
-    rankedPlays.sort(key=lambda x: x["expectedEpa"], reverse=True)
-    return {
-      "ok": True,
-      "nPlayers": visRes["nPlayers"],
-      "nLines": visRes["nLines"],
-      "usedFallback": visRes["usedFallback"],
-      "overlay": visRes["overlay"],
-      "runPass": runPass,
-      "defensiveLook": defProbs,
-      "rankedPlays": rankedPlays,
+    evidence={
+      "countsText": f"{fmap['nOffense']} offense, {fmap['nDefense']} defense",
+      "nOffense": fmap["nOffense"],
+      "nDefense": fmap["nDefense"],
+      "exact11v11": fmap["exact11v11"],
+      "countWarning": fmap["countWarning"],
+      "usedRecovery": det.get("usedRecovery", False),
+      "mappingMethod": fmap["mappingMethod"],
+      "mappingErrEstYards": fmap["mappingErrEstYards"],
+      "stageConfidences": {
+        "detect": det["confidence"],
+        "fieldMap": fmap["confidence"],
+        "formation": form["confidence"],
+        "defense": defRes["confidence"],
+        "recommend": recRes["confidence"],
+      },
+      "defenseConfidences": defRes["confidences"],
     }
+
+    out={
+      "ok": True,
+      "nPlayers": fmap["nPlayers"],
+      "nLines": fmap["nLines"],
+      "nOffense": fmap["nOffense"],
+      "nDefense": fmap["nDefense"],
+      "exact11v11": fmap["exact11v11"],
+      "countWarning": fmap["countWarning"],
+      "overlay": fmap["overlay"],
+      "runPass": recRes["runPass"],
+      "defensiveLook": defRes["defensiveLook"],
+      "rankedPlays": recRes["rankedPlays"],
+      "evidence": evidence,
+    }
+    if autoExtract and form["autoSituation"] is not None:
+      out["autoSituation"]=form["autoSituation"]
+    return out
 
 
 def main():
   parser=argparse.ArgumentParser(description="Run end-to-end prediction on a pre-snap image")
   parser.add_argument("--config", default="config.yaml")
-  parser.add_argument("--image", default="samples/synthetic_play_1.png")
+  parser.add_argument("--image", default="samples/play_01.png")
   parser.add_argument("--down", type=int, default=2)
   parser.add_argument("--distance", type=int, default=7)
   parser.add_argument("--yardline", type=int, default=45)
   args=parser.parse_args()
 
   cfg=loadConfig(args.config)
-  img=cv2.imread(args.image)
-  if img is None:
-    raise FileNotFoundError(f"Could not read image: {args.image}")
+  ing=ingestImage(filePath=args.image)
+  if not ing["ok"]:
+    raise FileNotFoundError(ing["error"])
 
   situation={
     "down": args.down,
@@ -144,7 +117,7 @@ def main():
     "hasMotionSinceLineset": 0,
   }
   pipe=DefensivePredictorPipeline(cfg)
-  res=pipe.predictFromImage(img, situation)
+  res=pipe.predictFromImage(ing["imgBgr"], situation)
   out={k: v for k, v in res.items() if k != "overlay"}
   print(json.dumps(out, indent=2))
 

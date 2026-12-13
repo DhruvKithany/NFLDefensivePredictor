@@ -642,6 +642,35 @@ html, body {
   color: var(--secondary);
 }
 
+.countWarning {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: 24px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.evidenceRow {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.evidenceRow:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 640px) {
+  .evidenceRow {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rpSplitPass, .rpSplitRun, .probFillTop, .probFillRest, .resultsWrap {
     transition: none;

@@ -29,7 +29,9 @@ const el={
   rpSplitPass: document.getElementById("rpSplitPass"),
   rpSplitRun: document.getElementById("rpSplitRun"),
   defLookList: document.getElementById("defLookList"),
-  playsBody: document.getElementById("playsBody")
+  playsBody: document.getElementById("playsBody"),
+  countWarning: document.getElementById("countWarning"),
+  evidenceList: document.getElementById("evidenceList")
 };
 
 function updateRangeFill(inputEl, fillId, valId, fmtFn){
@@ -99,8 +101,16 @@ function renderResults(data){
   el.errorState.hidden=true;
   el.resultsWrap.hidden=false;
 
+  if (data.countWarning){
+    el.countWarning.hidden=false;
+    el.countWarning.textContent=data.countWarning;
+  } else {
+    el.countWarning.hidden=true;
+    el.countWarning.textContent="";
+  }
+
   el.overlayImg.src=`data:image/png;base64,${data.overlayBase64}`;
-  el.visionCaption.textContent=`${data.nPlayers} players, ${data.nLines} yard lines`;
+  el.visionCaption.textContent=`${data.nPlayers} players (${data.nOffense} offense, ${data.nDefense} defense), ${data.nLines} yard lines`;
 
   const passP=Number(((data.runPass.Pass || 0) * 100).toFixed(1));
   const runP=Number((100 - passP).toFixed(1));
@@ -147,6 +157,20 @@ function renderResults(data){
     const sign=epa >= 0 ? "+" : "";
     return `<tr${cls}><td>${i+1}</td><td>${p.playType}</td><td class="playsValCell">${sign}${epa.toFixed(3)} EPA</td><td><span class="rangeBox"><span class="rangeAxis"></span><span class="rangeSpan" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></span><span class="rangeDot" style="left:${mid.toFixed(1)}%"></span></span><span class="uncText">+/- ${std.toFixed(3)}</span></td></tr>`;
   }).join("");
+
+  if (data.evidence){
+    const ev=data.evidence;
+    const sc=ev.stageConfidences || {};
+    const dc=ev.defenseConfidences || {};
+    const evRows=[
+      ["Detected counts", ev.countsText],
+      ["Mapping method", `${ev.mappingMethod} (est. ${ev.mappingErrEstYards} yd error)`],
+      ["Stage confidences", `Detect ${(sc.detect*100).toFixed(1)}%, Field ${(sc.fieldMap*100).toFixed(1)}%, Formation ${(sc.formation*100).toFixed(1)}%`],
+      ["Defense confidences", `Shell ${(dc.shell*100).toFixed(1)}%, Man/zone ${(dc.manZone*100).toFixed(1)}%, Coverage ${(dc.coverage*100).toFixed(1)}%, Blitz ${(dc.blitz*100).toFixed(1)}%`],
+      ["Play value confidence", `${(sc.recommend*100).toFixed(1)}%`]
+    ];
+    el.evidenceList.innerHTML=evRows.map(([k, v]) => `<div class="evidenceRow"><span class="fieldLabel">${k}</span><span>${v}</span></div>`).join("");
+  }
 }
 
 async function runPredict(autoExtract=false){
