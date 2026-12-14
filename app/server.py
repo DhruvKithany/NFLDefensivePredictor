@@ -101,6 +101,9 @@ async def postPredict(
     "runPass": res["runPass"],
     "defensiveLook": res["defensiveLook"],
     "rankedPlays": res["rankedPlays"],
+    "rationale": res["rationale"],
+    "offCoords": res["offCoords"],
+    "defCoords": res["defCoords"],
     "evidence": res["evidence"],
   }
   if "autoSituation" in res:

@@ -664,6 +664,41 @@ html, body {
   border-bottom: none;
 }
 
+.rationaleList {
+  margin: 24px 0 0 0;
+  padding-left: 18px;
+  color: var(--secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.rationaleList li {
+  margin-bottom: 6px;
+}
+
+.playsBodyRow {
+  cursor: pointer;
+}
+
+.playsRowSelected td:first-child {
+  color: var(--accent);
+}
+
+.diagramControls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.playCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
 @media (max-width: 640px) {
   .evidenceRow {
     grid-template-columns: 1fr;

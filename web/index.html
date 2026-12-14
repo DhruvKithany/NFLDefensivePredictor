@@ -183,6 +183,7 @@
               <div class="rpSplitPass" id="rpSplitPass"></div>
               <div class="rpSplitRun" id="rpSplitRun"></div>
             </div>
+            <ul class="rationaleList" id="rationaleList"></ul>
           </div>
 
           <div class="resSection">
@@ -203,6 +204,22 @@
               </thead>
               <tbody id="playsBody"></tbody>
             </table>
+          </div>
+
+          <div class="resSection">
+            <h2 class="sectionTitle">Pre-play diagram</h2>
+            <div class="diagramControls">
+              <span class="fieldLabel" id="diagramLabel">Click a ranked play row above or choose a coverage</span>
+              <div class="segGroup" id="covSeg">
+                <button type="button" class="segBtn" data-val="Cover-3">Cover-3</button>
+                <button type="button" class="segBtn" data-val="Cover-2">Cover-2</button>
+                <button type="button" class="segBtn" data-val="Cover-1">Cover-1</button>
+                <button type="button" class="segBtn" data-val="Quarters">Quarters</button>
+                <button type="button" class="segBtn" data-val="Cover-6">Cover-6</button>
+                <button type="button" class="segBtn" data-val="Cover-0">Cover-0</button>
+              </div>
+            </div>
+            <canvas class="playCanvas" id="playCanvas" width="760" height="420"></canvas>
           </div>
 
           <div class="resSection">

@@ -36,3 +36,5 @@ def testPipelineEvidenceFields():
   assert "evidence" in res
   assert "countsText" in res["evidence"]
   assert "stageConfidences" in res["evidence"]
+  assert "rationale" in res and len(res["rationale"]) == 4
+  assert "offCoords" in res and "defCoords" in res

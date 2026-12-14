@@ -6,6 +6,7 @@ import joblib
 from src.configLoader import loadConfig
 from src.pipeline.defense import predictDefenseStage
 from src.pipeline.detect import detectPlayersStage
+from src.pipeline.explain import generateRationaleBullets
 from src.pipeline.fieldMap import mapFieldStage
 from src.pipeline.formation import extractFormationStage
 from src.pipeline.ingest import ingestImage
@@ -49,6 +50,7 @@ class DefensivePredictorPipeline:
 
     defRes=predictDefenseStage(form["posDf"], self.p2)
     recRes=recommendPlaysStage(situation, defRes["defensiveLook"], self.p1)
+    rationale=generateRationaleBullets(form["posFeats"], defRes["defensiveLook"], recRes["runPass"], situation)
 
     evidence={
       "countsText": f"{fmap['nOffense']} offense, {fmap['nDefense']} defense",
@@ -81,6 +83,9 @@ class DefensivePredictorPipeline:
       "runPass": recRes["runPass"],
       "defensiveLook": defRes["defensiveLook"],
       "rankedPlays": recRes["rankedPlays"],
+      "rationale": rationale,
+      "offCoords": fmap["offCoords"].round(2).tolist(),
+      "defCoords": fmap["defCoords"].round(2).tolist(),
       "evidence": evidence,
     }
     if autoExtract and form["autoSituation"] is not None:

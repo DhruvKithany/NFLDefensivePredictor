@@ -4,6 +4,9 @@ const state={
   down: 2,
   offenseFormation: "SHOTGUN",
   receiverAlignment: "2x2",
+  selectedPlay: "Deep Pass",
+  selectedCov: "Cover-3",
+  lastData: null,
   debounceTimer: null
 };
 
@@ -31,7 +34,10 @@ const el={
   defLookList: document.getElementById("defLookList"),
   playsBody: document.getElementById("playsBody"),
   countWarning: document.getElementById("countWarning"),
-  evidenceList: document.getElementById("evidenceList")
+  evidenceList: document.getElementById("evidenceList"),
+  rationaleList: document.getElementById("rationaleList"),
+  diagramLabel: document.getElementById("diagramLabel"),
+  playCanvas: document.getElementById("playCanvas")
 };
 
 function updateRangeFill(inputEl, fillId, valId, fmtFn){
@@ -89,8 +95,184 @@ function applyAutoSituation(autoSit){
   syncAllSliders();
 }
 
+function drawArrow(ctx, x1, y1, x2, y2, color, width=2){
+  ctx.save();
+  ctx.strokeStyle=color;
+  ctx.fillStyle=color;
+  ctx.lineWidth=width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  const ang=Math.atan2(y2 - y1, x2 - x1);
+  const hl=7;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - hl * Math.cos(ang - Math.PI / 6), y2 - hl * Math.sin(ang - Math.PI / 6));
+  ctx.lineTo(x2 - hl * Math.cos(ang + Math.PI / 6), y2 - hl * Math.sin(ang + Math.PI / 6));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawZone(ctx, cx, cy, rx, ry, fillCol, strokeCol){
+  ctx.save();
+  ctx.fillStyle=fillCol;
+  ctx.strokeStyle=strokeCol;
+  ctx.lineWidth=1.2;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMaddenDiagram(){
+  const data=state.lastData;
+  if (!data || !data.offCoords || !data.defCoords) return;
+  const canvas=el.playCanvas;
+  const ctx=canvas.getContext("2d");
+  const W=canvas.width;
+  const H=canvas.height;
+  const isDark=window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle=isDark ? "#0d110e" : "#eef3ee";
+  ctx.fillRect(0, 0, W, H);
+
+  // Map field relX in [-12, 22], relY in [-26, 26] -> x horizontal, y vertical
+  const toX=(rx) => ((rx + 12) / 34) * (W - 60) + 30;
+  const toY=(ry) => ((ry + 26) / 52) * (H - 40) + 20;
+
+  // Yard lines
+  ctx.strokeStyle=isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.09)";
+  ctx.lineWidth=1;
+  for (let yx=-10; yx <= 20; yx += 5){
+    const px=toX(yx);
+    ctx.beginPath();
+    ctx.moveTo(px, 16);
+    ctx.lineTo(px, H - 16);
+    ctx.stroke();
+  }
+  // LOS line
+  ctx.strokeStyle=isDark ? "rgba(255,255,255,0.28)" : "rgba(0,0,0,0.25)";
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(toX(0), 16);
+  ctx.lineTo(toX(0), H - 16);
+  ctx.stroke();
+
+  const offPts=data.offCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
+  const defPts=data.defCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
+  const cov=state.selectedCov;
+  const play=state.selectedPlay;
+  el.diagramLabel.textContent=`Showing ${play} vs ${cov}`;
+
+  // 1. Defensive coverage zones / assignments
+  const deepZoneFill="rgba(0, 113, 227, 0.14)";
+  const deepZoneStroke="rgba(0, 113, 227, 0.55)";
+  const underFill="rgba(142, 142, 147, 0.16)";
+  const underStroke="rgba(142, 142, 147, 0.55)";
+  const blitzCol="#be5a55";
+
+  if (cov === "Cover-3"){
+    [-16, 0, 16].forEach((y) => drawZone(ctx, toX(14), toY(y), 55, 48, deepZoneFill, deepZoneStroke));
+    [-14, -5, 5, 14].forEach((y) => drawZone(ctx, toX(5.5), toY(y), 34, 28, underFill, underStroke));
+  } else if (cov === "Cover-2"){
+    [-11, 11].forEach((y) => drawZone(ctx, toX(14), toY(y), 60, 72, deepZoneFill, deepZoneStroke));
+    [-16, -8, 0, 8, 16].forEach((y) => drawZone(ctx, toX(5.0), toY(y), 28, 24, underFill, underStroke));
+  } else if (cov === "Quarters"){
+    [-17, -6, 6, 17].forEach((y) => drawZone(ctx, toX(13.5), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
+    [-10, 0, 10].forEach((y) => drawZone(ctx, toX(5.0), toY(y), 32, 28, underFill, underStroke));
+  } else if (cov === "Cover-6"){
+    drawZone(ctx, toX(14), toY(-12), 58, 64, deepZoneFill, deepZoneStroke);
+    [5, 16].forEach((y) => drawZone(ctx, toX(13.5), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
+    [-12, 0, 12].forEach((y) => drawZone(ctx, toX(5.0), toY(y), 30, 26, underFill, underStroke));
+  } else if (cov === "Cover-1"){
+    drawZone(ctx, toX(14), toY(0), 58, 62, deepZoneFill, deepZoneStroke);
+    drawZone(ctx, toX(5), toY(0), 30, 32, underFill, underStroke);
+  } else if (cov === "Cover-0"){
+    // All-out man + blitz arrows
+    defPts.slice(0, 6).forEach(([, , dx, dy]) => {
+      drawArrow(ctx, dx, dy, toX(-2), dy, blitzCol, 1.8);
+    });
+  }
+
+  // 2. Offensive play routes from detected offensive players
+  const offRouteCol="#0071e3";
+  const sortedOff=[...offPts].sort((a, b) => a[1] - b[1]);
+  const skillOff=sortedOff.filter(([rx, ry]) => !(rx >= -2.5 && Math.abs(ry) <= 4.5));
+  const backOff=sortedOff.filter(([rx, ry]) => rx < -3.0 && Math.abs(ry) <= 4.5);
+
+  if (play === "Deep Pass"){
+    skillOff.forEach(([rx, ry, sx, sy], idx) => {
+      if (idx === 0 || idx === skillOff.length - 1){
+        drawArrow(ctx, sx, sy, toX(rx + 18), sy, offRouteCol, 2.2);
+      } else {
+        const postY=ry < 0 ? ry + 6 : ry - 6;
+        ctx.strokeStyle=offRouteCol;
+        ctx.lineWidth=2.0;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(toX(rx + 10), sy);
+        ctx.stroke();
+        drawArrow(ctx, toX(rx + 10), sy, toX(rx + 18), toY(postY), offRouteCol, 2.0);
+      }
+    });
+  } else if (play === "Short Pass"){
+    skillOff.forEach(([rx, ry, sx, sy], idx) => {
+      if (idx % 2 === 0){
+        const slantY=ry < 0 ? ry + 5 : ry - 5;
+        drawArrow(ctx, sx, sy, toX(rx + 7), toY(slantY), offRouteCol, 2.0);
+      } else {
+        const outY=ry < 0 ? ry - 5 : ry + 5;
+        drawArrow(ctx, sx, sy, toX(rx + 5), toY(outY), offRouteCol, 2.0);
+      }
+    });
+  } else if (play === "Play Action Pass"){
+    backOff.forEach(([rx, ry, sx, sy]) => {
+      drawArrow(ctx, sx, sy, toX(0.5), toY(ry + 1.5), "#8e8e93", 2.0);
+    });
+    skillOff.forEach(([rx, ry, sx, sy]) => {
+      const crossY=ry < 0 ? ry + 10 : ry - 10;
+      drawArrow(ctx, sx, sy, toX(rx + 15), toY(crossY), offRouteCol, 2.2);
+    });
+  } else if (play === "Inside Run"){
+    const runner=backOff[backOff.length - 1] || sortedOff[Math.floor(sortedOff.length / 2)];
+    if (runner){
+      drawArrow(ctx, runner[2], runner[3], toX(6.5), toY(1.0), offRouteCol, 3.0);
+    }
+  } else if (play === "Outside Run"){
+    const runner=backOff[backOff.length - 1] || sortedOff[Math.floor(sortedOff.length / 2)];
+    if (runner){
+      ctx.strokeStyle=offRouteCol;
+      ctx.lineWidth=3.0;
+      ctx.beginPath();
+      ctx.moveTo(runner[2], runner[3]);
+      ctx.lineTo(toX(-2), toY(9));
+      ctx.stroke();
+      drawArrow(ctx, toX(-2), toY(9), toX(7), toY(12), offRouteCol, 3.0);
+    }
+  }
+
+  // 3. Draw players
+  offPts.forEach(([, , px, py]) => {
+    ctx.fillStyle="#467db9";
+    ctx.beginPath();
+    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  defPts.forEach(([, , px, py]) => {
+    ctx.fillStyle="#be5a55";
+    ctx.beginPath();
+    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
 function renderResults(data){
   el.loadingState.hidden=true;
+  state.lastData=data;
   if (!data.ok){
     el.resultsWrap.hidden=true;
     el.errorState.hidden=false;
@@ -118,6 +300,17 @@ function renderResults(data){
   el.runPct.textContent=`${runP.toFixed(1)}%`;
   el.rpSplitPass.style.width=`${passP.toFixed(1)}%`;
   el.rpSplitRun.style.width=`${runP.toFixed(1)}%`;
+
+  el.rationaleList.innerHTML=(data.rationale || []).map((b) => `<li>${b}</li>`).join("");
+
+  const topCovEntry=Object.entries(data.defensiveLook.coverage || {}).sort((a, b) => b[1] - a[1])[0];
+  if (topCovEntry && ["Cover-3","Cover-2","Cover-1","Quarters","Cover-6","Cover-0"].includes(topCovEntry[0])){
+    state.selectedCov=topCovEntry[0];
+    setSegActive("covSeg", state.selectedCov);
+  }
+  if (data.rankedPlays && data.rankedPlays.length > 0){
+    state.selectedPlay=data.rankedPlays[0].playType;
+  }
 
   const lookOrder=[
     ["Shell", data.defensiveLook.shell, 3],
@@ -153,10 +346,22 @@ function renderResults(data){
     const right=toPct(epa + std);
     const mid=toPct(epa);
     const width=Math.max(2, right - left);
-    const cls=i === 0 ? ' class="playsTop"' : "";
+    const isSel=(p.playType === state.selectedPlay);
+    const cls=`playsBodyRow${i === 0 ? " playsTop" : ""}${isSel ? " playsRowSelected" : ""}`;
     const sign=epa >= 0 ? "+" : "";
-    return `<tr${cls}><td>${i+1}</td><td>${p.playType}</td><td class="playsValCell">${sign}${epa.toFixed(3)} EPA</td><td><span class="rangeBox"><span class="rangeAxis"></span><span class="rangeSpan" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></span><span class="rangeDot" style="left:${mid.toFixed(1)}%"></span></span><span class="uncText">+/- ${std.toFixed(3)}</span></td></tr>`;
+    return `<tr class="${cls}" data-play="${p.playType}"><td>${i+1}</td><td>${p.playType}</td><td class="playsValCell">${sign}${epa.toFixed(3)} EPA</td><td><span class="rangeBox"><span class="rangeAxis"></span><span class="rangeSpan" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%"></span><span class="rangeDot" style="left:${mid.toFixed(1)}%"></span></span><span class="uncText">+/- ${std.toFixed(3)}</span></td></tr>`;
   }).join("");
+
+  document.querySelectorAll("#playsBody tr").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      state.selectedPlay=tr.dataset.play;
+      document.querySelectorAll("#playsBody tr").forEach((r) => r.classList.remove("playsRowSelected"));
+      tr.classList.add("playsRowSelected");
+      drawMaddenDiagram();
+    });
+  });
+
+  drawMaddenDiagram();
 
   if (data.evidence){
     const ev=data.evidence;
@@ -222,6 +427,14 @@ async function initApp(){
   bindSegGroup("downSeg", "down");
   bindSegGroup("formSeg", "offenseFormation");
   bindSegGroup("alignSeg", "receiverAlignment");
+
+  document.querySelectorAll("#covSeg .segBtn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.selectedCov=b.dataset.val;
+      setSegActive("covSeg", state.selectedCov);
+      drawMaddenDiagram();
+    });
+  });
 
   [el.yardsToGo, el.yardline100, el.scoreDiff, el.gameSec, el.winProb].forEach((inp) => {
     inp.addEventListener("input", () => {
