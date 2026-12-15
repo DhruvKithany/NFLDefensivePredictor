@@ -140,9 +140,15 @@ function drawMaddenDiagram(){
   ctx.fillStyle=isDark ? "#0d110e" : "#eef3ee";
   ctx.fillRect(0, 0, W, H);
 
-  // Map field relX in [-12, 22], relY in [-26, 26] -> x horizontal, y vertical
-  const toX=(rx) => ((rx + 12) / 34) * (W - 60) + 30;
-  const toY=(ry) => ((ry + 26) / 52) * (H - 40) + 20;
+  // Auto-fit viewport around detected players so nothing clips off-canvas
+  const allX=[...data.offCoords.map((p) => p[0]), ...data.defCoords.map((p) => p[0]), -8, 20];
+  const allY=[...data.offCoords.map((p) => p[1]), ...data.defCoords.map((p) => p[1]), -18, 18];
+  const minX=Math.min(...allX) - 3;
+  const maxX=Math.max(...allX) + 5;
+  const minY=Math.min(...allY) - 4;
+  const maxY=Math.max(...allY) + 4;
+  const toX=(rx) => ((rx - minX) / Math.max(1, maxX - minX)) * (W - 60) + 30;
+  const toY=(ry) => ((ry - minY) / Math.max(1, maxY - minY)) * (H - 44) + 22;
 
   // Yard lines
   ctx.strokeStyle=isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.09)";
@@ -164,6 +170,9 @@ function drawMaddenDiagram(){
 
   const offPts=data.offCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
   const defPts=data.defCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
+  const sortedOff=[...offPts].sort((a, b) => a[1] - b[1]);
+  const skillOff=sortedOff.filter(([rx, ry]) => !(rx >= -2.5 && Math.abs(ry) <= 4.5));
+  const backOff=sortedOff.filter(([rx, ry]) => rx < -3.0 && Math.abs(ry) <= 4.5);
   const cov=state.selectedCov;
   const play=state.selectedPlay;
   el.diagramLabel.textContent=`Showing ${play} vs ${cov}`;
@@ -200,9 +209,6 @@ function drawMaddenDiagram(){
 
   // 2. Offensive play routes from detected offensive players
   const offRouteCol="#0071e3";
-  const sortedOff=[...offPts].sort((a, b) => a[1] - b[1]);
-  const skillOff=sortedOff.filter(([rx, ry]) => !(rx >= -2.5 && Math.abs(ry) <= 4.5));
-  const backOff=sortedOff.filter(([rx, ry]) => rx < -3.0 && Math.abs(ry) <= 4.5);
 
   if (play === "Deep Pass"){
     skillOff.forEach(([rx, ry, sx, sy], idx) => {
