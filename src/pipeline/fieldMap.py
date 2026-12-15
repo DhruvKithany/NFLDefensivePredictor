@@ -75,6 +75,11 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True):
   offNorm=np.column_stack([offRaw[:, 0] - losX, offRaw[:, 1] - losY]) if len(offRaw) > 0 else np.zeros((0, 2))
   defNorm=np.column_stack([defRaw[:, 0] - losX, defRaw[:, 1] - losY]) if len(defRaw) > 0 else np.zeros((0, 2))
 
+  # Ensure +x always points from offense toward defense (handles right-to-left plays)
+  if len(offNorm) > 0 and len(defNorm) > 0 and float(np.mean(defNorm[:, 0])) < float(np.mean(offNorm[:, 0])):
+    offNorm=-offNorm
+    defNorm=-defNorm
+
   nOff=int(np.sum(isOff))
   nDef=int(np.sum(~isOff))
   exact=(nOff == 11 and nDef == 11)

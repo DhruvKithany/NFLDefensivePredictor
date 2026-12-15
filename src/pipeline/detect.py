@@ -97,11 +97,11 @@ def detectPlayersStage(imgBgr, cfgP3):
       isOff=np.array([str(names[c]) == "offense" for c in clsIds], dtype=bool)
       nOff=int(np.sum(isOff))
       nDef=int(np.sum(~isOff))
-      lopsided=(nOff > 11 or nDef > 11 or abs(nOff - nDef) > 4)
+      confMean=float(np.mean(scores[:len(boxes)])) if scores else 0.7
+      lopsided=(nOff > 11 or nDef > 11 or abs(nOff - nDef) > 4 or confMean < 0.72)
       if not (lopsided and os.path.exists(gridPath)):
         exact=(nOff == 11 and nDef == 11)
         warn="" if exact else f"Detected {nOff} offense and {nDef} defense (expected 11 and 11)."
-        confMean=float(np.mean(scores[:len(boxes)])) if scores else 0.7
         return {
           "ok": True,
           "boxes": boxes,
