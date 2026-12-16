@@ -200,10 +200,40 @@ function drawMaddenDiagram(){
   } else if (cov === "Cover-1"){
     drawZone(ctx, toX(14), toY(0), 58, 62, deepZoneFill, deepZoneStroke);
     drawZone(ctx, toX(5), toY(0), 30, 32, underFill, underStroke);
+    const manDefs=defPts.filter(([rx]) => rx < 11).slice(0, skillOff.length);
+    manDefs.forEach(([, , dx, dy], idx) => {
+      const tgt=skillOff[idx];
+      if (tgt){
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle="rgba(190, 90, 85, 0.7)";
+        ctx.lineWidth=1.4;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy);
+        ctx.lineTo(tgt[2], tgt[3]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
   } else if (cov === "Cover-0"){
-    // All-out man + blitz arrows
-    defPts.slice(0, 6).forEach(([, , dx, dy]) => {
-      drawArrow(ctx, dx, dy, toX(-2), dy, blitzCol, 1.8);
+    const blitzers=[...defPts].sort((a, b) => a[0] - b[0]).slice(0, 5);
+    blitzers.forEach(([, , dx, dy]) => {
+      drawArrow(ctx, dx, dy, toX(-1.5), dy, blitzCol, 1.8);
+    });
+    const covDefs=[...defPts].sort((a, b) => b[0] - a[0]).slice(0, skillOff.length);
+    covDefs.forEach(([, , dx, dy], idx) => {
+      const tgt=skillOff[idx];
+      if (tgt){
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle="rgba(190, 90, 85, 0.75)";
+        ctx.lineWidth=1.4;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy);
+        ctx.lineTo(tgt[2], tgt[3]);
+        ctx.stroke();
+        ctx.restore();
+      }
     });
   }
 
