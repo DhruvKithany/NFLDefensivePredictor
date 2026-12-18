@@ -42,19 +42,22 @@ def estimateHomographyFromKeypoints(imgBgr):
 
 def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True):
   boxes=detectRes["boxes"]
-  H=estimateHomographyFromKeypoints(imgBgr)
-  vertLines, horizLines=[], []
-  method="keypoint-net"
-  mapConf=0.82
-  errEst=1.8
-
-  # For real broadcast / clean top-down images with clear parallel yard lines, check Hough
   H_hough, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
-  if H is None:
+  if H_hough is not None and len(vertLines) >= 6:
     H=H_hough
     method="hough-lines"
-    mapConf=0.75
-    errEst=2.5
+    mapConf=0.85
+    errEst=1.5
+  else:
+    H=estimateHomographyFromKeypoints(imgBgr)
+    method="keypoint-net"
+    mapConf=0.78
+    errEst=2.2
+    if H is None:
+      H=H_hough
+      method="hough-lines"
+      mapConf=0.70
+      errEst=2.5
 
   if H is None:
     overlay=drawDebugOverlay(imgBgr, boxes, None, vertLines, horizLines, errMsg=lineErr, quietStyle=quietStyle)

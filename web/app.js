@@ -243,26 +243,26 @@ function drawMaddenDiagram(){
   if (play === "Deep Pass"){
     skillOff.forEach(([rx, ry, sx, sy], idx) => {
       if (idx === 0 || idx === skillOff.length - 1){
-        drawArrow(ctx, sx, sy, toX(rx + 18), sy, offRouteCol, 2.2);
+        drawArrow(ctx, sx, sy, toX(18), sy, offRouteCol, 2.2);
       } else {
-        const postY=ry < 0 ? ry + 6 : ry - 6;
+        const postY=ry < 0 ? ry + 5 : ry - 5;
         ctx.strokeStyle=offRouteCol;
         ctx.lineWidth=2.0;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
-        ctx.lineTo(toX(rx + 10), sy);
+        ctx.lineTo(toX(10), sy);
         ctx.stroke();
-        drawArrow(ctx, toX(rx + 10), sy, toX(rx + 18), toY(postY), offRouteCol, 2.0);
+        drawArrow(ctx, toX(10), sy, toX(17), toY(postY), offRouteCol, 2.0);
       }
     });
   } else if (play === "Short Pass"){
     skillOff.forEach(([rx, ry, sx, sy], idx) => {
       if (idx % 2 === 0){
         const slantY=ry < 0 ? ry + 5 : ry - 5;
-        drawArrow(ctx, sx, sy, toX(rx + 7), toY(slantY), offRouteCol, 2.0);
+        drawArrow(ctx, sx, sy, toX(7), toY(slantY), offRouteCol, 2.0);
       } else {
         const outY=ry < 0 ? ry - 5 : ry + 5;
-        drawArrow(ctx, sx, sy, toX(rx + 5), toY(outY), offRouteCol, 2.0);
+        drawArrow(ctx, sx, sy, toX(5), toY(outY), offRouteCol, 2.0);
       }
     });
   } else if (play === "Play Action Pass"){
@@ -270,8 +270,8 @@ function drawMaddenDiagram(){
       drawArrow(ctx, sx, sy, toX(0.5), toY(ry + 1.5), "#8e8e93", 2.0);
     });
     skillOff.forEach(([rx, ry, sx, sy]) => {
-      const crossY=ry < 0 ? ry + 10 : ry - 10;
-      drawArrow(ctx, sx, sy, toX(rx + 15), toY(crossY), offRouteCol, 2.2);
+      const crossY=ry < 0 ? ry + 8 : ry - 8;
+      drawArrow(ctx, sx, sy, toX(14), toY(crossY), offRouteCol, 2.2);
     });
   } else if (play === "Inside Run"){
     const runner=backOff[backOff.length - 1] || sortedOff[Math.floor(sortedOff.length / 2)];
@@ -346,6 +346,7 @@ function renderResults(data){
   }
   if (data.rankedPlays && data.rankedPlays.length > 0){
     state.selectedPlay=data.rankedPlays[0].playType;
+    setSegActive("playSeg", state.selectedPlay);
   }
 
   const lookOrder=[
@@ -391,6 +392,7 @@ function renderResults(data){
   document.querySelectorAll("#playsBody tr").forEach((tr) => {
     tr.addEventListener("click", () => {
       state.selectedPlay=tr.dataset.play;
+      setSegActive("playSeg", state.selectedPlay);
       document.querySelectorAll("#playsBody tr").forEach((r) => r.classList.remove("playsRowSelected"));
       tr.classList.add("playsRowSelected");
       drawMaddenDiagram();
@@ -463,6 +465,14 @@ async function initApp(){
   bindSegGroup("downSeg", "down");
   bindSegGroup("formSeg", "offenseFormation");
   bindSegGroup("alignSeg", "receiverAlignment");
+
+  document.querySelectorAll("#playSeg .segBtn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.selectedPlay=b.dataset.val;
+      setSegActive("playSeg", state.selectedPlay);
+      drawMaddenDiagram();
+    });
+  });
 
   document.querySelectorAll("#covSeg .segBtn").forEach((b) => {
     b.addEventListener("click", () => {
