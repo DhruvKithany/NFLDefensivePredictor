@@ -1,16 +1,16 @@
 {
   "modelA_runVsPass": {
-    "accuracy": 0.7705,
-    "logLoss": 0.4809,
-    "ece": 0.0146,
+    "accuracy": 0.7674,
+    "logLoss": 0.477,
+    "ece": 0.0081,
     "baselineAccuracy": 0.6058,
     "baselineLogLoss": 0.6706,
     "nSamples": 2532
   },
   "modelB_manZone": {
-    "accuracy": 0.7379,
-    "logLoss": 0.5778,
-    "ece": 0.0206,
+    "accuracy": 0.7386,
+    "logLoss": 0.5812,
+    "ece": 0.0205,
     "baselineAccuracy": 0.6975,
     "baselineLogLoss": 0.7413,
     "nSamples": 1534,
@@ -21,9 +21,9 @@
     ]
   },
   "modelB_coverage": {
-    "accuracy": 0.3918,
-    "logLoss": 1.5276,
-    "ece": 0.045,
+    "accuracy": 0.3853,
+    "logLoss": 1.5283,
+    "ece": 0.0487,
     "baselineAccuracy": 0.3292,
     "baselineLogLoss": 1.7326,
     "nSamples": 1534,
@@ -38,16 +38,16 @@
     ]
   },
   "modelB_blitz": {
-    "accuracy": 0.7249,
-    "logLoss": 0.5497,
-    "ece": 0.0197,
+    "accuracy": 0.7269,
+    "logLoss": 0.5458,
+    "ece": 0.0211,
     "baselineAccuracy": 0.7269,
     "baselineLogLoss": 0.5864,
     "nSamples": 1534
   },
   "modelC_epa": {
-    "rmse": 1.3701,
-    "mae": 0.9564,
+    "rmse": 1.3689,
+    "mae": 0.9583,
     "baselineRmse": 1.3793,
     "baselineMae": 0.9685,
     "nSamples": 2532

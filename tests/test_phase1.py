@@ -1,6 +1,22 @@
 import numpy as np
 import pandas as pd
 from src.phase1Features import computeYardline100, mapCoverageGroup, parseGameClockSeconds
+from src.pipeline.recommend import computeClockFields
+
+
+def testClockFieldsTwoMinuteWarning():
+  # Q2 with 1:17 left -> gameSecondsRemaining = 1877
+  q2=computeClockFields(1877, -7)
+  assert q2["quarterNum"] == 2.0
+  assert q2["halfSecondsRemaining"] == 77.0
+  assert q2["isTwoMinWarning"] == 1.0
+  assert q2["isEndOfHalf"] == 1.0
+  assert q2["isEndOfGame"] == 0.0
+  # Q4 with 0:50 left -> gameSecondsRemaining = 50
+  q4=computeClockFields(50, -3)
+  assert q4["quarterNum"] == 4.0
+  assert q4["isTwoMinWarning"] == 1.0
+  assert q4["isEndOfGame"] == 1.0
 
 
 def testParseGameClockSeconds():

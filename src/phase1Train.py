@@ -13,7 +13,9 @@ from src.utils import applyShrinkageMap, evaluateClassification, fitShrinkageMap
 
 SITUATION_NUM_COLS=[
   "down", "yardsToGo", "yardline100", "scoreDiff",
-  "gameSecondsRemaining", "posWinProb",
+  "gameSecondsRemaining", "quarterNum", "halfSecondsRemaining",
+  "isTwoMinWarning", "isEndOfHalf", "isEndOfGame", "clockPressure",
+  "posWinProb",
   "hasMotionAtSnap", "hasShiftSinceLineset", "hasMotionSinceLineset",
   "defPassRate", "defBlitzRate", "defManRate", "defCover3Rate"
 ]

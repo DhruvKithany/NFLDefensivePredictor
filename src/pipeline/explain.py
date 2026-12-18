@@ -42,11 +42,21 @@ def generateRationaleBullets(posFeats, defProbs, runPass, situation):
 
   down=int(situation.get("down", 1))
   ytg=int(situation.get("yardsToGo", 10))
+  gameSec=float(situation.get("gameSecondsRemaining", 1800))
   passP=float(runPass.get("Pass", 0.5)) * 100.0
   runP=100.0 - passP
   lean="Pass" if passP >= runP else "Run"
+
+  clockNote=""
+  if 1800.0 < gameSec <= 1920.0:
+    clockNote=" in a Q2 two-minute drill before halftime"
+  elif gameSec <= 120.0:
+    clockNote=" in a Q4 two-minute drill"
+  elif gameSec <= 900.0:
+    clockNote=" in the 4th quarter"
+
   bullets.append(
-    f"On down {down} with {ytg} yards to go against a {topBox[0]} box, "
+    f"On down {down} with {ytg} yards to go{clockNote} against a {topBox[0]} box, "
     f"historical tendency leans {lean} ({max(passP, runP):.1f}%)."
   )
 

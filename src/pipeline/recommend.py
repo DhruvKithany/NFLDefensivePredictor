@@ -2,6 +2,34 @@ import numpy as np
 import pandas as pd
 
 
+def computeClockFields(gameSecRemaining, scoreDiff):
+  gs=float(np.clip(gameSecRemaining, 0.0, 3600.0))
+  if gs > 2700.0:
+    qtr=1
+    halfSec=gs - 1800.0
+  elif gs > 1800.0:
+    qtr=2
+    halfSec=gs - 1800.0
+  elif gs > 900.0:
+    qtr=3
+    halfSec=gs
+  else:
+    qtr=4
+    halfSec=gs
+  twoMin=1 if (qtr in (2, 4) and halfSec <= 120.0) else 0
+  endHalf=1 if (qtr == 2 and halfSec <= 120.0) else 0
+  endGame=1 if (qtr == 4 and halfSec <= 120.0) else 0
+  pressure=abs(float(scoreDiff)) / max(1.0, halfSec / 60.0)
+  return {
+    "quarterNum": float(qtr),
+    "halfSecondsRemaining": float(halfSec),
+    "isTwoMinWarning": float(twoMin),
+    "isEndOfHalf": float(endHalf),
+    "isEndOfGame": float(endGame),
+    "clockPressure": float(pressure),
+  }
+
+
 def recommendPlaysStage(situation, defProbs, p1Bundle):
   row={}
   for col in [
@@ -10,6 +38,8 @@ def recommendPlaysStage(situation, defProbs, p1Bundle):
     "hasMotionAtSnap", "hasShiftSinceLineset", "hasMotionSinceLineset"
   ]:
     row[col]=float(situation.get(col, 0.0))
+
+  row.update(computeClockFields(row["gameSecondsRemaining"], row["scoreDiff"]))
 
   defTeam=situation.get("defensiveTeam", "UNK")
   for tCol, tObj in p1Bundle["tendencyMaps"].items():
