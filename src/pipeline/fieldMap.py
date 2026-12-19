@@ -67,8 +67,14 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True):
   fieldPts=projectPointsToField(feetPts, H)
 
   isOff=detectRes.get("isOff")
+  colorIsOff=clusterJerseyTeams(imgBgr, boxes, fieldPts)
   if isOff is None:
-    isOff=clusterJerseyTeams(imgBgr, boxes, fieldPts)
+    isOff=colorIsOff
+  else:
+    # Align jersey-color clusters with detector majority so same-jersey players share one team
+    agreeSame=int(np.sum(colorIsOff == isOff))
+    agreeFlip=int(np.sum((~colorIsOff) == isOff))
+    isOff=colorIsOff if agreeSame >= agreeFlip else (~colorIsOff)
 
   offRaw=fieldPts[isOff]
   defRaw=fieldPts[~isOff]

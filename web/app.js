@@ -171,8 +171,9 @@ function drawMaddenDiagram(){
   const offPts=data.offCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
   const defPts=data.defCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
   const sortedOff=[...offPts].sort((a, b) => a[1] - b[1]);
-  const skillOff=sortedOff.filter(([rx, ry]) => !(rx >= -2.5 && Math.abs(ry) <= 4.5));
-  const backOff=sortedOff.filter(([rx, ry]) => rx < -3.0 && Math.abs(ry) <= 4.5);
+  // Receivers/TEs are outside the interior tackle box; backs are behind LOS
+  const skillOff=sortedOff.filter(([, ry]) => Math.abs(ry) > 4.2);
+  const backOff=sortedOff.filter(([rx, ry]) => rx < -2.5 && Math.abs(ry) <= 4.2);
   const cov=state.selectedCov;
   const play=state.selectedPlay;
   el.diagramLabel.textContent=`Showing ${play} vs ${cov}`;
