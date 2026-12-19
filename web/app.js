@@ -184,22 +184,25 @@ function drawMaddenDiagram(){
   const underStroke="rgba(142, 142, 147, 0.55)";
   const blitzCol="#be5a55";
 
+  const deepX=Math.max(12, Math.min(20, (data.defCoords.length ? Math.max(...data.defCoords.map((p) => p[0])) * 0.88 : 14)));
+  const underX=5.0;
+
   if (cov === "Cover-3"){
-    [-16, 0, 16].forEach((y) => drawZone(ctx, toX(14), toY(y), 55, 48, deepZoneFill, deepZoneStroke));
-    [-14, -5, 5, 14].forEach((y) => drawZone(ctx, toX(5.5), toY(y), 34, 28, underFill, underStroke));
+    [-16, 0, 16].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 55, 48, deepZoneFill, deepZoneStroke));
+    [-14, -5, 5, 14].forEach((y) => drawZone(ctx, toX(underX), toY(y), 34, 28, underFill, underStroke));
   } else if (cov === "Cover-2"){
-    [-11, 11].forEach((y) => drawZone(ctx, toX(14), toY(y), 60, 72, deepZoneFill, deepZoneStroke));
-    [-16, -8, 0, 8, 16].forEach((y) => drawZone(ctx, toX(5.0), toY(y), 28, 24, underFill, underStroke));
+    [-11, 11].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 60, 72, deepZoneFill, deepZoneStroke));
+    [-16, -8, 0, 8, 16].forEach((y) => drawZone(ctx, toX(underX), toY(y), 28, 24, underFill, underStroke));
   } else if (cov === "Quarters"){
-    [-17, -6, 6, 17].forEach((y) => drawZone(ctx, toX(13.5), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
-    [-10, 0, 10].forEach((y) => drawZone(ctx, toX(5.0), toY(y), 32, 28, underFill, underStroke));
+    [-17, -6, 6, 17].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
+    [-10, 0, 10].forEach((y) => drawZone(ctx, toX(underX), toY(y), 32, 28, underFill, underStroke));
   } else if (cov === "Cover-6"){
-    drawZone(ctx, toX(14), toY(-12), 58, 64, deepZoneFill, deepZoneStroke);
-    [5, 16].forEach((y) => drawZone(ctx, toX(13.5), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
-    [-12, 0, 12].forEach((y) => drawZone(ctx, toX(5.0), toY(y), 30, 26, underFill, underStroke));
+    drawZone(ctx, toX(deepX), toY(-12), 58, 64, deepZoneFill, deepZoneStroke);
+    [5, 16].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
+    [-12, 0, 12].forEach((y) => drawZone(ctx, toX(underX), toY(y), 30, 26, underFill, underStroke));
   } else if (cov === "Cover-1"){
-    drawZone(ctx, toX(14), toY(0), 58, 62, deepZoneFill, deepZoneStroke);
-    drawZone(ctx, toX(5), toY(0), 30, 32, underFill, underStroke);
+    drawZone(ctx, toX(deepX), toY(0), 58, 62, deepZoneFill, deepZoneStroke);
+    drawZone(ctx, toX(underX), toY(0), 30, 32, underFill, underStroke);
     const manDefs=defPts.filter(([rx]) => rx < 11).slice(0, skillOff.length);
     manDefs.forEach(([, , dx, dy], idx) => {
       const tgt=skillOff[idx];

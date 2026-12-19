@@ -51,12 +51,12 @@ def detectYardLinesAndSidelines(imgBgr, minLines=4):
   midY=0.5 * h
   vertLines=[]
   horizLines=[]
+  minYardLen=max(50, int(0.22 * h))
   for l in lines.reshape(-1, 4):
     x1, y1, x2, y2=int(l[0]), int(l[1]), int(l[2]), int(l[3])
     dx=abs(x2 - x1)
     dy=abs(y2 - y1)
-    if dy > 0.8 * dx and dy > 35:
-      # compute x-intercept at midY for clustering
+    if dy > 1.1 * dx and dy > minYardLen:
       if y2 != y1:
         xMid=x1 + (midY - y1) * (x2 - x1) / float(y2 - y1)
       else:
@@ -66,10 +66,11 @@ def detectYardLinesAndSidelines(imgBgr, minLines=4):
       horizLines.append((x1, y1, x2, y2))
 
   # cluster vertical yard lines by x-intercept at midY
+  minGapPx=max(45.0, 0.06 * w)
   vertLines.sort(key=lambda t: t[4])
   clusteredVert=[]
   for seg in vertLines:
-    if not clusteredVert or abs(seg[4] - clusteredVert[-1][4]) > 35:
+    if not clusteredVert or abs(seg[4] - clusteredVert[-1][4]) > minGapPx:
       clusteredVert.append(seg)
   clusteredVert=[(s[0], s[1], s[2], s[3]) for s in clusteredVert]
 

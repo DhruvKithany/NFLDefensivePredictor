@@ -45,11 +45,15 @@ def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True):
       scores.append(float(s))
       clsIds.append(int(c))
 
+  boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
+  if len(boxes) < len(scores):
+    scores=scores[:len(boxes)]
+
   usedRecovery=False
-  # Tiled recovery + lower threshold if missing players
+  # Tiled recovery + lower threshold if missing players after on-field filtering
   if len(boxes) < 19:
     usedRecovery=True
-    lowConf=min(conf, 0.16)
+    lowConf=min(conf, 0.14)
     tiles=[
       (0, 0, int(w * 0.6), int(h * 0.6)),
       (int(w * 0.4), 0, w, int(h * 0.6)),
@@ -68,9 +72,9 @@ def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True):
           scores.append(float(s))
           clsIds.append(int(c))
 
-    keep=nmsBoxes(boxes, scores, iouThresh=0.45)
+    boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
+    keep=nmsBoxes(boxes, scores[:len(boxes)] if len(scores) >= len(boxes) else [0.5]*len(boxes), iouThresh=0.45)
     boxes=[boxes[k] for k in keep]
-    scores=[scores[k] for k in keep]
     clsIds=[clsIds[k] for k in keep]
 
   return boxes, scores, clsIds, names, usedRecovery
