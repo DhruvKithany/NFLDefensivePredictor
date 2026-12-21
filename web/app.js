@@ -7,6 +7,9 @@ const state={
   selectedPlay: "Deep Pass",
   selectedCov: "Cover-3",
   lastData: null,
+  calibMode: false,
+  calibPts: [],
+  calibUiPts: [],
   debounceTimer: null
 };
 
@@ -37,7 +40,12 @@ const el={
   evidenceList: document.getElementById("evidenceList"),
   rationaleList: document.getElementById("rationaleList"),
   diagramLabel: document.getElementById("diagramLabel"),
-  playCanvas: document.getElementById("playCanvas")
+  playCanvas: document.getElementById("playCanvas"),
+  overlayWrap: document.getElementById("overlayWrap"),
+  calibDots: document.getElementById("calibDots"),
+  calibBtn: document.getElementById("calibBtn"),
+  calibResetBtn: document.getElementById("calibResetBtn"),
+  calibHint: document.getElementById("calibHint")
 };
 
 function updateRangeFill(inputEl, fillId, valId, fmtFn){
@@ -439,6 +447,9 @@ async function runPredict(autoExtract=false){
   fd.append("receiverAlignment", state.receiverAlignment);
   fd.append("hasMotionAtSnap", el.motionSnap.checked ? "1" : "0");
   fd.append("hasShiftSinceLineset", el.shiftLineset.checked ? "1" : "0");
+  if (state.calibPts && state.calibPts.length === 4){
+    fd.append("calibPtsJson", JSON.stringify(state.calibPts));
+  }
 
   try {
     const resp=await fetch("/api/predict", { method: "POST", body: fd });
@@ -502,7 +513,55 @@ async function initApp(){
     if (e.target.files && e.target.files[0]){
       state.file=e.target.files[0];
       state.sampleName="";
+      state.calibPts=[];
+      state.calibUiPts=[];
+      state.calibMode=false;
+      el.calibDots.innerHTML="";
+      el.calibResetBtn.hidden=true;
+      el.calibHint.hidden=true;
       runPredict(true);
+    }
+  });
+
+  el.calibBtn.addEventListener("click", () => {
+    state.calibMode=true;
+    state.calibPts=[];
+    state.calibUiPts=[];
+    el.calibDots.innerHTML="";
+    el.overlayWrap.classList.add("overlayWrapCalib");
+    el.calibHint.hidden=false;
+    el.calibHint.textContent="Click 4 corners of a 10x20 yd field box (TL, TR, BR, BL): 0/4";
+  });
+
+  el.calibResetBtn.addEventListener("click", () => {
+    state.calibPts=[];
+    state.calibUiPts=[];
+    state.calibMode=false;
+    el.calibDots.innerHTML="";
+    el.overlayWrap.classList.remove("overlayWrapCalib");
+    el.calibResetBtn.hidden=true;
+    el.calibHint.hidden=true;
+    runPredict(false);
+  });
+
+  el.overlayImg.addEventListener("click", (e) => {
+    if (!state.calibMode) return;
+    const rect=el.overlayImg.getBoundingClientRect();
+    const rx=e.clientX - rect.left;
+    const ry=e.clientY - rect.top;
+    const natX=(rx / rect.width) * el.overlayImg.naturalWidth;
+    const natY=(ry / rect.height) * el.overlayImg.naturalHeight;
+    state.calibPts.push([natX, natY]);
+    state.calibUiPts.push([rx, ry]);
+    el.calibDots.innerHTML=state.calibUiPts.map(([dx, dy]) => `<span class="calibDot" style="left:${dx}px;top:${dy}px"></span>`).join("");
+    if (state.calibPts.length < 4){
+      el.calibHint.textContent=`Click 4 corners of a 10x20 yd field box (TL, TR, BR, BL): ${state.calibPts.length}/4`;
+    } else {
+      state.calibMode=false;
+      el.overlayWrap.classList.remove("overlayWrapCalib");
+      el.calibHint.textContent="Calibrated with 4 points.";
+      el.calibResetBtn.hidden=false;
+      runPredict(false);
     }
   });
 

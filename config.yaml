@@ -30,9 +30,9 @@ phase2:
   learningRate: 0.05
   numLeaves: 31
   minChildSamples: 25
-  posNoiseStd: 0.6
-  farFieldDropoutProb: 0.15
-  farFieldDistYards: 18.0
+  posNoiseStd: 1.4
+  farFieldDropoutProb: 0.20
+  farFieldDistYards: 16.0
   augCopies: 2
 
 phase3:

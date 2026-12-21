@@ -699,6 +699,50 @@ html, body {
   border-radius: var(--radius);
 }
 
+.overlayWrap {
+  position: relative;
+  width: 100%;
+}
+
+.overlayWrapCalib {
+  cursor: crosshair;
+}
+
+.calibDot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #ffffff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.calibBar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.textActionBtn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.calibHint {
+  font-size: 13px;
+  color: var(--secondary);
+}
+
 @media (max-width: 640px) {
   .evidenceRow {
     grid-template-columns: 1fr;

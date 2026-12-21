@@ -112,12 +112,18 @@ def runScorebugOcr(imgBgr):
   botCrop=imgBgr[int(0.80 * h):h, :]
   topCrop=imgBgr[0:int(0.14 * h), :]
 
-  texts=[]
-  for crop in [botCrop, topCrop]:
-    res=reader.readtext(crop, detail=0)
-    if res:
-      texts.extend([str(t) for t in res if str(t).strip()])
+  botTexts=[]
+  resBot=reader.readtext(botCrop, detail=0)
+  if resBot:
+    botTexts=[str(t).strip() for t in resBot if str(t).strip()]
 
+  topTexts=[]
+  resTop=reader.readtext(topCrop, detail=0)
+  if resTop:
+    topTexts=[str(t).strip() for t in resTop if str(t).strip()]
+
+  # Only parse scorebug from bottom bar if bottom bar has down/distance or clock, avoiding top-corner final scores of other games
+  texts=botTexts if botTexts else topTexts
   if not texts:
     return {}
   return parseScorebugOcrResult(texts)

@@ -16,19 +16,21 @@ def normalizePlayCoords(xArr, yArr, playDirection, ballX, ballY, fieldLen=120.0,
   return nx - nbx, ny - nby
 
 
-def applyPositionAugmentation(offCoords, defCoords, rng, noiseStd=0.6, dropoutProb=0.15, farDist=18.0):
+def applyPositionAugmentation(offCoords, defCoords, rng, noiseStd=1.4, dropoutProb=0.20, farDist=16.0, losDropProb=0.0):
   oC=offCoords.copy()
   dC=defCoords.copy()
   if len(oC) > 0:
     oC=oC + rng.normal(0.0, noiseStd, size=oC.shape)
     dists=np.hypot(oC[:, 0], oC[:, 1])
-    keep=(dists < farDist) | (rng.random(len(oC)) >= dropoutProb)
+    inLos=(np.abs(oC[:, 0]) < 3.0) & (np.abs(oC[:, 1]) < 5.0)
+    keep=((dists < farDist) | (rng.random(len(oC)) >= dropoutProb)) & ((~inLos) | (rng.random(len(oC)) >= losDropProb))
     if np.sum(keep) >= 5:
       oC=oC[keep]
   if len(dC) > 0:
     dC=dC + rng.normal(0.0, noiseStd, size=dC.shape)
     dists=np.hypot(dC[:, 0], dC[:, 1])
-    keep=(dists < farDist) | (rng.random(len(dC)) >= dropoutProb)
+    inLos=(np.abs(dC[:, 0]) < 3.5) & (np.abs(dC[:, 1]) < 5.5)
+    keep=((dists < farDist) | (rng.random(len(dC)) >= dropoutProb)) & ((~inLos) | (rng.random(len(dC)) >= losDropProb))
     if np.sum(keep) >= 5:
       dC=dC[keep]
   return oC, dC

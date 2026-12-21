@@ -40,24 +40,33 @@ def estimateHomographyFromKeypoints(imgBgr):
   return computeFieldHomography(imgPts, fieldPts)
 
 
-def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True):
+def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
   boxes=detectRes["boxes"]
-  H_hough, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
-  if H_hough is not None and len(vertLines) >= 6:
-    H=H_hough
-    method="hough-lines"
-    mapConf=0.85
-    errEst=1.5
+  vertLines, horizLines=[], []
+  if calibPts is not None and len(calibPts) == 4:
+    # User clicked 4 corners of a 10-yard x 20-yard field box
+    fieldPts=np.array([[50.0, 36.6], [60.0, 36.6], [60.0, 16.6], [50.0, 16.6]], dtype=np.float32)
+    H=computeFieldHomography(calibPts, fieldPts)
+    method="manual-4pt"
+    mapConf=0.98
+    errEst=0.5
   else:
-    H=estimateHomographyFromKeypoints(imgBgr)
-    method="keypoint-net"
-    mapConf=0.78
-    errEst=2.2
-    if H is None:
+    H_hough, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
+    if H_hough is not None and len(vertLines) >= 4:
       H=H_hough
       method="hough-lines"
-      mapConf=0.70
-      errEst=2.5
+      mapConf=0.85
+      errEst=1.5
+    else:
+      H=estimateHomographyFromKeypoints(imgBgr)
+      method="keypoint-net"
+      mapConf=0.78
+      errEst=2.2
+      if H is None:
+        H=H_hough
+        method="hough-lines"
+        mapConf=0.70
+        errEst=2.5
 
   if H is None:
     overlay=drawDebugOverlay(imgBgr, boxes, None, vertLines, horizLines, errMsg=lineErr, quietStyle=quietStyle)

@@ -89,27 +89,62 @@ def estimateHomographyFromLines(imgBgr, minLines=4):
   if len(vertLines) < minLines:
     return None, f"Too few yard lines detected ({len(vertLines)} < {minLines})", vertLines, horizLines
 
+  # Use raw green field bounds for top/bottom sidelines
+  hsv=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
+  rawGreen=cv2.inRange(hsv, np.array([28, 35, 35]), np.array([95, 255, 255]))
   h, w=imgBgr.shape[:2]
-  if len(horizLines) >= 2:
-    topY=(horizLines[0][1] + horizLines[0][3]) / 2.0
-    botY=(horizLines[-1][1] + horizLines[-1][3]) / 2.0
+  rowGreen=np.mean(rawGreen > 0, axis=1)
+  greenRows=np.where(rowGreen > 0.55)[0]
+  if len(greenRows) > 10:
+    topY=float(greenRows[0])
+    botY=float(greenRows[-1])
   else:
-    topY=0.12 * h
-    botY=0.88 * h
+    topY=0.14 * h
+    botY=0.82 * h
 
-  # assign 5-yard spacing across detected vertical yard lines centered around 50
-  nV=len(vertLines)
-  midIdx=nV // 2
+  midY=0.5 * (topY + botY)
+  # Project each vertical segment to topY and botY, filter by consistent perspective slope
+  projLines=[]
+  for (x1, y1, x2, y2) in vertLines:
+    if abs(y2 - y1) < 10:
+      continue
+    dxdy=(x2 - x1) / float(y2 - y1)
+    topX=x1 + (topY - y1) * dxdy
+    botX=x1 + (botY - y1) * dxdy
+    midX=x1 + (midY - y1) * dxdy
+    projLines.append((topX, botX, midX, dxdy))
+
+  if len(projLines) < minLines:
+    return None, f"Too few valid yard lines ({len(projLines)} < {minLines})", vertLines, horizLines
+
+  projLines.sort(key=lambda t: t[2])
+  # Deduplicate by midX using median spacing to avoid double-counted lines
+  diffs=[projLines[i+1][2] - projLines[i][2] for i in range(len(projLines)-1)]
+  medGap=float(np.median(diffs)) if diffs else 80.0
+  minSpacing=max(45.0, 0.65 * medGap)
+  cleanLines=[projLines[0]]
+  for item in projLines[1:]:
+    if item[2] - cleanLines[-1][2] >= minSpacing:
+      cleanLines.append(item)
+
+  if len(cleanLines) < minLines:
+    return None, f"Too few spaced yard lines ({len(cleanLines)} < {minLines})", vertLines, horizLines
+
+  # Estimate 5-yard steps using median gap at midY
+  cleanDiffs=[cleanLines[i+1][2] - cleanLines[i][2] for i in range(len(cleanLines)-1)]
+  stepPx=float(np.median(cleanDiffs)) if cleanDiffs else 100.0
+
   imgPts=[]
   fieldPts=[]
-  for i, seg in enumerate(vertLines):
-    topX=seg[0] if seg[1] < seg[3] else seg[2]
-    botX=seg[2] if seg[1] < seg[3] else seg[0]
-    fx=60.0 + (i - midIdx)*5.0
+  curYard=50.0
+  for i, (topX, botX, midX, _) in enumerate(cleanLines):
+    if i > 0:
+      nSteps=max(1, int(round((midX - cleanLines[i-1][2]) / max(20.0, stepPx))))
+      curYard += nSteps * 5.0
     imgPts.append([topX, topY])
-    fieldPts.append([fx, 53.333])
+    fieldPts.append([curYard, 42.0])
     imgPts.append([botX, botY])
-    fieldPts.append([fx, 0.0])
+    fieldPts.append([curYard, 10.0])
 
   H=computeFieldHomography(imgPts, fieldPts)
   return H, None, vertLines, horizLines

@@ -1,5 +1,6 @@
 import base64
 import glob
+import json
 import os
 from typing import Optional
 import cv2
@@ -52,6 +53,7 @@ async def postPredict(
   receiverAlignment: str = Form(default="2x2"),
   hasMotionAtSnap: int = Form(default=0),
   hasShiftSinceLineset: int = Form(default=0),
+  calibPtsJson: Optional[str] = Form(default=None),
 ):
   pipe=getPipeline()
   ing={"ok": False, "error": "No valid image or sample provided."}
@@ -82,7 +84,16 @@ async def postPredict(
     "hasMotionSinceLineset": hasMotionAtSnap,
   }
 
-  res=pipe.predictFromImage(ing["imgBgr"], situation, quietStyle=True, autoExtract=autoExtract)
+  calibPts=None
+  if calibPtsJson:
+    try:
+      parsed=json.loads(calibPtsJson)
+      if isinstance(parsed, list) and len(parsed) == 4:
+        calibPts=parsed
+    except Exception:
+      calibPts=None
+
+  res=pipe.predictFromImage(ing["imgBgr"], situation, quietStyle=True, autoExtract=autoExtract, calibPts=calibPts)
   if not res["ok"]:
     return {"ok": False, "error": res["error"]}
 

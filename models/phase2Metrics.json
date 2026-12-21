@@ -8,25 +8,25 @@
     "nSamples": 1534
   },
   "shell_noAug_noisyTest": {
-    "accuracy": 0.6825,
-    "logLoss": 0.6673,
-    "ece": 0.0309,
+    "accuracy": 0.5926,
+    "logLoss": 0.8372,
+    "ece": 0.069,
     "baselineAccuracy": 0.5391,
     "baselineLogLoss": 0.91,
     "nSamples": 1534
   },
   "shell_withAug_cleanTest": {
-    "accuracy": 0.721,
-    "logLoss": 0.6059,
-    "ece": 0.0128,
+    "accuracy": 0.7093,
+    "logLoss": 0.6028,
+    "ece": 0.0325,
     "baselineAccuracy": 0.5391,
     "baselineLogLoss": 0.91,
     "nSamples": 1534
   },
   "shell_withAug_noisyTest": {
-    "accuracy": 0.6936,
-    "logLoss": 0.6398,
-    "ece": 0.0152,
+    "accuracy": 0.6369,
+    "logLoss": 0.7384,
+    "ece": 0.0183,
     "baselineAccuracy": 0.5391,
     "baselineLogLoss": 0.91,
     "nSamples": 1534
@@ -45,25 +45,25 @@
     "nSamples": 1534
   },
   "manZone_noAug_noisyTest": {
-    "accuracy": 0.7666,
-    "logLoss": 0.5544,
-    "ece": 0.0357,
+    "accuracy": 0.7034,
+    "logLoss": 0.7013,
+    "ece": 0.0648,
     "baselineAccuracy": 0.6975,
     "baselineLogLoss": 0.7413,
     "nSamples": 1534
   },
   "manZone_withAug_cleanTest": {
-    "accuracy": 0.809,
-    "logLoss": 0.4708,
-    "ece": 0.0149,
+    "accuracy": 0.8005,
+    "logLoss": 0.4817,
+    "ece": 0.01,
     "baselineAccuracy": 0.6975,
     "baselineLogLoss": 0.7413,
     "nSamples": 1534
   },
   "manZone_withAug_noisyTest": {
-    "accuracy": 0.7784,
-    "logLoss": 0.5205,
-    "ece": 0.0296,
+    "accuracy": 0.7425,
+    "logLoss": 0.6125,
+    "ece": 0.0352,
     "baselineAccuracy": 0.6975,
     "baselineLogLoss": 0.7413,
     "nSamples": 1534
@@ -82,25 +82,25 @@
     "nSamples": 1534
   },
   "coverage_noAug_noisyTest": {
-    "accuracy": 0.4687,
-    "logLoss": 1.3579,
-    "ece": 0.0475,
+    "accuracy": 0.3794,
+    "logLoss": 1.5968,
+    "ece": 0.1131,
     "baselineAccuracy": 0.3292,
     "baselineLogLoss": 1.7326,
     "nSamples": 1534
   },
   "coverage_withAug_cleanTest": {
-    "accuracy": 0.5169,
-    "logLoss": 1.2525,
-    "ece": 0.026,
+    "accuracy": 0.5078,
+    "logLoss": 1.2619,
+    "ece": 0.0246,
     "baselineAccuracy": 0.3292,
     "baselineLogLoss": 1.7326,
     "nSamples": 1534
   },
   "coverage_withAug_noisyTest": {
-    "accuracy": 0.487,
-    "logLoss": 1.3313,
-    "ece": 0.026,
+    "accuracy": 0.4107,
+    "logLoss": 1.502,
+    "ece": 0.0406,
     "baselineAccuracy": 0.3292,
     "baselineLogLoss": 1.7326,
     "nSamples": 1534
@@ -123,25 +123,25 @@
     "nSamples": 1534
   },
   "blitz_noAug_noisyTest": {
-    "accuracy": 0.7425,
-    "logLoss": 0.5103,
-    "ece": 0.0223,
+    "accuracy": 0.7164,
+    "logLoss": 0.557,
+    "ece": 0.0513,
     "baselineAccuracy": 0.7269,
     "baselineLogLoss": 0.5864,
     "nSamples": 1534
   },
   "blitz_withAug_cleanTest": {
-    "accuracy": 0.7777,
-    "logLoss": 0.463,
-    "ece": 0.0208,
+    "accuracy": 0.7699,
+    "logLoss": 0.4764,
+    "ece": 0.0136,
     "baselineAccuracy": 0.7269,
     "baselineLogLoss": 0.5864,
     "nSamples": 1534
   },
   "blitz_withAug_noisyTest": {
-    "accuracy": 0.7647,
-    "logLoss": 0.4885,
-    "ece": 0.0191,
+    "accuracy": 0.7353,
+    "logLoss": 0.5319,
+    "ece": 0.0216,
     "baselineAccuracy": 0.7269,
     "baselineLogLoss": 0.5864,
     "nSamples": 1534
@@ -159,25 +159,25 @@
     "nSamples": 998
   },
   "runBox_noAug_noisyTest": {
-    "accuracy": 0.8016,
-    "logLoss": 3.0054,
-    "ece": 0.1984,
+    "accuracy": 0.6062,
+    "logLoss": 6.1498,
+    "ece": 0.3938,
     "baselineAccuracy": 0.5862,
     "baselineLogLoss": 0.947,
     "nSamples": 998
   },
   "runBox_withAug_cleanTest": {
-    "accuracy": 0.987,
-    "logLoss": 0.1076,
-    "ece": 0.076,
+    "accuracy": 0.999,
+    "logLoss": 0.0335,
+    "ece": 0.0297,
     "baselineAccuracy": 0.5862,
     "baselineLogLoss": 0.947,
     "nSamples": 998
   },
   "runBox_withAug_noisyTest": {
-    "accuracy": 0.7966,
-    "logLoss": 0.5621,
-    "ece": 0.0859,
+    "accuracy": 0.6563,
+    "logLoss": 0.791,
+    "ece": 0.109,
     "baselineAccuracy": 0.5862,
     "baselineLogLoss": 0.947,
     "nSamples": 998
@@ -196,25 +196,25 @@
     "nSamples": 998
   },
   "runFront_noAug_noisyTest": {
-    "accuracy": 0.6733,
-    "logLoss": 4.8561,
-    "ece": 0.3386,
+    "accuracy": 0.3096,
+    "logLoss": 9.2983,
+    "ece": 0.6465,
     "baselineAccuracy": 0.5691,
     "baselineLogLoss": 0.9813,
     "nSamples": 998
   },
   "runFront_withAug_cleanTest": {
-    "accuracy": 0.988,
-    "logLoss": 0.1379,
-    "ece": 0.1019,
+    "accuracy": 0.999,
+    "logLoss": 0.0583,
+    "ece": 0.0522,
     "baselineAccuracy": 0.5691,
     "baselineLogLoss": 0.9813,
     "nSamples": 998
   },
   "runFront_withAug_noisyTest": {
-    "accuracy": 0.6924,
-    "logLoss": 0.7075,
-    "ece": 0.1278,
+    "accuracy": 0.6152,
+    "logLoss": 0.8765,
+    "ece": 0.0767,
     "baselineAccuracy": 0.5691,
     "baselineLogLoss": 0.9813,
     "nSamples": 998

@@ -20,7 +20,7 @@ class DefensivePredictorPipeline:
     self.p1=joblib.load(os.path.join(modelsDir, "phase1Bundle.joblib"))
     self.p2=joblib.load(os.path.join(modelsDir, "phase2Bundle.joblib"))
 
-  def predictFromImage(self, imgBgr, situation, overlayOutPath=None, quietStyle=True, autoExtract=False):
+  def predictFromImage(self, imgBgr, situation, overlayOutPath=None, quietStyle=True, autoExtract=False, calibPts=None):
     if imgBgr is None or imgBgr.size == 0:
       return {"ok": False, "error": "Empty image."}
 
@@ -28,7 +28,7 @@ class DefensivePredictorPipeline:
     if not det["ok"]:
       return {"ok": False, "error": det["error"]}
 
-    fmap=mapFieldStage(imgBgr, det, self.cfg["phase3"], quietStyle=quietStyle)
+    fmap=mapFieldStage(imgBgr, det, self.cfg["phase3"], quietStyle=quietStyle, calibPts=calibPts)
     if not fmap["ok"]:
       return {"ok": False, "error": fmap["error"], "overlay": fmap.get("overlay")}
 

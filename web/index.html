@@ -157,13 +157,21 @@
 
           <div class="resSectionFirst">
             <h2 class="sectionTitle">Detection</h2>
-            <img class="overlayImg" id="overlayImg" alt="Pre-snap field detection overlay" />
+            <div class="overlayWrap" id="overlayWrap">
+              <img class="overlayImg" id="overlayImg" alt="Pre-snap field detection overlay" />
+              <div class="calibDots" id="calibDots"></div>
+            </div>
             <div class="visionMeta">
               <span id="visionCaption"></span>
               <span class="legendRow">
                 <span><span class="legendSwatch swatchOff"></span>Offense</span>
                 <span><span class="legendSwatch swatchDef"></span>Defense</span>
               </span>
+            </div>
+            <div class="calibBar">
+              <button type="button" class="textActionBtn" id="calibBtn">Calibrate 4 field points</button>
+              <button type="button" class="textActionBtn" id="calibResetBtn" hidden>Reset calibration</button>
+              <span class="calibHint" id="calibHint" hidden></span>
             </div>
           </div>
 
@@ -242,6 +250,6 @@
     </footer>
   </div>
 
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

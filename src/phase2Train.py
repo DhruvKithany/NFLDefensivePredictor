@@ -62,7 +62,8 @@ def makeFeatureMatrix(df, coordIndex, rng=None, augment=False, cfgP2=None):
         offC, defC, rng,
         noiseStd=cfgP2["posNoiseStd"],
         dropoutProb=cfgP2["farFieldDropoutProb"],
-        farDist=cfgP2["farFieldDistYards"]
+        farDist=cfgP2["farFieldDistYards"],
+        losDropProb=0.25
       )
     feats=extractPositionFeatures(offC, defC)
     rows.append(feats)

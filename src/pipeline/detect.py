@@ -29,9 +29,9 @@ def nmsBoxes(boxes, scores, iouThresh=0.45):
   return keep
 
 
-def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True):
+def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True, iouThresh=0.55):
   h, w=imgBgr.shape[:2]
-  preds=model.predict(imgBgr, conf=conf, imgsz=imgsz, iou=0.45, agnostic_nms=True, verbose=False)[0]
+  preds=model.predict(imgBgr, conf=conf, imgsz=imgsz, iou=iouThresh, agnostic_nms=True, verbose=False)[0]
   boxes=[]
   scores=[]
   clsIds=[]
@@ -60,9 +60,10 @@ def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True):
       (0, int(h * 0.4), int(w * 0.6), h),
       (int(w * 0.4), int(h * 0.4), w, h),
     ]
+    tileImgsz=min(imgsz, 640)
     for tx1, ty1, tx2, ty2 in tiles:
       crop=imgBgr[ty1:ty2, tx1:tx2]
-      tPred=model.predict(crop, conf=lowConf, imgsz=imgsz, iou=0.45, agnostic_nms=True, verbose=False)[0]
+      tPred=model.predict(crop, conf=lowConf, imgsz=tileImgsz, iou=iouThresh, agnostic_nms=True, verbose=False)[0]
       if tPred.boxes is not None:
         for b, s, c in zip(tPred.boxes.xyxy.cpu().numpy(), tPred.boxes.conf.cpu().numpy(), tPred.boxes.cls.cpu().numpy()):
           cname=str(tPred.names[int(c)])
@@ -73,7 +74,7 @@ def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True):
           clsIds.append(int(c))
 
     boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
-    keep=nmsBoxes(boxes, scores[:len(boxes)] if len(scores) >= len(boxes) else [0.5]*len(boxes), iouThresh=0.45)
+    keep=nmsBoxes(boxes, scores[:len(boxes)] if len(scores) >= len(boxes) else [0.5]*len(boxes), iouThresh=iouThresh)
     boxes=[boxes[k] for k in keep]
     clsIds=[clsIds[k] for k in keep]
 
@@ -121,7 +122,7 @@ def detectPlayersStage(imgBgr, cfgP3):
   # Fallback to broadcast gridiron detector or color contour fallback
   if os.path.exists(gridPath):
     model=getCachedYolo(gridPath)
-    boxes, scores, clsIds, names, usedRec=runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=1280, isTwoClass=False)
+    boxes, scores, clsIds, names, usedRec=runYoloWithRecovery(model, imgBgr, conf=0.16, imgsz=1280, isTwoClass=False, iouThresh=0.62)
     boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
     if len(boxes) >= cfgP3["minPlayers"]:
       return {
