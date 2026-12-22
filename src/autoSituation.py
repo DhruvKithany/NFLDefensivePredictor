@@ -1,4 +1,5 @@
 import re
+import cv2
 import numpy as np
 
 
@@ -109,11 +110,12 @@ def runScorebugOcr(imgBgr):
     return {}
 
   h, w=imgBgr.shape[:2]
-  botCrop=imgBgr[int(0.80 * h):h, :]
+  botCrop=imgBgr[int(0.75 * h):h, :]
+  botCropUp=cv2.resize(botCrop, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
   topCrop=imgBgr[0:int(0.14 * h), :]
 
   botTexts=[]
-  resBot=reader.readtext(botCrop, detail=0)
+  resBot=reader.readtext(botCropUp, detail=0)
   if resBot:
     botTexts=[str(t).strip() for t in resBot if str(t).strip()]
 

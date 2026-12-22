@@ -17,6 +17,10 @@ def testAutoSituationFormationAndScorebug():
   assert parsed["down"] == 3
   assert parsed["yardsToGo"] == 4
   assert parsed["gameSecondsRemaining"] == 135
+  parsedSnf=parseScorebugText(["LV", "10", "12:40", "3RD", "08", "10", "CLE", "2ND & 11"])
+  assert parsedSnf["down"] == 2
+  assert parsedSnf["yardsToGo"] == 11
+  assert parsedSnf["gameSecondsRemaining"] == 1660
 
 
 def testEndToEndSyntheticPrediction():
