@@ -35,8 +35,16 @@ def generateRationaleBullets(posFeats, defProbs, runPass, situation):
   backCnt=int(round(posFeats.get("offBackfieldCount", 0)))
   formName=str(situation.get("offenseFormation", "SHOTGUN")).replace("_", " ").title()
   alignName=str(situation.get("receiverAlignment", "2x2"))
+  if backCnt == 0:
+    backDesc="0 backs behind the line"
+  elif backCnt == 1:
+    backDesc="only the QB in the backfield"
+  elif backCnt == 2:
+    backDesc="1 RB in the backfield"
+  else:
+    backDesc=f"{backCnt - 1} RBs in the backfield"
   bullets.append(
-    f"Offense spans {spreadW:.1f} yards wide with {backCnt} players in the backfield, "
+    f"Offense spans {spreadW:.1f} yards wide with {backDesc}, "
     f"matching {formName} in a {alignName} alignment."
   )
 

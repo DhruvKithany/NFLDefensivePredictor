@@ -49,6 +49,16 @@ def orderQuadPoints(pts):
   return np.array([top[0], top[1], bot[1], bot[0]], dtype=np.float32)
 
 
+def capTopPlayers(indices, scores, fieldPts, maxCount=11):
+  if len(indices) <= maxCount:
+    return indices
+  med=np.median(fieldPts[indices], axis=0)
+  dists=np.hypot(fieldPts[indices, 0] - med[0], fieldPts[indices, 1] - med[1])
+  ranked=sorted(range(len(indices)), key=lambda k: (-float(scores[indices[k]]), float(dists[k])))
+  kept=sorted(ranked[:maxCount])
+  return indices[kept]
+
+
 def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
   boxes=detectRes["boxes"]
   vertLines, horizLines=[], []
@@ -95,10 +105,21 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
     agreeFlip=int(np.sum((~colorIsOff) == isOff))
     isOff=colorIsOff if agreeSame >= agreeFlip else (~colorIsOff)
 
+  # Cap each side of the ball to the top 11 most confident detections
+  scores=detectRes.get("scores")
+  if scores is None or len(scores) != len(boxes):
+    scores=[0.5] * len(boxes)
+  offIdx=capTopPlayers(np.where(isOff)[0], scores, fieldPts, maxCount=11)
+  defIdx=capTopPlayers(np.where(~isOff)[0], scores, fieldPts, maxCount=11)
+  keptIdx=np.sort(np.concatenate([offIdx, defIdx]))
+  boxes=[boxes[int(i)] for i in keptIdx]
+  fieldPts=fieldPts[keptIdx]
+  isOff=isOff[keptIdx]
+
   offRaw=fieldPts[isOff]
   defRaw=fieldPts[~isOff]
   losX=float(np.median(offRaw[:, 0])) + 1.0 if len(offRaw) > 0 else 60.0
-  losY=26.666 if method == "hough-lines" else 0.0
+  losY=float(np.median(offRaw[:, 1])) if len(offRaw) > 0 else 26.666
 
   offNorm=np.column_stack([offRaw[:, 0] - losX, offRaw[:, 1] - losY]) if len(offRaw) > 0 else np.zeros((0, 2))
   defNorm=np.column_stack([defRaw[:, 0] - losX, defRaw[:, 1] - losY]) if len(defRaw) > 0 else np.zeros((0, 2))

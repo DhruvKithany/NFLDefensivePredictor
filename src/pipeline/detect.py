@@ -45,9 +45,10 @@ def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True, io
       scores.append(float(s))
       clsIds.append(int(c))
 
-  boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
-  if len(boxes) < len(scores):
-    scores=scores[:len(boxes)]
+  paired=list(zip(clsIds, scores))
+  boxes, paired=filterOnFieldBoxes(boxes, imgBgr, paired)
+  clsIds=[p[0] for p in paired]
+  scores=[p[1] for p in paired]
 
   usedRecovery=False
   # Tiled recovery + lower threshold if missing players after on-field filtering
@@ -73,10 +74,14 @@ def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True, io
           scores.append(float(s))
           clsIds.append(int(c))
 
-    boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
-    keep=nmsBoxes(boxes, scores[:len(boxes)] if len(scores) >= len(boxes) else [0.5]*len(boxes), iouThresh=0.45)
+    paired=list(zip(clsIds, scores))
+    boxes, paired=filterOnFieldBoxes(boxes, imgBgr, paired)
+    clsIds=[p[0] for p in paired]
+    scores=[p[1] for p in paired]
+    keep=nmsBoxes(boxes, scores, iouThresh=0.45)
     boxes=[boxes[k] for k in keep]
     clsIds=[clsIds[k] for k in keep]
+    scores=[scores[k] for k in keep]
 
   return boxes, scores, clsIds, names, usedRecovery
 
@@ -97,12 +102,15 @@ def detectPlayersStage(imgBgr, cfgP3):
   if os.path.exists(setAPath):
     model=getCachedYolo(setAPath)
     boxes, scores, clsIds, names, usedRec=runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=480, isTwoClass=True)
-    boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
+    paired=list(zip(clsIds, scores))
+    boxes, paired=filterOnFieldBoxes(boxes, imgBgr, paired)
+    clsIds=[p[0] for p in paired]
+    scores=[p[1] for p in paired]
     if len(boxes) >= cfgP3["minPlayers"]:
       isOff=np.array([str(names[c]) == "offense" for c in clsIds], dtype=bool)
       nOff=int(np.sum(isOff))
       nDef=int(np.sum(~isOff))
-      confMean=float(np.mean(scores[:len(boxes)])) if scores else 0.7
+      confMean=float(np.mean(scores)) if scores else 0.7
       lopsided=(nOff > 11 or nDef > 11 or abs(nOff - nDef) > 4 or confMean < 0.72)
       if not (lopsided and os.path.exists(gridPath)):
         exact=(nOff == 11 and nDef == 11)
@@ -110,6 +118,7 @@ def detectPlayersStage(imgBgr, cfgP3):
         return {
           "ok": True,
           "boxes": boxes,
+          "scores": scores,
           "isOff": isOff,
           "nOffense": nOff,
           "nDefense": nDef,
@@ -123,18 +132,22 @@ def detectPlayersStage(imgBgr, cfgP3):
   if os.path.exists(gridPath):
     model=getCachedYolo(gridPath)
     boxes, scores, clsIds, names, usedRec=runYoloWithRecovery(model, imgBgr, conf=0.16, imgsz=1280, isTwoClass=False, iouThresh=0.62)
-    boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
+    paired=list(zip(clsIds, scores))
+    boxes, paired=filterOnFieldBoxes(boxes, imgBgr, paired)
+    clsIds=[p[0] for p in paired]
+    scores=[p[1] for p in paired]
     if len(boxes) >= cfgP3["minPlayers"]:
       return {
         "ok": True,
         "boxes": boxes,
+        "scores": scores,
         "isOff": None,
         "nOffense": 0,
         "nDefense": 0,
         "exact11v11": False,
         "usedRecovery": usedRec,
         "warning": "",
-        "confidence": round(float(np.mean(scores[:len(boxes)])) if scores else 0.65, 4),
+        "confidence": round(float(np.mean(scores)) if scores else 0.65, 4),
       }
 
   fbBoxes=detectPlayersColorFallback(imgBgr)
@@ -148,6 +161,7 @@ def detectPlayersStage(imgBgr, cfgP3):
   return {
     "ok": True,
     "boxes": fbBoxes,
+    "scores": [0.5] * len(fbBoxes),
     "isOff": None,
     "nOffense": 0,
     "nDefense": 0,

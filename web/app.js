@@ -179,9 +179,16 @@ function drawMaddenDiagram(){
   const offPts=data.offCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
   const defPts=data.defCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
   const sortedOff=[...offPts].sort((a, b) => a[1] - b[1]);
-  // Receivers/TEs are outside the interior tackle box; backs are behind LOS
-  const skillOff=sortedOff.filter(([, ry]) => Math.abs(ry) > 4.2);
-  const backOff=sortedOff.filter(([rx, ry]) => rx < -2.5 && Math.abs(ry) <= 4.2);
+  // Separate interior OL (<=5 closest to ball on LOS), backfield (QB/RB behind LOS), and receivers
+  const olSet=new Set(
+    sortedOff
+      .filter(([rx, ry]) => rx >= -2.5 && Math.abs(ry) <= 4.8)
+      .sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))
+      .slice(0, 5)
+  );
+  const backOff=sortedOff.filter((p) => !olSet.has(p) && p[0] < -2.5 && Math.abs(p[1]) <= 4.5);
+  const backSet=new Set(backOff);
+  const skillOff=sortedOff.filter((p) => !olSet.has(p) && !backSet.has(p));
   const cov=state.selectedCov;
   const play=state.selectedPlay;
   el.diagramLabel.textContent=`Showing ${play} vs ${cov}`;
