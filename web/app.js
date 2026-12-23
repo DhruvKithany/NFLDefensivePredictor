@@ -530,7 +530,7 @@ async function initApp(){
     el.calibDots.innerHTML="";
     el.overlayWrap.classList.add("overlayWrapCalib");
     el.calibHint.hidden=false;
-    el.calibHint.textContent="Click 4 corners of a 10x20 yd field box (TL, TR, BR, BL): 0/4";
+    el.calibHint.textContent="Click the 4 corners of the visible field (any order): 0/4";
   });
 
   el.calibResetBtn.addEventListener("click", () => {
@@ -555,7 +555,7 @@ async function initApp(){
     state.calibUiPts.push([rx, ry]);
     el.calibDots.innerHTML=state.calibUiPts.map(([dx, dy]) => `<span class="calibDot" style="left:${dx}px;top:${dy}px"></span>`).join("");
     if (state.calibPts.length < 4){
-      el.calibHint.textContent=`Click 4 corners of a 10x20 yd field box (TL, TR, BR, BL): ${state.calibPts.length}/4`;
+      el.calibHint.textContent=`Click the 4 corners of the visible field (any order): ${state.calibPts.length}/4`;
     } else {
       state.calibMode=false;
       el.overlayWrap.classList.remove("overlayWrapCalib");

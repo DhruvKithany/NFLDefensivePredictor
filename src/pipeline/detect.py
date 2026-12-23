@@ -74,7 +74,7 @@ def runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=640, isTwoClass=True, io
           clsIds.append(int(c))
 
     boxes, clsIds=filterOnFieldBoxes(boxes, imgBgr, clsIds)
-    keep=nmsBoxes(boxes, scores[:len(boxes)] if len(scores) >= len(boxes) else [0.5]*len(boxes), iouThresh=iouThresh)
+    keep=nmsBoxes(boxes, scores[:len(boxes)] if len(scores) >= len(boxes) else [0.5]*len(boxes), iouThresh=0.45)
     boxes=[boxes[k] for k in keep]
     clsIds=[clsIds[k] for k in keep]
 

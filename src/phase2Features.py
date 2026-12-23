@@ -66,9 +66,10 @@ def extractPositionFeatures(offCoords, defCoords):
       feats[f"offSkillY_{i}"]=np.nan
 
   if len(offCoords) > 0:
-    feats["offMaxSplitLeft"]=float(np.min(offCoords[:, 1]))
-    feats["offMaxSplitRight"]=float(np.max(offCoords[:, 1]))
-    feats["offSpreadWidth"]=feats["offMaxSplitRight"] - feats["offMaxSplitLeft"]
+    clampedY=np.clip(offCoords[:, 1], -26.6, 26.6)
+    feats["offMaxSplitLeft"]=float(np.min(clampedY))
+    feats["offMaxSplitRight"]=float(np.max(clampedY))
+    feats["offSpreadWidth"]=min(53.3, feats["offMaxSplitRight"] - feats["offMaxSplitLeft"])
     feats["offBackfieldCount"]=float(np.sum(offCoords[:, 0] < -3.0))
   else:
     feats["offMaxSplitLeft"]=0.0

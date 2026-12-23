@@ -40,13 +40,23 @@ def estimateHomographyFromKeypoints(imgBgr):
   return computeFieldHomography(imgPts, fieldPts)
 
 
+def orderQuadPoints(pts):
+  arr=np.asarray(pts, dtype=np.float32)
+  # Sort by y into top 2 and bottom 2, then by x into TL, TR, BR, BL
+  byY=arr[np.argsort(arr[:, 1])]
+  top=byY[:2][np.argsort(byY[:2, 0])]
+  bot=byY[2:][np.argsort(byY[2:, 0])]
+  return np.array([top[0], top[1], bot[1], bot[0]], dtype=np.float32)
+
+
 def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
   boxes=detectRes["boxes"]
   vertLines, horizLines=[], []
   if calibPts is not None and len(calibPts) == 4:
-    # User clicked 4 corners of a 10-yard x 20-yard field box
-    fieldPts=np.array([[50.0, 36.6], [60.0, 36.6], [60.0, 16.6], [50.0, 16.6]], dtype=np.float32)
-    H=computeFieldHomography(calibPts, fieldPts)
+    ordered=orderQuadPoints(calibPts)
+    # 4 corners of the visible field window (~20 yds deep x ~36 yds wide)
+    fieldPts=np.array([[45.0, 44.6], [65.0, 44.6], [65.0, 8.6], [45.0, 8.6]], dtype=np.float32)
+    H=computeFieldHomography(ordered, fieldPts)
     method="manual-4pt"
     mapConf=0.98
     errEst=0.5
