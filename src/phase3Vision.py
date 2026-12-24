@@ -166,13 +166,13 @@ def clusterJerseyTeams(imgBgr, boxes, fieldPts):
     cropLab=labImg[cy1:cy2, cx1:cx2]
     cropGreen=greenMask[cy1:cy2, cx1:cx2]
     if cropLab.size == 0:
-      colors.append([128.0, 128.0])
+      colors.append([128.0, 128.0, 128.0])
     else:
       fgMask=(cropGreen == 0)
       if np.sum(fgMask) >= 8:
-        fgPixels=cropLab[fgMask][:, 1:3]
+        fgPixels=cropLab[fgMask][:, 0:3]
       else:
-        fgPixels=cropLab.reshape(-1, 3)[:, 1:3]
+        fgPixels=cropLab.reshape(-1, 3)[:, 0:3]
       colors.append(np.median(fgPixels, axis=0))
 
   colorsArr=np.array(colors, dtype=np.float32)
@@ -292,9 +292,8 @@ def filterOnFieldBoxes(boxes, imgBgr, clsNames=None):
   filtered=[]
   filteredCls=[]
   for i, (x1, y1, x2, y2) in enumerate(boxes):
-    cx=int(np.clip((x1 + x2) / 2.0, 0, w - 1))
     fy=int(np.clip(y2 - 2, 0, h - 1))
-    if topBound < fy < botBound and y1 > int(greenRows[0]) and rawGreen[fy, cx] > 0:
+    if topBound < fy < botBound and y1 > int(greenRows[0]):
       filtered.append((x1, y1, x2, y2))
       if clsNames is not None:
         filteredCls.append(clsNames[i])

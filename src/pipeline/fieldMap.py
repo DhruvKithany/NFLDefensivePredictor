@@ -118,16 +118,16 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
 
   offRaw=fieldPts[isOff]
   defRaw=fieldPts[~isOff]
-  losX=float(np.median(offRaw[:, 0])) + 1.0 if len(offRaw) > 0 else 60.0
+  # Ensure +x always points from offense toward defense before estimating LOS
+  if len(offRaw) > 0 and len(defRaw) > 0 and float(np.mean(defRaw[:, 0])) < float(np.mean(offRaw[:, 0])):
+    offRaw=-offRaw
+    defRaw=-defRaw
+
+  losX=float(np.percentile(offRaw[:, 0], 85)) + 0.5 if len(offRaw) > 0 else 60.0
   losY=float(np.median(offRaw[:, 1])) if len(offRaw) > 0 else 26.666
 
   offNorm=np.column_stack([offRaw[:, 0] - losX, offRaw[:, 1] - losY]) if len(offRaw) > 0 else np.zeros((0, 2))
   defNorm=np.column_stack([defRaw[:, 0] - losX, defRaw[:, 1] - losY]) if len(defRaw) > 0 else np.zeros((0, 2))
-
-  # Ensure +x always points from offense toward defense (handles right-to-left plays)
-  if len(offNorm) > 0 and len(defNorm) > 0 and float(np.mean(defNorm[:, 0])) < float(np.mean(offNorm[:, 0])):
-    offNorm=-offNorm
-    defNorm=-defNorm
 
   nOff=int(np.sum(isOff))
   nDef=int(np.sum(~isOff))
