@@ -148,21 +148,25 @@ function drawMaddenDiagram(){
   ctx.fillStyle=isDark ? "#0d110e" : "#eef3ee";
   ctx.fillRect(0, 0, W, H);
 
-  // Auto-fit viewport around detected players so nothing clips off-canvas
-  const allX=[...data.offCoords.map((p) => p[0]), ...data.defCoords.map((p) => p[0]), -8, 20];
-  const allY=[...data.offCoords.map((p) => p[1]), ...data.defCoords.map((p) => p[1]), -18, 18];
-  const minX=Math.min(...allX) - 3;
-  const maxX=Math.max(...allX) + 5;
-  const minY=Math.min(...allY) - 4;
-  const maxY=Math.max(...allY) + 4;
+  // Auto-fit viewport around detected players so tight/heavy sets don't look bunched up
+  const rawX=[...data.offCoords.map((p) => p[0]), ...data.defCoords.map((p) => p[0])];
+  const rawY=[...data.offCoords.map((p) => p[1]), ...data.defCoords.map((p) => p[1])];
+  const minX=Math.min(-6.5, ...(rawX.length ? rawX : [-6])) - 2.0;
+  const maxX=Math.max(13.5, ...(rawX.length ? rawX : [12])) + 3.5;
+  const maxAbsY=Math.max(9.0, ...(rawY.length ? rawY.map((v) => Math.abs(v)) : [9])) + 3.0;
+  const minY=-maxAbsY;
+  const maxY=maxAbsY;
   const toX=(rx) => ((rx - minX) / Math.max(1, maxX - minX)) * (W - 60) + 30;
   const toY=(ry) => ((ry - minY) / Math.max(1, maxY - minY)) * (H - 44) + 22;
+  const pxPerX=(W - 60) / Math.max(1, maxX - minX);
+  const pxPerY=(H - 44) / Math.max(1, maxY - minY);
 
   // Yard lines
   ctx.strokeStyle=isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.09)";
   ctx.lineWidth=1;
-  for (let yx=-10; yx <= 20; yx += 5){
+  for (let yx=-10; yx <= 25; yx += 5){
     const px=toX(yx);
+    if (px < 20 || px > W - 20) continue;
     ctx.beginPath();
     ctx.moveTo(px, 16);
     ctx.lineTo(px, H - 16);
@@ -179,14 +183,10 @@ function drawMaddenDiagram(){
   const offPts=data.offCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
   const defPts=data.defCoords.map(([rx, ry]) => [rx, ry, toX(rx), toY(ry)]);
   const sortedOff=[...offPts].sort((a, b) => a[1] - b[1]);
-  // Separate interior OL (<=5 closest to ball on LOS), backfield (QB/RB behind LOS), and receivers
-  const olSet=new Set(
-    sortedOff
-      .filter(([rx, ry]) => rx >= -2.5 && Math.abs(ry) <= 4.8)
-      .sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))
-      .slice(0, 5)
-  );
-  const backOff=sortedOff.filter((p) => !olSet.has(p) && p[0] < -2.5 && Math.abs(p[1]) <= 4.5);
+  // Interior OL/blockers on LOS never run WR routes; backs sit behind LOS; receivers are outside tackle box
+  const olOff=sortedOff.filter(([rx, ry]) => rx >= -2.2 && Math.abs(ry) <= 4.0);
+  const olSet=new Set(olOff);
+  const backOff=sortedOff.filter((p) => !olSet.has(p) && p[0] < -2.2 && Math.abs(p[1]) <= 4.5);
   const backSet=new Set(backOff);
   const skillOff=sortedOff.filter((p) => !olSet.has(p) && !backSet.has(p));
   const cov=state.selectedCov;
@@ -200,26 +200,32 @@ function drawMaddenDiagram(){
   const underStroke="rgba(142, 142, 147, 0.55)";
   const blitzCol="#be5a55";
 
-  const deepX=Math.max(12, Math.min(20, (data.defCoords.length ? Math.max(...data.defCoords.map((p) => p[0])) * 0.88 : 14)));
-  const underX=5.0;
+  const maxDefX=data.defCoords.length ? Math.max(...data.defCoords.map((p) => p[0])) : 10;
+  const deepX=Math.max(8.5, Math.min(maxX - 3.0, maxDefX + 1.5));
+  const underX=Math.max(3.5, Math.min(5.5, deepX * 0.45));
+  const zSpan=Math.max(6.0, maxAbsY * 0.72);
+  const dRx=Math.min(52, Math.max(26, 2.4 * pxPerX));
+  const dRy=Math.min(54, Math.max(22, (zSpan * 0.30) * pxPerY));
+  const uRx=Math.min(34, Math.max(18, 1.6 * pxPerX));
+  const uRy=Math.min(30, Math.max(16, (zSpan * 0.22) * pxPerY));
 
   if (cov === "Cover-3"){
-    [-16, 0, 16].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 55, 48, deepZoneFill, deepZoneStroke));
-    [-14, -5, 5, 14].forEach((y) => drawZone(ctx, toX(underX), toY(y), 34, 28, underFill, underStroke));
+    [-zSpan * 0.72, 0, zSpan * 0.72].forEach((y) => drawZone(ctx, toX(deepX), toY(y), dRx, dRy, deepZoneFill, deepZoneStroke));
+    [-zSpan * 0.7, -zSpan * 0.24, zSpan * 0.24, zSpan * 0.7].forEach((y) => drawZone(ctx, toX(underX), toY(y), uRx, uRy, underFill, underStroke));
   } else if (cov === "Cover-2"){
-    [-11, 11].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 60, 72, deepZoneFill, deepZoneStroke));
-    [-16, -8, 0, 8, 16].forEach((y) => drawZone(ctx, toX(underX), toY(y), 28, 24, underFill, underStroke));
+    [-zSpan * 0.5, zSpan * 0.5].forEach((y) => drawZone(ctx, toX(deepX), toY(y), dRx, dRy * 1.25, deepZoneFill, deepZoneStroke));
+    [-zSpan * 0.75, -zSpan * 0.37, 0, zSpan * 0.37, zSpan * 0.75].forEach((y) => drawZone(ctx, toX(underX), toY(y), uRx * 0.9, uRy * 0.9, underFill, underStroke));
   } else if (cov === "Quarters"){
-    [-17, -6, 6, 17].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
-    [-10, 0, 10].forEach((y) => drawZone(ctx, toX(underX), toY(y), 32, 28, underFill, underStroke));
+    [-zSpan * 0.78, -zSpan * 0.26, zSpan * 0.26, zSpan * 0.78].forEach((y) => drawZone(ctx, toX(deepX), toY(y), dRx * 0.9, dRy * 0.85, deepZoneFill, deepZoneStroke));
+    [-zSpan * 0.5, 0, zSpan * 0.5].forEach((y) => drawZone(ctx, toX(underX), toY(y), uRx, uRy, underFill, underStroke));
   } else if (cov === "Cover-6"){
-    drawZone(ctx, toX(deepX), toY(-12), 58, 64, deepZoneFill, deepZoneStroke);
-    [5, 16].forEach((y) => drawZone(ctx, toX(deepX), toY(y), 52, 34, deepZoneFill, deepZoneStroke));
-    [-12, 0, 12].forEach((y) => drawZone(ctx, toX(underX), toY(y), 30, 26, underFill, underStroke));
+    drawZone(ctx, toX(deepX), toY(-zSpan * 0.55), dRx, dRy * 1.15, deepZoneFill, deepZoneStroke);
+    [zSpan * 0.25, zSpan * 0.75].forEach((y) => drawZone(ctx, toX(deepX), toY(y), dRx * 0.9, dRy * 0.85, deepZoneFill, deepZoneStroke));
+    [-zSpan * 0.55, 0, zSpan * 0.55].forEach((y) => drawZone(ctx, toX(underX), toY(y), uRx, uRy, underFill, underStroke));
   } else if (cov === "Cover-1"){
-    drawZone(ctx, toX(deepX), toY(0), 58, 62, deepZoneFill, deepZoneStroke);
-    drawZone(ctx, toX(underX), toY(0), 30, 32, underFill, underStroke);
-    const manDefs=defPts.filter(([rx]) => rx < 11).slice(0, skillOff.length);
+    drawZone(ctx, toX(deepX), toY(0), dRx, dRy * 1.15, deepZoneFill, deepZoneStroke);
+    drawZone(ctx, toX(underX), toY(0), uRx, uRy, underFill, underStroke);
+    const manDefs=defPts.filter(([rx]) => rx < deepX - 1).slice(0, skillOff.length);
     manDefs.forEach(([, , dx, dy], idx) => {
       const tgt=skillOff[idx];
       if (tgt){
@@ -256,57 +262,66 @@ function drawMaddenDiagram(){
     });
   }
 
-  // 2. Offensive play routes from detected offensive players
+  // 2. Offensive play routes from detected receivers/backs (OL never runs pass routes)
   const offRouteCol="#0071e3";
+  const clampY=(y) => Math.max(minY + 1.5, Math.min(maxY - 1.5, y));
 
   if (play === "Deep Pass"){
     skillOff.forEach(([rx, ry, sx, sy], idx) => {
       if (idx === 0 || idx === skillOff.length - 1){
-        drawArrow(ctx, sx, sy, toX(18), sy, offRouteCol, 2.2);
+        drawArrow(ctx, sx, sy, toX(Math.min(maxX - 1.5, 14)), sy, offRouteCol, 2.2);
       } else {
-        const postY=ry < 0 ? ry + 5 : ry - 5;
+        const postY=clampY(ry < 0 ? ry + 3.5 : ry - 3.5);
+        const stemX=toX(7.5);
         ctx.strokeStyle=offRouteCol;
         ctx.lineWidth=2.0;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
-        ctx.lineTo(toX(10), sy);
+        ctx.lineTo(stemX, sy);
         ctx.stroke();
-        drawArrow(ctx, toX(10), sy, toX(17), toY(postY), offRouteCol, 2.0);
+        drawArrow(ctx, stemX, sy, toX(Math.min(maxX - 1.5, 13.5)), toY(postY), offRouteCol, 2.0);
       }
     });
   } else if (play === "Short Pass"){
     skillOff.forEach(([rx, ry, sx, sy], idx) => {
       if (idx % 2 === 0){
-        const slantY=ry < 0 ? ry + 5 : ry - 5;
-        drawArrow(ctx, sx, sy, toX(7), toY(slantY), offRouteCol, 2.0);
+        const slantY=clampY(ry < 0 ? ry + 3.5 : ry - 3.5);
+        drawArrow(ctx, sx, sy, toX(6.0), toY(slantY), offRouteCol, 2.0);
       } else {
-        const outY=ry < 0 ? ry - 5 : ry + 5;
-        drawArrow(ctx, sx, sy, toX(5), toY(outY), offRouteCol, 2.0);
+        const outY=clampY(ry < 0 ? ry - 2.5 : ry + 2.5);
+        ctx.strokeStyle=offRouteCol;
+        ctx.lineWidth=2.0;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(toX(4.5), sy);
+        ctx.stroke();
+        drawArrow(ctx, toX(4.5), sy, toX(4.5), toY(outY), offRouteCol, 2.0);
       }
     });
   } else if (play === "Play Action Pass"){
     backOff.forEach(([rx, ry, sx, sy]) => {
-      drawArrow(ctx, sx, sy, toX(0.5), toY(ry + 1.5), "#8e8e93", 2.0);
+      drawArrow(ctx, sx, sy, toX(0.5), toY(clampY(ry + 1.2)), "#8e8e93", 2.0);
     });
     skillOff.forEach(([rx, ry, sx, sy]) => {
-      const crossY=ry < 0 ? ry + 8 : ry - 8;
-      drawArrow(ctx, sx, sy, toX(14), toY(crossY), offRouteCol, 2.2);
+      const crossY=clampY(ry < 0 ? ry + 5.0 : ry - 5.0);
+      drawArrow(ctx, sx, sy, toX(Math.min(maxX - 1.5, 11.5)), toY(crossY), offRouteCol, 2.2);
     });
   } else if (play === "Inside Run"){
     const runner=backOff[backOff.length - 1] || sortedOff[Math.floor(sortedOff.length / 2)];
     if (runner){
-      drawArrow(ctx, runner[2], runner[3], toX(6.5), toY(1.0), offRouteCol, 3.0);
+      drawArrow(ctx, runner[2], runner[3], toX(6.0), toY(0.5), offRouteCol, 3.0);
     }
   } else if (play === "Outside Run"){
     const runner=backOff[backOff.length - 1] || sortedOff[Math.floor(sortedOff.length / 2)];
     if (runner){
+      const edgeY=clampY(zSpan * 0.65);
       ctx.strokeStyle=offRouteCol;
       ctx.lineWidth=3.0;
       ctx.beginPath();
       ctx.moveTo(runner[2], runner[3]);
-      ctx.lineTo(toX(-2), toY(9));
+      ctx.lineTo(toX(-1.5), toY(edgeY * 0.75));
       ctx.stroke();
-      drawArrow(ctx, toX(-2), toY(9), toX(7), toY(12), offRouteCol, 3.0);
+      drawArrow(ctx, toX(-1.5), toY(edgeY * 0.75), toX(6.5), toY(edgeY), offRouteCol, 3.0);
     }
   }
 
