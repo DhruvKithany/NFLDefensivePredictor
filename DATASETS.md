@@ -4,7 +4,7 @@
 - Source: https://www.kaggle.com/datasets/ameau01/nfl-big-data-bowl-2025-archived-data
 - Contents: 2022 NFL season weeks 1 to 9, 136 games, 16,124 plays, 10 Hz player tracking (`tracking_week_1.csv` through `tracking_week_9.csv`), play metadata (`plays.csv`), player roster (`players.csv`), and player-play assignments (`player_play.csv`).
 - License / Rules: Kaggle competition archive, educational and non-commercial research use only. Raw and processed files are excluded from git via `.gitignore`.
-- Usage: Used to build `data/processed/snapPositions.parquet`, train Phase 1 and Phase 2 LightGBM models, generate verified 11v11 sample images in `samples/`, and render Set A synthetic camera-perspective training/validation/test images (`data/rendered/`).
+- Usage: Used to build `data/processed/snapPositions.parquet`, train Phase 1 and Phase 2 LightGBM models, generate verified 11v11 sample images in `samples/`, and render Set A synthetic camera-perspective training/validation/test images (`data/rendered/`). Note: `samples/play_01..08` and rendered Set A frames are synthetic renders derived from competition coordinates, not the raw tracking data itself.
 
 ## 2. nflverse Play-by-Play (2022 to 2024)
 - Source: `nfl_data_py` (`import_pbp_data([2022, 2023, 2024])`), 148,591 plays.

@@ -1,5 +1,7 @@
 # Progress
 
+> **Snapshot note (2026-12-31):** Milestone log superseded by [RESULTS.md](RESULTS.md) and the on-disk JSONs in `models/`.
+
 - Phase 0 complete: downloaded Kaggle BDB 2025 (136 games, 16,124 plays, 9 tracking weeks) and nflverse 2022-2024 (148,591 plays), verified schemas, built `data/processed/snapPositions.parquet` (370,852 rows), and passed `tests/test_data.py`.
 - Phase 1 complete: trained LightGBM models A (run/pass), B (man/zone, coverage, blitz), and C (expected EPA) with game-level splits, empirical Bayes shrinkage, and clock-pressure features (`bdbc461`: Run/Pass 76.74%, LL 0.4770, ECE 0.0081; EPA RMSE 1.3689).
 - Phase 2 complete: trained position-based LightGBM models (shell, man/zone, coverage, blitz, run box, run front) with Gaussian noise, far-field dropout, and LOS-occlusion augmentation (`41bbfca`: Man/Zone 80.05%, Coverage 50.78%, Blitz 76.99%, Shell 70.93%, Run Front noisy LL 9.2983 -> 0.8765).

@@ -1,5 +1,7 @@
 # Summary
 
+> **Snapshot note (2026-12-31):** Milestone summary superseded by [RESULTS.md](RESULTS.md) and the on-disk JSONs in `models/`.
+
 ## What Works
 
 - **Data Ingestion and Verification (`src/dataDownload.py`, `src/dataVerify.py`, `src/snapBuilder.py`)**: Downloaded Kaggle BDB 2025 (136 games, 16,124 plays, 9 tracking weeks) and nflverse 2022 to 2024 (148,591 plays), verified schemas and null rates, and built `data/processed/snapPositions.parquet` (370,852 snap-frame rows).

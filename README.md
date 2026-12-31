@@ -1,60 +1,141 @@
 # NFL Pre-Snap Defensive Predictor
 
-An end-to-end Python pipeline and FastAPI web application that takes a pre-snap field image and game situation, detects players and yard lines, projects detections onto field coordinates via homography, predicts defensive alignment and coverage probabilities, predicts run vs pass, and ranks offensive play types by expected EPA.
+Pre-snap NFL defensive predictor combining YOLOv8 player detection and homography field mapping with LightGBM coverage, blitz, and run/pass models served via FastAPI.
 
-## Architecture
+> **Status: in development.** End-to-end research pipeline, not a product and not a live demo.
+> Tabular models are evaluated on held-out games. The vision front end is evaluated on
+> synthetic rendered frames plus one real broadcast frame, and end-to-end accuracy drops
+> when vision-mapped coordinates replace true tracking. Both numbers are reported below.
 
-1. **Data Pipeline (`src/dataDownload.py`, `src/snapBuilder.py`)**:
-   Downloads the Kaggle Big Data Bowl 2025 archive (2022 NFL season, weeks 1 to 9, 136 games, 16,124 plays) and nflverse play-by-play data (2022 to 2024, 148,591 plays). Extracts snap-frame player tracking coordinates (`frameType == SNAP` or `event == ball_snap`) into `data/processed/snapPositions.parquet` (370,852 rows).
-2. **Phase 1 Tabular Models (`src/phase1Features.py`, `src/phase1Train.py`)**:
-   Game-level train/val/test split (70%/15%/15%) with empirical Bayes shrinkage (`m = 30.0`) on defensive team tendencies fit strictly on the training split, plus quarter, half-clock, two-minute warning, end-of-half/game, and clock-pressure features. LightGBM models predict run vs pass (Model A: 76.74% acc, 0.4770 LL, 0.0081 ECE), dropback man/zone (73.86%), coverage type (38.53%), and blitz (72.69%), and expected EPA by offensive play type (Model C: 1.3689 RMSE).
-3. **Phase 2 Position-Based Defense Models (`src/phase2Features.py`, `src/phase2Train.py`)**:
-   Normalizes play direction and centers coordinates on the ball at the snap. Groups offensive and defensive linemen and sorts skill/LB/DB slots in a canonical order. Trains LightGBM classifiers for shell (70.93% clean acc, 0.6028 LL), man/zone (80.05%, 0.4817 LL), coverage type (50.78%, 1.2619 LL), blitz (76.99%, 0.4764 LL), run box count, and run front (noisy-test LL cut from 9.2983 to 0.8765), with Gaussian position noise (`std = 1.4` yds), far-field dropout (`p = 0.20` beyond 16 yds), and LOS occlusion dropout (`p = 0.25`).
-4. **Phase 3 Vision Pipeline (`src/phase3Vision.py`, `src/pipeline/`)**:
-   Modular inference pipeline (`ingest`, `detect`, `fieldMap`, `formation`, `defense`, `recommend`, `explain`) using `setA_detector.pt` (2-class YOLOv8n with tiled recovery and `gridiron_yolov8.pt` fallback), HSV + Hough yard-line / `FieldKeypointNet` / optional manual 4-point calibration homography, Lab jersey-color team clustering, and empirical Set A mapping error bands loaded from `models/visionEvalMetrics.json`.
-5. **Phase 4 Integration and Web App (`src/predictorPipeline.py`, `app/server.py`, `web/`)**:
-   Chains image -> detections -> field coordinates -> Phase 2 defensive probabilities -> Phase 1 run/pass and marginalized Model C expected EPA with uncertainty, served via FastAPI (`app/server.py`) and a dependency-free HTML/CSS/JS frontend (`web/`). The retired Streamlit prototype is preserved at `legacy/app.py`.
+## Screenshots
 
-## Data
+Dark mode (`1440px` desktop, full page — Detection overlay with aligned Offense/Defense colors, Run/Pass split and rationale bullets, Defensive Look coverage probabilities, Ranked Plays expected EPA table, Pre-Play Diagram, and Evidence with empirical Set A error bands):
 
-Raw tracking and play files are excluded from this repository (archive and educational use only). Download the dataset from Kaggle:
-https://www.kaggle.com/datasets/ameau01/nfl-big-data-bowl-2025-archived-data
+![Dark mode full-page UI showing Detection, Run or pass, Defensive look coverage probabilities, Ranked plays expected EPA, Pre-play diagram, and Evidence](docs/screenshots/dark_1440.png)
 
-## Quickstart
+Light mode (`1440px` desktop):
+
+![Light mode full-page UI](docs/screenshots/light_1440.png)
+
+Mobile (`390px`): [docs/screenshots/light_390.png](docs/screenshots/light_390.png)
+
+## What It Does
+
+1. **Image in (`src/pipeline/ingest.py`)**: Decodes a pre-snap field image (minimum `160×120`).
+2. **Player detection (`src/pipeline/detect.py`)**: Runs 2-class YOLOv8n (`setA_detector.pt`, with `2×2` tiled recovery and `gridiron_yolov8.pt` broadcast fallback), falling back to an HSV color-contour detector on synthetic renders when YOLO weights are unavailable.
+3. **Homography & field mapping (`src/pipeline/fieldMap.py`)**: Projects player feet into ball-centered canonical coordinates via manual 4-point calibration, Hough yard lines, or `FieldKeypointNet` CNN fallback; clusters teams in Lab color space and caps each side to 11 players.
+4. **Spatial feature extraction (`src/phase2Features.py`, `src/pipeline/formation.py`)**: Extracts 50 ball-centered pre-snap geometry features (OL/DL groups, canonical sorted skill/LB/DB slots, box/depth/width stats) plus optional EasyOCR scorebug reading.
+5. **Defensive look prediction (`src/pipeline/defense.py`)**: Runs six Phase 2 LightGBM classifiers (Shell, Man/Zone, 7-class Coverage, Blitz, Run Box, Run Front) trained with Gaussian position noise (`std = 1.4` yds), far-field dropout (`p = 0.20` beyond 16 yds), and LOS occlusion dropout (`p = 0.25`).
+6. **Run/pass & play ranking (`src/pipeline/recommend.py`)**: Runs Phase 1 LightGBM Model A (Run vs Pass, with quarter/half-clock/two-minute warning features and empirical Bayes team shrinkage `m = 30.0`) and marginalizes Model C expected EPA over defensive look probabilities to rank 5 offensive play types with uncertainty.
+7. **Rationale & UI (`src/pipeline/explain.py`, `app/server.py`, `web/`)**: Generates 4 template-driven rationale bullets and serves an interactive Canvas pre-play diagram and 4-point calibration UI via FastAPI.
+
+## Results
+
+| Task | Situation only (Phase 1) | + Spatial features (Phase 2) | Majority base |
+| --- | ---: | ---: | ---: |
+| Man / Zone (3-class) | 73.86% | **80.05%** | 69.75% |
+| Coverage (7-class) | 38.53% | **50.78%** | 32.92% |
+| Blitz | 72.69% | **76.99%** | 72.69% |
+| Defensive Shell (3-class) | n/a | **70.93%** | 53.91% |
+| Run vs Pass | **76.74%** | n/a | 60.58% |
+
+Held-out test: 21 games, 2,532 plays (1,534 dropbacks, 998 runs), `gameId` split, seed 42.
+Phase 1 Run/Pass LogLoss `0.4770` (ECE `0.0081` vs `0.6706` base); Phase 2 clean LogLoss: Man/Zone `0.4817`, Coverage `1.2619`, Blitz `0.4764`, Shell `0.6028`.
+Noise/dropout augmentation cut noisy-test LogLoss on Run Front from `9.2983` to `0.8765` and Run Box from `6.1498` to `0.7910` (at `<0.5 pp` clean dropback accuracy cost).
+
+**Phase 3 vision-mapped end to end (22 dropbacks):**
+
+| Task | True tracking | Vision-mapped | Drop |
+| --- | ---: | ---: | ---: |
+| Shell (3-class) | 68.18% | 59.09% | -9.09 pp |
+| Man / Zone (3-class) | 63.64% | 59.09% | -4.55 pp |
+| Blitz | 63.64% | 50.00% | -13.64 pp |
+
+Detector mAP@0.5 `0.9624` (`0.6902` mAP@0.5:0.95, precision `0.9399`, recall `0.9277`) is on **rendered Set A** frames (200 test images), not real broadcast footage. End-to-end Set A exact 11v11 count share is `12/37` (`32.43%`), with homography mean error `2.877 yd` (`6.312 yd` p90). On the single real broadcast practice frame (`docs/samples_real/real_broadcast_practice.jpg`), `gridiron_yolov8.pt` fallback detects `11` offense and `11` defense (`exact11v11 = True`).
+
+All numbers trace directly to tracked JSON artifacts in `models/` (`phase1Metrics.json`, `phase2Metrics.json`, `setA_detector_metrics.json`, `visionEvalMetrics.json`). See [RESULTS.md](RESULTS.md) for the complete tables.
+
+## Run it
+
+Docker:
+
+```bash
+docker build -t nfl-defensive-predictor .
+docker run --rm -p 8000:8000 nfl-defensive-predictor
+# open http://localhost:8000
+```
+
+Local:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # or .venv\Scripts\activate on Windows
+.venv\Scripts\activate        # Windows; use source .venv/bin/activate elsewhere
 pip install -r requirements.txt
 uvicorn app.server:app --host 0.0.0.0 --port 8000
 ```
 
-Run tests (24 passing):
+Tests:
 
 ```bash
-python -m pytest -q
+python -m pytest -q           # 24 passed
 ```
 
-## Results Summary
+### Model weights & fresh-clone note
 
-See [RESULTS.md](RESULTS.md) for full test-set metrics, baselines, and calibration numbers, [VISION_NOTES.md](VISION_NOTES.md) for Set A detector and keypoint training details, [DATASETS.md](DATASETS.md) for data sources and licenses, and [UI_NOTES.md](UI_NOTES.md) for frontend architecture notes.
+- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 24 tests run from a fresh clone.
+- **Not included in repo (`*.pt` is gitignored):**
+  - `models/setA_detector.pt` (`6.16 MiB`) — retrain locally with `python -m src.renderSetA` followed by `python -m src.trainSetADetector` (requires Big Data Bowl 2025 data).
+  - `models/fieldKeypoints.pt` (`1.02 MiB`) — retrain locally with `python -m src.trainKeypointModel` (requires rendered Set A keypoints).
+  - `models/gridiron_yolov8.pt` (`49.63 MiB`) — download from Hugging Face [`lmarte17/gridiron-ai-football-detector`](https://huggingface.co/lmarte17/gridiron-ai-football-detector) (MIT license) and place at `models/gridiron_yolov8.pt`.
+  - `yolov8n.pt` (`6.25 MiB`) — automatically downloaded by `ultralytics` when initializing training.
+- Without the `.pt` weights, the pipeline automatically falls back to HSV yard-line homography and the color-contour player detector for synthetic top-down renders; real broadcast frame detection requires `gridiron_yolov8.pt`.
 
-## Screenshots
+## Data
 
-Light mode (`1440px` desktop):
+Training data is NFL Big Data Bowl 2025 tracking data (136 games, 16,124 plays),
+obtained from Kaggle (`https://www.kaggle.com/datasets/ameau01/nfl-big-data-bowl-2025-archived-data`). Raw and processed data are gitignored and are **not** redistributed
+in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852 snap-frame tracking rows). Splits are grouped by `gameId`
+(95 / 20 / 21 games, seed 42) so no game appears in two splits.
 
-![Light mode desktop](docs/screenshots/light_1440.png)
+`nflverse` play-by-play data (2022–2024, 148,591 rows) is downloaded by `src/dataDownload.py` for reference only and is **unused in model training**.
 
-Dark mode (`1440px` desktop):
+## Limitations
 
-![Dark mode desktop](docs/screenshots/dark_1440.png)
+- **Synthetic detector domain gap:** `0.9624` mAP@0.5 is measured on rendered Set A frames, not real broadcast TV footage. Only one real broadcast practice frame has been spot-checked (`11` offense / `11` defense).
+- **Set B blocker (HTTP 403):** Kaggle competitions `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` require accepting rules on Kaggle.com (logged in [BLOCKERS.md](BLOCKERS.md)). Real-footage fine-tuning and 10 Hz video tracking (`src/pipeline/track.py`) remain stubbed.
+- **Tautological clean Run Box / Run Front scores:** Clean accuracy near 100% is expected because those labels are deterministic functions of input features (`boxCount`, `dlCount`). Only the noisy-test robustness metrics (`Run Front` LogLoss `9.2983 → 0.8765`, `Run Box` `6.1498 → 0.7910`) are meaningful.
+- **Observational EPA rankings:** Model C (`RMSE 1.3689` vs `1.3793` mean baseline) fits observational play-calling data without propensity weighting, so rankings reflect historical coach tendencies rather than causal treatment effects.
+- **Failure cases:** Count-mismatch and detection-failure overlays are intentionally preserved in [docs/failures/](docs/failures/).
 
-Mobile (`390px`):
+## Repo Map
 
-![Light mode mobile](docs/screenshots/light_390.png)
+```text
+app/               FastAPI server (server.py)
+web/               Zero-dependency HTML/CSS/JS Canvas UI
+src/               Training, ETL, evaluation, and synthetic sample scripts
+src/pipeline/      Modular inference stages (ingest, detect, track, fieldMap, formation, defense, recommend, explain)
+models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt weights gitignored)
+samples/           8 strict 11v11 synthetic test-play PNG/JSON pairs (overlays/ gitignored)
+tests/             8 pytest modules (24 passing tests)
+docs/              UI screenshots, failure overlays (docs/failures/), and 1 real broadcast test frame
+legacy/            Archived Streamlit prototype (not active; ui/ and assets/style.css are legacy helpers)
+```
 
-## Limitations and Future Work
+## Docs
 
-- Set B Kaggle video datasets (`nfl-health-and-safety-helmet-assignment`, `nfl-impact-detection`) remain blocked on rules acceptance (see [BLOCKERS.md](BLOCKERS.md)); only one real broadcast practice image has been spot-checked (`11` offense / `11` defense detected).
-- Observational play-calling data has selection bias, so Model C expected EPA rankings are heuristics rather than causal treatment effects.
-- Future work: annotate real All-22 / broadcast frames, fine-tune the detector on NFL broadcast footage, evaluate manual 4-point calibration error quantitatively, and incorporate causal or propensity-weighted play-value estimators.
+- [RESULTS.md](RESULTS.md) — Full Phase 1, Phase 2, and Phase 3 test-set tables
+- [VISION_NOTES.md](VISION_NOTES.md) — Set A detector, `FieldKeypointNet`, and pipeline notes
+- [DATASETS.md](DATASETS.md) — Data sources, terms, and model/library licenses
+- [UI_NOTES.md](UI_NOTES.md) — FastAPI + Canvas frontend notes
+- [DECISIONS.md](DECISIONS.md) — Architectural decision log
+- [BLOCKERS.md](BLOCKERS.md) — Current external blockers
+- [SUMMARY.md](SUMMARY.md) & [PROGRESS.md](PROGRESS.md) — Milestone snapshots (superseded by `RESULTS.md`)
+
+## Licenses and Credits
+
+- **Ultralytics YOLOv8:** AGPL-3.0 open-source license. (Before adopting YOLO components in commercial/closed-source software, review AGPL-3.0 obligations.)
+- **`gridiron_yolov8.pt`:** [`lmarte17/gridiron-ai-football-detector`](https://huggingface.co/lmarte17/gridiron-ai-football-detector) (MIT license weights, trained on `boilermake-2025/presnaps-large-model`, CC BY 4.0).
+- **NFL Big Data Bowl 2025:** Kaggle competition archive for educational and non-commercial research use; raw/processed tracking data is not redistributed here.
+- **EasyOCR:** Apache-2.0 license, used for optional broadcast scorebug OCR.
+
+Not affiliated with the NFL.
