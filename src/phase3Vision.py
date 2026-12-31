@@ -400,15 +400,15 @@ def renderSyntheticFieldImage(offCoords, defCoords, outPath=None, width=1280, he
       p2=toPx(yx, hy + 0.3)
       cv2.line(img, p1, p2, (255, 255, 255), 1)
 
-  # draw players: offense = bright orange/red, defense = deep blue
+  # draw players: offense = #467db9 (BGR 185, 125, 70), defense = #be5a55 (BGR 85, 90, 190)
   for rx, ry in offCoords:
     px, py=toPx(rx, ry)
-    cv2.rectangle(img, (px - 7, py - 12), (px + 7, py + 12), (20, 90, 240), -1)
+    cv2.rectangle(img, (px - 7, py - 12), (px + 7, py + 12), (185, 125, 70), -1)
     cv2.circle(img, (px, py - 14), 5, (200, 220, 255), -1)
 
   for rx, ry in defCoords:
     px, py=toPx(rx, ry)
-    cv2.rectangle(img, (px - 7, py - 12), (px + 7, py + 12), (210, 50, 20), -1)
+    cv2.rectangle(img, (px - 7, py - 12), (px + 7, py + 12), (85, 90, 190), -1)
     cv2.circle(img, (px, py - 14), 5, (200, 220, 255), -1)
 
   if outPath:

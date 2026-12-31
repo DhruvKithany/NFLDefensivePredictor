@@ -1,3 +1,4 @@
+import json
 import os
 import cv2
 import numpy as np
@@ -13,6 +14,30 @@ from src.trainKeypointModel import FieldKeypointNet
 
 
 _KP_MODEL=None
+_ERR_BAND_CACHE=None
+
+
+def getEmpiricalMappingErrorBand(metricsPath="models/visionEvalMetrics.json"):
+  global _ERR_BAND_CACHE
+  if _ERR_BAND_CACHE is not None:
+    return _ERR_BAND_CACHE
+  if os.path.exists(metricsPath):
+    try:
+      with open(metricsPath, "r", encoding="utf-8") as f:
+        data=json.load(f)
+      meanYds=data.get("setA_mappingErrorMeanYards")
+      p90Yds=data.get("setA_mappingErrorP90Yards")
+      nPlays=data.get("setA_evaluatedPlays")
+      if meanYds is not None and p90Yds is not None:
+        _ERR_BAND_CACHE={
+          "mean": float(meanYds),
+          "p90": float(p90Yds),
+          "nPlays": int(nPlays) if nPlays is not None else None,
+        }
+        return _ERR_BAND_CACHE
+    except Exception:
+      pass
+  return {"mean": None, "p90": None, "nPlays": None}
 
 
 def getKeypointModel(weightsPath="models/fieldKeypoints.pt"):
@@ -62,6 +87,15 @@ def capTopPlayers(indices, scores, fieldPts, maxCount=11):
 def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
   boxes=detectRes["boxes"]
   vertLines, horizLines=[], []
+  band=getEmpiricalMappingErrorBand()
+  autoErrMean=band["mean"]
+  autoErrP90=band["p90"]
+  autoErrLabel=(
+    f"Set A mean {autoErrMean:.3f} yd, p90 {autoErrP90:.3f} yd"
+    if autoErrMean is not None and autoErrP90 is not None
+    else "Set A error band unavailable"
+  )
+
   if calibPts is not None and len(calibPts) == 4:
     ordered=orderQuadPoints(calibPts)
     # 4 corners of the visible field window (~20 yds deep x ~36 yds wide)
@@ -69,24 +103,32 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
     H=computeFieldHomography(ordered, fieldPts)
     method="manual-4pt"
     mapConf=0.98
-    errEst=0.5
+    errEst=None
+    errP90=None
+    errLabel="manual 4-pt calibration (unmeasured on Set A)"
   else:
     H_hough, lineErr, vertLines, horizLines=estimateHomographyFromLines(imgBgr, minLines=cfgP3["minLines"])
     if H_hough is not None and len(vertLines) >= 4:
       H=H_hough
       method="hough-lines"
       mapConf=0.85
-      errEst=1.5
+      errEst=autoErrMean
+      errP90=autoErrP90
+      errLabel=autoErrLabel
     else:
       H=estimateHomographyFromKeypoints(imgBgr)
       method="keypoint-net"
       mapConf=0.78
-      errEst=2.2
+      errEst=autoErrMean
+      errP90=autoErrP90
+      errLabel=autoErrLabel
       if H is None:
         H=H_hough
         method="hough-lines"
         mapConf=0.70
-        errEst=2.5
+        errEst=autoErrMean
+        errP90=autoErrP90
+        errLabel=autoErrLabel
 
   if H is None:
     overlay=drawDebugOverlay(imgBgr, boxes, None, vertLines, horizLines, errMsg=lineErr, quietStyle=quietStyle)
@@ -147,6 +189,8 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
     "countWarning": warn,
     "mappingMethod": method,
     "mappingErrEstYards": errEst,
+    "mappingErrP90Yards": errP90,
+    "mappingErrLabel": errLabel,
     "overlay": overlay,
     "confidence": mapConf,
   }

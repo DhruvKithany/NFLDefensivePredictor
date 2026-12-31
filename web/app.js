@@ -441,7 +441,7 @@ function renderResults(data){
     const dc=ev.defenseConfidences || {};
     const evRows=[
       ["Detected counts", ev.countsText],
-      ["Mapping method", `${ev.mappingMethod} (est. ${ev.mappingErrEstYards} yd error)`],
+      ["Mapping method", ev.mappingErrLabel ? `${ev.mappingMethod} (${ev.mappingErrLabel})` : `${ev.mappingMethod} (est. ${ev.mappingErrEstYards} yd error)`],
       ["Stage confidences", `Detect ${(sc.detect*100).toFixed(1)}%, Field ${(sc.fieldMap*100).toFixed(1)}%, Formation ${(sc.formation*100).toFixed(1)}%`],
       ["Defense confidences", `Shell ${(dc.shell*100).toFixed(1)}%, Man/zone ${(dc.manZone*100).toFixed(1)}%, Coverage ${(dc.coverage*100).toFixed(1)}%, Blitz ${(dc.blitz*100).toFixed(1)}%`],
       ["Play value confidence", `${(sc.recommend*100).toFixed(1)}%`]

@@ -61,6 +61,8 @@ class DefensivePredictorPipeline:
       "usedRecovery": det.get("usedRecovery", False),
       "mappingMethod": fmap["mappingMethod"],
       "mappingErrEstYards": fmap["mappingErrEstYards"],
+      "mappingErrP90Yards": fmap.get("mappingErrP90Yards"),
+      "mappingErrLabel": fmap.get("mappingErrLabel"),
       "stageConfidences": {
         "detect": det["confidence"],
         "fieldMap": fmap["confidence"],

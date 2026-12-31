@@ -81,12 +81,12 @@ def renderCleanSample(playRec, outImgPath, width=1280, height=720):
 
   for p in playRec["offense"]:
     px, py=toPx(p["relX"], p["relY"])
-    cv2.rectangle(img, (px - 6, py - 11), (px + 6, py + 11), (20, 90, 240), -1)
+    cv2.rectangle(img, (px - 6, py - 11), (px + 6, py + 11), (185, 125, 70), -1)
     cv2.circle(img, (px, py - 13), 4, (200, 220, 255), -1)
 
   for p in playRec["defense"]:
     px, py=toPx(p["relX"], p["relY"])
-    cv2.rectangle(img, (px - 6, py - 11), (px + 6, py + 11), (210, 50, 20), -1)
+    cv2.rectangle(img, (px - 6, py - 11), (px + 6, py + 11), (85, 90, 190), -1)
     cv2.circle(img, (px, py - 13), 4, (200, 220, 255), -1)
 
   os.makedirs(os.path.dirname(outImgPath), exist_ok=True)

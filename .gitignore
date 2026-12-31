@@ -39,5 +39,6 @@ build/
 
 # Logs and temp
 logs/
+runs/
 *.log
 samples/overlays/

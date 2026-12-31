@@ -7,7 +7,6 @@ lightgbm>=4.3.0
 pyyaml>=6.0
 joblib>=1.4.0
 pytest>=8.0.0
-streamlit>=1.35.0
 opencv-python-headless>=4.9.0
 ultralytics>=8.2.0
 nfl_data_py>=0.3.2

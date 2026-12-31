@@ -7,22 +7,22 @@
     "epochs": 6,
     "imgsz": 480
   },
-  "setA_evaluatedPlays": 38,
-  "setA_exact11v11Share": 0.0526,
-  "setA_mappingErrorMeanYards": 8.525,
-  "setA_mappingErrorP90Yards": 19.471,
-  "downstream_dropbacks": 21,
-  "downstream_shellAcc_truePos": 0.5714,
-  "downstream_shellAcc_visionPos": 0.381,
-  "downstream_manZoneAcc_truePos": 0.7143,
-  "downstream_manZoneAcc_visionPos": 0.4762,
-  "downstream_blitzAcc_truePos": 0.6667,
-  "downstream_blitzAcc_visionPos": 0.5238,
+  "setA_evaluatedPlays": 37,
+  "setA_exact11v11Share": 0.3243,
+  "setA_mappingErrorMeanYards": 2.877,
+  "setA_mappingErrorP90Yards": 6.312,
+  "downstream_dropbacks": 22,
+  "downstream_shellAcc_truePos": 0.6818,
+  "downstream_shellAcc_visionPos": 0.5909,
+  "downstream_manZoneAcc_truePos": 0.6364,
+  "downstream_manZoneAcc_visionPos": 0.5909,
+  "downstream_blitzAcc_truePos": 0.6364,
+  "downstream_blitzAcc_visionPos": 0.5,
   "realBroadcastSample": {
     "tested": true,
     "ok": true,
-    "nOffense": 8,
-    "nDefense": 9,
-    "exact11v11": false
+    "nOffense": 11,
+    "nDefense": 11,
+    "exact11v11": true
   }
 }
