@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pre-Snap Defensive Predictor — Engine Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="visualizer/style.css?v=1" />
+</head>
+<body>
+  <div class="mainContainer">
+    <header class="topBar">
+      <span class="topBarTitle">Pre-Snap Defensive Predictor</span>
+      <span class="topBarMeta">Recorded engine visualizer · no live backend</span>
+    </header>
+
+    <section class="heroSection">
+      <h1 class="heroTitle">How the pre-snap engine reads a play.</h1>
+      <p class="heroSub">Recorded outputs from the FastAPI, YOLOv8, homography, and LightGBM pipeline across 8 held-out 11v11 test plays. Switch plays and explore coverage probabilities against majority base rates, observational EPA rankings, and interactive pre-play diagrams. This static page does not accept uploads; run the Docker image locally to analyze your own frame.</p>
+    </section>
+
+    <main class="splitLayout">
+      <aside class="leftPane">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="sampleSelect">Recorded test play</label>
+          <div class="selectWrap">
+            <select class="customSelect" id="sampleSelect"></select>
+          </div>
+          <div class="playPager">
+            <button type="button" class="segBtn pagerBtn" id="prevBtn">Previous</button>
+            <button type="button" class="segBtn pagerBtn" id="nextBtn">Next</button>
+          </div>
+        </div>
+
+        <div class="paneRule"></div>
+
+        <div class="fieldGroup">
+          <div class="fieldLabel" style="margin-bottom:10px;">Inferred play situation (recorded)</div>
+          <div class="metaLedger" id="situationLedger"></div>
+        </div>
+
+        <div class="paneRule"></div>
+
+        <div class="fieldGroup">
+          <div class="fieldLabel" style="margin-bottom:8px;">Run on your own screenshot</div>
+          <p class="noteText">GitHub Pages cannot execute Python, PyTorch, or YOLOv8. Run the real upload-and-predict FastAPI server locally:</p>
+          <pre class="cmdBox"><code>docker build -t nfl-defensive-predictor .
+docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
+        </div>
+
+        <div class="paneRule"></div>
+
+        <div class="fieldGroup">
+          <div class="fieldLabel" style="margin-bottom:8px;">Measured vision gap (Set A)</div>
+          <div class="metaLedger" id="visionLedger"></div>
+          <p class="noteText" style="margin-top:10px;">Detector mAP@0.5 0.9624 is on synthetic rendered Set A frames, not real broadcast footage. One CBS practice frame recovers 11/11 via gridiron fallback.</p>
+        </div>
+      </aside>
+
+      <section class="rightPane" id="rightPane">
+        <div class="errorState" id="errorState" hidden></div>
+
+        <div class="resultsWrap" id="resultsWrap" hidden>
+          <div class="countWarning" id="countWarning" hidden></div>
+
+          <div class="resSectionFirst">
+            <h2 class="sectionTitle">Detection</h2>
+            <img class="overlayImg" id="overlayImg" alt="Pre-snap field detection overlay" />
+            <div class="visionMeta">
+              <span id="visionCaption"></span>
+              <span class="legendRow">
+                <span><span class="legendSwatch swatchOff"></span>Offense</span>
+                <span><span class="legendSwatch swatchDef"></span>Defense</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="resSection">
+            <h2 class="sectionTitle">Run or pass</h2>
+            <div class="rpRow">
+              <div>
+                <div class="fieldLabel">Pass</div>
+                <div class="rpNum" id="passPct">0.0%</div>
+              </div>
+              <div>
+                <div class="fieldLabel">Run</div>
+                <div class="rpNum" id="runPct">0.0%</div>
+              </div>
+            </div>
+            <div class="rpSplitTrack">
+              <div class="rpSplitPass" id="rpSplitPass"></div>
+              <div class="rpSplitRun" id="rpSplitRun"></div>
+            </div>
+            <ul class="rationaleList" id="rationaleList"></ul>
+          </div>
+
+          <div class="resSection">
+            <h2 class="sectionTitle">Defensive look</h2>
+            <div id="defLookList"></div>
+          </div>
+
+          <div class="resSection">
+            <h2 class="sectionTitle">Ranked plays</h2>
+            <p class="fieldLabel" style="margin:-14px 0 16px 0;">Observational expected EPA rankings (historical tendencies, not causal treatment effects).</p>
+            <table class="playsTable">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Play type</th>
+                  <th>Expected value</th>
+                  <th>Uncertainty</th>
+                </tr>
+              </thead>
+              <tbody id="playsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="resSection">
+            <h2 class="sectionTitle">Pre-play diagram</h2>
+            <p class="fieldLabel" style="margin:-14px 0 14px 0;">Interactive overlay rendered directly from detected player coordinates. Click any play or coverage below (or click a Ranked Plays row).</p>
+            <div class="diagramControls">
+              <span class="fieldLabel" id="diagramLabel">Showing Deep Pass vs Cover-3</span>
+              <div class="segGroup" id="playSeg">
+                <button type="button" class="segBtn" data-val="Deep Pass">Deep pass</button>
+                <button type="button" class="segBtn" data-val="Play Action Pass">Play action</button>
+                <button type="button" class="segBtn" data-val="Short Pass">Short pass</button>
+                <button type="button" class="segBtn" data-val="Inside Run">Inside run</button>
+                <button type="button" class="segBtn" data-val="Outside Run">Outside run</button>
+              </div>
+              <div class="segGroup" id="covSeg">
+                <button type="button" class="segBtn" data-val="Cover-3">Cover-3</button>
+                <button type="button" class="segBtn" data-val="Cover-2">Cover-2</button>
+                <button type="button" class="segBtn" data-val="Cover-1">Cover-1</button>
+                <button type="button" class="segBtn" data-val="Quarters">Quarters</button>
+                <button type="button" class="segBtn" data-val="Cover-6">Cover-6</button>
+                <button type="button" class="segBtn" data-val="Cover-0">Cover-0</button>
+              </div>
+            </div>
+            <canvas class="playCanvas" id="playCanvas" width="760" height="420"></canvas>
+          </div>
+
+          <div class="resSection">
+            <h2 class="sectionTitle">Evidence</h2>
+            <div class="evidenceList" id="evidenceList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="appFooter">
+      In development · Static visualizer displaying recorded outputs from 8 held-out synthetic Big Data Bowl 2025 test plays (no live backend). Play value rankings are observational heuristics, not causal treatment effects. Not affiliated with the NFL.
+    </footer>
+  </div>
+
+  <script src="visualizer/app.js?v=2"></script>
+</body>
+</html>
