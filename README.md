@@ -105,7 +105,7 @@ in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852
 - **Preserved failure cases (`docs/failures/`):**
   - `setA_count_mismatch_1.png`, `setA_count_mismatch_2.png`, `setA_count_mismatch_3.png`: Rendered Set A frames where homography/recovery produced non-11v11 counts (crowded linemen overlap, edge crops, or yard-line/hash artifacts).
   - `setA_fail_1.png`, `setA_fail_3.png`: Oblique/end-zone rendered Set A plays with fewer than 10 players detected or homography failure.
-  - `real_broadcast_count_mismatch.png`: Earlier pre-`41bbfca` CBS broadcast overlay (`8` offense / `9` defense before the tuned recovery update; current pipeline detects `11` / `11` on that single frame).
+  - `real_broadcast_count_mismatch.png`: Earlier pre-`78dd6b7` CBS broadcast overlay (`8` offense / `9` defense before the tuned recovery update; current pipeline detects `11` / `11` on that single frame).
 
 ## Repo Map
 

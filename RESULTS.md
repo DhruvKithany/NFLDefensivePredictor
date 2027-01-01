@@ -4,7 +4,7 @@ All metrics are reported on held-out test games (15% of 136 games from the 2022 
 
 ## Phase 1: Tabular Situation Models (LightGBM)
 
-Includes quarter, half-clock, two-minute warning, end-of-half/game, and clock-pressure features (`bdbc461`), matching `models/phase1Metrics.json`.
+Includes quarter, half-clock, two-minute warning, end-of-half/game, and clock-pressure features (`595ed2f`), matching `models/phase1Metrics.json`.
 
 | Model | Target | Test Accuracy | Baseline Acc | Test LogLoss | Baseline LogLoss | ECE | N |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Model C (Expected EPA Regressor, N = 2532):
 
 ## Phase 2: Position-Based Defense Models (Clean vs Noisy/Dropout Test)
 
-Trained with Gaussian position noise (`std = 1.4` yds), far-field dropout (`p = 0.20` beyond 16 yds), and LOS-area occlusion dropout (`p = 0.25`) (`41bbfca`), matching `models/phase2Metrics.json`.
+Trained with Gaussian position noise (`std = 1.4` yds), far-field dropout (`p = 0.20` beyond 16 yds), and LOS-area occlusion dropout (`p = 0.25`) (`78dd6b7`), matching `models/phase2Metrics.json`.
 
 | Target | Variant | Clean Test Acc | Noisy Test Acc | Baseline Acc | Clean LogLoss | Noisy LogLoss | Baseline LogLoss | N |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Trained with Gaussian position noise (`std = 1.4` yds), far-field dropout (`p = 
 
 ## Phase 3: Vision Pipeline
 
-Re-evaluated against the current `41bbfca` `models/phase2Bundle.joblib` and latest `src/pipeline/detect.py` / `src/pipeline/fieldMap.py`, matching `models/visionEvalMetrics.json`.
+Re-evaluated against the current `78dd6b7` `models/phase2Bundle.joblib` and latest `src/pipeline/detect.py` / `src/pipeline/fieldMap.py`, matching `models/visionEvalMetrics.json`.
 
 ### Set A (Rendered Held-Out Games, 200 Test Images)
 - Detection (`models/setA_detector.pt`, 2-class `offense` / `defense`):
@@ -46,10 +46,10 @@ Re-evaluated against the current `41bbfca` `models/phase2Bundle.joblib` and late
   - Recall: `0.9277`
   - mAP@0.5: `0.9624`
   - mAP@0.5:0.95: `0.6902`
-- Exact 11 offense and 11 defense share (37 evaluated plays): `0.3243` (12 of 37 plays; superseded pre-`41bbfca` baseline was `0.0526` across 38 plays).
+- Exact 11 offense and 11 defense share (37 evaluated plays): `0.3243` (12 of 37 plays; superseded pre-`78dd6b7` baseline was `0.0526` across 38 plays).
 - Field mapping error (37 evaluated plays):
-  - Mean error: `2.877` yards (superseded pre-`41bbfca` baseline: `8.525` yards)
-  - 90th percentile error: `6.312` yards (superseded pre-`41bbfca` baseline: `19.471` yards)
+  - Mean error: `2.877` yards (superseded pre-`78dd6b7` baseline: `8.525` yards)
+  - 90th percentile error: `6.312` yards (superseded pre-`78dd6b7` baseline: `19.471` yards)
 
 ### Downstream Phase 2 Impact (22 Held-Out Dropbacks, Vision-Mapped vs True Tracking Positions)
 - Shell accuracy: `0.5909` (vision-mapped) vs `0.6818` (true tracking positions)
@@ -58,7 +58,7 @@ Re-evaluated against the current `41bbfca` `models/phase2Bundle.joblib` and late
 
 ### Real Data (Set B and Practice Broadcast Frame)
 - Kaggle Set B competitions (`nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`) returned HTTP 403 Forbidden (rules not accepted), so real-footage fine-tuning and 10 Hz video tracking evaluation are blocked.
-- Practice real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`): detected `11` offense and `11` defense (`exact11v11 = True`, improved from `8` offense / `9` defense in the superseded pre-`41bbfca` evaluation).
+- Practice real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`): detected `11` offense and `11` defense (`exact11v11 = True`, improved from `8` offense / `9` defense in the superseded pre-`78dd6b7` evaluation).
 
 ## Resume Bullets
 

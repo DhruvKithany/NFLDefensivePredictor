@@ -12,11 +12,11 @@
 2. **Field Keypoint Model (`models/fieldKeypoints.pt`)**:
    - Architecture: `FieldKeypointNet` (4-layer ConvNet + BatchNorm + AdaptiveAvgPool + MLP predicting 4 canonical field-window corner keypoints in `[0, 1]`).
    - Training Data: `data/rendered/keypoints_train.json` (1,000 train / 200 val), 12 epochs, SmoothL1 loss (`best val SmoothL1 = 0.00028`).
-   - Mapping Error (37 evaluated Set A test plays, post-`41bbfca`): mean `2.877` yards, 90th percentile `6.312` yards (superseded pre-`41bbfca` baseline on 38 plays: mean `8.525` yards, p90 `19.471` yards).
+   - Mapping Error (37 evaluated Set A test plays, post-`78dd6b7`): mean `2.877` yards, 90th percentile `6.312` yards (superseded pre-`78dd6b7` baseline on 38 plays: mean `8.525` yards, p90 `19.471` yards).
 
 3. **Real Footage (Set B) Status**:
    - `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` returned HTTP 403 Forbidden from Kaggle (competition rules not accepted).
-   - On the single real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`), `gridiron_yolov8.pt` fallback + Lab `a/b` jersey clustering detected `11 offense, 11 defense` (`exact11v11 = True`, improved from superseded pre-`41bbfca` `8 offense, 9 defense`).
+   - On the single real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`), `gridiron_yolov8.pt` fallback + Lab `a/b` jersey clustering detected `11 offense, 11 defense` (`exact11v11 = True`, improved from superseded pre-`78dd6b7` `8 offense, 9 defense`).
 
 ## Pipeline Structure
 
