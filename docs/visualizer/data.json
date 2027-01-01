@@ -1,6 +1,8 @@
 {
   "mode": "recorded-visualizer",
-  "sampleCount": 8,
+  "sampleCount": 11,
+  "broadcastCount": 3,
+  "syntheticCount": 8,
   "visionSummary": {
     "setA_detection": {
       "precision": 0.9399,
@@ -31,7 +33,657 @@
   },
   "plays": [
     {
+      "name": "ten_lv_3rd_and_6.jpg",
+      "label": "TEN @ LV \u00b7 3rd & 6 (Q2 8:58)",
+      "source": "broadcast",
+      "gameId": null,
+      "playId": null,
+      "overlayPath": "visualizer/overlays/ten_lv_3rd_and_6_overlay.png",
+      "situation": {
+        "down": 3,
+        "yardsToGo": 6,
+        "yardline100": 47,
+        "yardlineExtracted": true,
+        "scoreDiff": -10,
+        "gameSecondsRemaining": 2338,
+        "posWinProb": 0.24,
+        "offenseFormation": "SHOTGUN",
+        "receiverAlignment": "2x2"
+      },
+      "nPlayers": 22,
+      "nLines": 5,
+      "nOffense": 11,
+      "nDefense": 11,
+      "exact11v11": true,
+      "countWarning": "",
+      "runPass": {
+        "Run": 0.0737,
+        "Pass": 0.9263
+      },
+      "defensiveLook": {
+        "shell": {
+          "Other": 0.039,
+          "Single-High": 0.5695,
+          "Two-High": 0.3915
+        },
+        "manZone": {
+          "Man": 0.2256,
+          "Other": 0.0489,
+          "Zone": 0.7255
+        },
+        "coverage": {
+          "Cover-0": 0.0001,
+          "Cover-1": 0.1108,
+          "Cover-2": 0.3156,
+          "Cover-3": 0.2108,
+          "Cover-6": 0.0234,
+          "Other": 0.2853,
+          "Quarters": 0.0539
+        },
+        "blitz": {
+          "NoBlitz": 0.9415,
+          "Blitz": 0.0585
+        },
+        "runBox": {
+          "Heavy(8+)": 0.0003,
+          "Light(<=6)": 0.988,
+          "Standard(7)": 0.0117
+        },
+        "runFront": {
+          "3-Down": 0.5848,
+          "4-Down": 0.3715,
+          "5-Down": 0.0437
+        }
+      },
+      "rankedPlays": [
+        {
+          "playType": "Deep Pass",
+          "expectedEpa": 0.5127,
+          "uncertaintyStd": 0.0396
+        },
+        {
+          "playType": "Play Action Pass",
+          "expectedEpa": 0.0196,
+          "uncertaintyStd": 0.0342
+        },
+        {
+          "playType": "Inside Run",
+          "expectedEpa": -0.0289,
+          "uncertaintyStd": 0.0332
+        },
+        {
+          "playType": "Outside Run",
+          "expectedEpa": -0.0431,
+          "uncertaintyStd": 0.0332
+        },
+        {
+          "playType": "Short Pass",
+          "expectedEpa": -0.102,
+          "uncertaintyStd": 0.0376
+        }
+      ],
+      "rationale": [
+        "3 defenders align 8+ yards deep (max depth 34.5 yds), pointing to a Single-High shell (57.0%) and Cover-2 (31.6%).",
+        "4 defenders sit in the tackle box with 1 near the line, reading as Light(<=6) and 3-Down (58.5%) with 5.9% blitz probability.",
+        "Offense spans 14.6 yards wide with 3 RBs in the backfield, matching Shotgun in a 2x2 alignment.",
+        "On down 3 with 6 yards to go against a Light(<=6) box, historical tendency leans Pass (92.6%)."
+      ],
+      "offCoords": [
+        [
+          -5.800000190734863,
+          -5.349999904632568
+        ],
+        [
+          0.8600000143051147,
+          -0.05999999865889549
+        ],
+        [
+          -1.600000023841858,
+          0.0
+        ],
+        [
+          -0.6200000047683716,
+          1.8799999952316284
+        ],
+        [
+          -4.400000095367432,
+          -9.670000076293945
+        ],
+        [
+          -2.7799999713897705,
+          -6.5
+        ],
+        [
+          -11.039999961853027,
+          0.009999999776482582
+        ],
+        [
+          -1.399999976158142,
+          1.940000057220459
+        ],
+        [
+          -0.8899999856948853,
+          3.430000066757202
+        ],
+        [
+          -0.3799999952316284,
+          4.769999980926514
+        ],
+        [
+          -3.140000104904175,
+          -9.779999732971191
+        ]
+      ],
+      "defCoords": [
+        [
+          17.579999923706055,
+          -4.730000019073486
+        ],
+        [
+          4.849999904632568,
+          10.010000228881836
+        ],
+        [
+          4.71999979019165,
+          5.03000020980835
+        ],
+        [
+          17.670000076293945,
+          -11.140000343322754
+        ],
+        [
+          34.52000045776367,
+          -0.30000001192092896
+        ],
+        [
+          4.920000076293945,
+          -6.429999828338623
+        ],
+        [
+          -0.6899999976158142,
+          9.850000381469727
+        ],
+        [
+          -0.9599999785423279,
+          -6.510000228881836
+        ],
+        [
+          -3.2699999809265137,
+          -2.799999952316284
+        ],
+        [
+          4.449999809265137,
+          7.010000228881836
+        ],
+        [
+          4.690000057220459,
+          -2.4700000286102295
+        ]
+      ],
+      "evidence": {
+        "countsText": "11 offense, 11 defense",
+        "nOffense": 11,
+        "nDefense": 11,
+        "exact11v11": true,
+        "countWarning": "",
+        "usedRecovery": false,
+        "mappingMethod": "hough-lines",
+        "mappingErrEstYards": 2.877,
+        "mappingErrP90Yards": 6.312,
+        "mappingErrLabel": "Set A mean 2.877 yd, p90 6.312 yd",
+        "stageConfidences": {
+          "detect": 0.4935,
+          "fieldMap": 0.85,
+          "formation": 1.0,
+          "defense": 0.6875,
+          "recommend": 0.9263
+        },
+        "defenseConfidences": {
+          "shell": 0.5695,
+          "manZone": 0.7255,
+          "coverage": 0.3156,
+          "blitz": 0.9415,
+          "runBox": 0.988,
+          "runFront": 0.5848
+        }
+      }
+    },
+    {
+      "name": "ten_lv_3rd_and_1.jpg",
+      "label": "TEN @ LV \u00b7 3rd & 1 (Q1 12:46)",
+      "source": "broadcast",
+      "gameId": null,
+      "playId": null,
+      "overlayPath": "visualizer/overlays/ten_lv_3rd_and_1_overlay.png",
+      "situation": {
+        "down": 3,
+        "yardsToGo": 1,
+        "yardline100": 41,
+        "yardlineExtracted": true,
+        "scoreDiff": 0,
+        "gameSecondsRemaining": 3466,
+        "posWinProb": 0.52,
+        "offenseFormation": "SHOTGUN",
+        "receiverAlignment": "2x2"
+      },
+      "nPlayers": 22,
+      "nLines": 4,
+      "nOffense": 11,
+      "nDefense": 11,
+      "exact11v11": true,
+      "countWarning": "",
+      "runPass": {
+        "Run": 0.654,
+        "Pass": 0.346
+      },
+      "defensiveLook": {
+        "shell": {
+          "Other": 0.0272,
+          "Single-High": 0.8942,
+          "Two-High": 0.0786
+        },
+        "manZone": {
+          "Man": 0.5014,
+          "Other": 0.0109,
+          "Zone": 0.4878
+        },
+        "coverage": {
+          "Cover-0": 0.0062,
+          "Cover-1": 0.6664,
+          "Cover-2": 0.1213,
+          "Cover-3": 0.1639,
+          "Cover-6": 0.0083,
+          "Other": 0.0196,
+          "Quarters": 0.0143
+        },
+        "blitz": {
+          "NoBlitz": 0.373,
+          "Blitz": 0.627
+        },
+        "runBox": {
+          "Heavy(8+)": 0.3637,
+          "Light(<=6)": 0.1545,
+          "Standard(7)": 0.4818
+        },
+        "runFront": {
+          "3-Down": 0.0217,
+          "4-Down": 0.4641,
+          "5-Down": 0.5142
+        }
+      },
+      "rankedPlays": [
+        {
+          "playType": "Deep Pass",
+          "expectedEpa": 0.5497,
+          "uncertaintyStd": 0.0395
+        },
+        {
+          "playType": "Inside Run",
+          "expectedEpa": 0.092,
+          "uncertaintyStd": 0.0596
+        },
+        {
+          "playType": "Play Action Pass",
+          "expectedEpa": 0.0064,
+          "uncertaintyStd": 0.0382
+        },
+        {
+          "playType": "Outside Run",
+          "expectedEpa": -0.0287,
+          "uncertaintyStd": 0.0578
+        },
+        {
+          "playType": "Short Pass",
+          "expectedEpa": -0.1381,
+          "uncertaintyStd": 0.0878
+        }
+      ],
+      "rationale": [
+        "1 defender aligns 8+ yards deep (max depth 13.7 yds), consistent with a Single-High shell (89.4%) and Cover-1 (66.6%).",
+        "8 defenders sit in the tackle box with 8 near the line, reading as Standard(7) and 5-Down (51.4%) with 62.7% blitz probability.",
+        "Offense spans 14.5 yards wide with 8 RBs in the backfield, matching Shotgun in a 2x2 alignment.",
+        "On down 3 with 1 yards to go against a Standard(7) box, historical tendency leans Run (65.4%)."
+      ],
+      "offCoords": [
+        [
+          -9.579999923706055,
+          0.6800000071525574
+        ],
+        [
+          7.090000152587891,
+          -6.78000020980835
+        ],
+        [
+          -3.819999933242798,
+          3.5299999713897705
+        ],
+        [
+          2.309999942779541,
+          -3.569999933242798
+        ],
+        [
+          -7.079999923706055,
+          -6.199999809265137
+        ],
+        [
+          -15.300000190734863,
+          -6.199999809265137
+        ],
+        [
+          -3.309999942779541,
+          7.710000038146973
+        ],
+        [
+          -9.319999694824219,
+          7.010000228881836
+        ],
+        [
+          -7.429999828338623,
+          -0.3499999940395355
+        ],
+        [
+          -7.300000190734863,
+          5.5
+        ],
+        [
+          -3.359999895095825,
+          0.0
+        ]
+      ],
+      "defCoords": [
+        [
+          2.440000057220459,
+          1.7999999523162842
+        ],
+        [
+          -3.2100000381469727,
+          -3.0399999618530273
+        ],
+        [
+          13.75,
+          3.569999933242798
+        ],
+        [
+          -4.260000228881836,
+          1.2200000286102295
+        ],
+        [
+          -2.130000114440918,
+          -8.170000076293945
+        ],
+        [
+          -1.6399999856948853,
+          5.53000020980835
+        ],
+        [
+          2.0,
+          -0.9399999976158142
+        ],
+        [
+          -0.5799999833106995,
+          -12.649999618530273
+        ],
+        [
+          -3.7200000286102295,
+          5.360000133514404
+        ],
+        [
+          -5.449999809265137,
+          -1.3899999856948853
+        ],
+        [
+          -6.119999885559082,
+          -0.9300000071525574
+        ]
+      ],
+      "evidence": {
+        "countsText": "11 offense, 11 defense",
+        "nOffense": 11,
+        "nDefense": 11,
+        "exact11v11": true,
+        "countWarning": "",
+        "usedRecovery": false,
+        "mappingMethod": "hough-lines",
+        "mappingErrEstYards": 2.877,
+        "mappingErrP90Yards": 6.312,
+        "mappingErrLabel": "Set A mean 2.877 yd, p90 6.312 yd",
+        "stageConfidences": {
+          "detect": 0.5101,
+          "fieldMap": 0.85,
+          "formation": 1.0,
+          "defense": 0.6142,
+          "recommend": 0.654
+        },
+        "defenseConfidences": {
+          "shell": 0.8942,
+          "manZone": 0.5014,
+          "coverage": 0.6664,
+          "blitz": 0.627,
+          "runBox": 0.4818,
+          "runFront": 0.5142
+        }
+      }
+    },
+    {
+      "name": "ten_lv_1st_and_10.jpg",
+      "label": "TEN @ LV \u00b7 1st & 10 (Q1 12:09)",
+      "source": "broadcast",
+      "gameId": null,
+      "playId": null,
+      "overlayPath": "visualizer/overlays/ten_lv_1st_and_10_overlay.png",
+      "situation": {
+        "down": 1,
+        "yardsToGo": 10,
+        "yardline100": 27,
+        "yardlineExtracted": true,
+        "scoreDiff": 0,
+        "gameSecondsRemaining": 3429,
+        "posWinProb": 0.58,
+        "offenseFormation": "SHOTGUN",
+        "receiverAlignment": "2x2"
+      },
+      "nPlayers": 22,
+      "nLines": 6,
+      "nOffense": 11,
+      "nDefense": 11,
+      "exact11v11": true,
+      "countWarning": "",
+      "runPass": {
+        "Run": 0.4645,
+        "Pass": 0.5355
+      },
+      "defensiveLook": {
+        "shell": {
+          "Other": 0.583,
+          "Single-High": 0.3134,
+          "Two-High": 0.1036
+        },
+        "manZone": {
+          "Man": 0.5456,
+          "Other": 0.3582,
+          "Zone": 0.0963
+        },
+        "coverage": {
+          "Cover-0": 0.0809,
+          "Cover-1": 0.4053,
+          "Cover-2": 0.1209,
+          "Cover-3": 0.0876,
+          "Cover-6": 0.0192,
+          "Other": 0.2786,
+          "Quarters": 0.0075
+        },
+        "blitz": {
+          "NoBlitz": 0.1289,
+          "Blitz": 0.8711
+        },
+        "runBox": {
+          "Heavy(8+)": 0.9391,
+          "Light(<=6)": 0.0183,
+          "Standard(7)": 0.0426
+        },
+        "runFront": {
+          "3-Down": 0.0057,
+          "4-Down": 0.1782,
+          "5-Down": 0.816
+        }
+      },
+      "rankedPlays": [
+        {
+          "playType": "Deep Pass",
+          "expectedEpa": 0.4978,
+          "uncertaintyStd": 0.0502
+        },
+        {
+          "playType": "Inside Run",
+          "expectedEpa": 0.0041,
+          "uncertaintyStd": 0.0433
+        },
+        {
+          "playType": "Play Action Pass",
+          "expectedEpa": -0.0026,
+          "uncertaintyStd": 0.0393
+        },
+        {
+          "playType": "Outside Run",
+          "expectedEpa": -0.0184,
+          "uncertaintyStd": 0.0433
+        },
+        {
+          "playType": "Short Pass",
+          "expectedEpa": -0.0545,
+          "uncertaintyStd": 0.0437
+        }
+      ],
+      "rationale": [
+        "No defenders align beyond 8 yards (max depth 5.2 yds), indicating Other pressure or tight coverage (Cover-1 40.5%).",
+        "9 defenders sit in the tackle box with 8 near the line, reading as Heavy(8+) and 5-Down (81.6%) with 87.1% blitz probability.",
+        "Offense spans 14.9 yards wide with 7 RBs in the backfield, matching Shotgun in a 2x2 alignment.",
+        "On down 1 with 10 yards to go against a Heavy(8+) box, historical tendency leans Pass (53.5%)."
+      ],
+      "offCoords": [
+        [
+          -0.2199999988079071,
+          -1.4299999475479126
+        ],
+        [
+          -5.699999809265137,
+          4.730000019073486
+        ],
+        [
+          -0.7799999713897705,
+          -4.099999904632568
+        ],
+        [
+          -6.789999961853027,
+          1.399999976158142
+        ],
+        [
+          -5.730000019073486,
+          -9.430000305175781
+        ],
+        [
+          -5.03000020980835,
+          0.6899999976158142
+        ],
+        [
+          -9.489999771118164,
+          -2.5799999237060547
+        ],
+        [
+          1.1799999475479126,
+          5.429999828338623
+        ],
+        [
+          -5.760000228881836,
+          -1.7000000476837158
+        ],
+        [
+          -6.039999961853027,
+          0.0
+        ],
+        [
+          -6.179999828338623,
+          1.9500000476837158
+        ]
+      ],
+      "defCoords": [
+        [
+          -2.700000047683716,
+          2.200000047683716
+        ],
+        [
+          4.119999885559082,
+          -4.010000228881836
+        ],
+        [
+          -3.9700000286102295,
+          -5.179999828338623
+        ],
+        [
+          -3.7799999713897705,
+          -3.2300000190734863
+        ],
+        [
+          5.170000076293945,
+          1.8899999856948853
+        ],
+        [
+          -3.5799999237060547,
+          -0.6200000047683716
+        ],
+        [
+          -4.21999979019165,
+          2.319999933242798
+        ],
+        [
+          -5.239999771118164,
+          -1.1100000143051147
+        ],
+        [
+          1.4299999475479126,
+          -9.170000076293945
+        ],
+        [
+          -4.440000057220459,
+          1.159999966621399
+        ],
+        [
+          -4.480000019073486,
+          -1.649999976158142
+        ]
+      ],
+      "evidence": {
+        "countsText": "11 offense, 11 defense",
+        "nOffense": 11,
+        "nDefense": 11,
+        "exact11v11": true,
+        "countWarning": "",
+        "usedRecovery": false,
+        "mappingMethod": "hough-lines",
+        "mappingErrEstYards": 2.877,
+        "mappingErrP90Yards": 6.312,
+        "mappingErrLabel": "Set A mean 2.877 yd, p90 6.312 yd",
+        "stageConfidences": {
+          "detect": 0.5748,
+          "fieldMap": 0.85,
+          "formation": 1.0,
+          "defense": 0.6934,
+          "recommend": 0.5355
+        },
+        "defenseConfidences": {
+          "shell": 0.583,
+          "manZone": 0.5456,
+          "coverage": 0.4053,
+          "blitz": 0.8711,
+          "runBox": 0.9391,
+          "runFront": 0.816
+        }
+      }
+    },
+    {
       "name": "play_01.png",
+      "label": "play_01.png \u00b7 play 65",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 65,
       "overlayPath": "visualizer/overlays/play_01_overlay.png",
@@ -234,6 +886,8 @@
     },
     {
       "name": "play_02.png",
+      "label": "play_02.png \u00b7 play 110",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 110,
       "overlayPath": "visualizer/overlays/play_02_overlay.png",
@@ -432,6 +1086,8 @@
     },
     {
       "name": "play_03.png",
+      "label": "play_03.png \u00b7 play 179",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 179,
       "overlayPath": "visualizer/overlays/play_03_overlay.png",
@@ -634,6 +1290,8 @@
     },
     {
       "name": "play_04.png",
+      "label": "play_04.png \u00b7 play 200",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 200,
       "overlayPath": "visualizer/overlays/play_04_overlay.png",
@@ -820,6 +1478,8 @@
     },
     {
       "name": "play_05.png",
+      "label": "play_05.png \u00b7 play 224",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 224,
       "overlayPath": "visualizer/overlays/play_05_overlay.png",
@@ -1018,6 +1678,8 @@
     },
     {
       "name": "play_06.png",
+      "label": "play_06.png \u00b7 play 267",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 267,
       "overlayPath": "visualizer/overlays/play_06_overlay.png",
@@ -1208,6 +1870,8 @@
     },
     {
       "name": "play_07.png",
+      "label": "play_07.png \u00b7 play 291",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 291,
       "overlayPath": "visualizer/overlays/play_07_overlay.png",
@@ -1402,6 +2066,8 @@
     },
     {
       "name": "play_08.png",
+      "label": "play_08.png \u00b7 play 334",
+      "source": "synthetic",
       "gameId": 2022091113,
       "playId": 334,
       "overlayPath": "visualizer/overlays/play_08_overlay.png",

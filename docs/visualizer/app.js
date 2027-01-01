@@ -284,6 +284,7 @@ function renderPlay(idx){
 
   const s=data.situation || {};
   renderLedger(el.situationLedger, [
+    ["Source", data.source === "broadcast" ? "Real broadcast (FOX)" : "Synthetic render"],
     ["Down & distance", `${s.down} & ${s.yardsToGo}`],
     ["Yardline (to EZ)", s.yardlineExtracted ? `${s.yardline100}` : `${s.yardline100} (default)`],
     ["Score diff", s.scoreDiff > 0 ? `+${s.scoreDiff}` : `${s.scoreDiff}`],
@@ -424,7 +425,11 @@ async function init(){
       return;
     }
 
-    el.sampleSelect.innerHTML=state.plays.map((p, i) => `<option value="${i}">${p.name} · play ${p.playId || "—"}</option>`).join("");
+    const bOpts=state.plays.map((p, i) => [p, i]).filter(([p]) => p.source === "broadcast").map(([p, i]) => `<option value="${i}">${p.label || p.name}</option>`).join("");
+    const sOpts=state.plays.map((p, i) => [p, i]).filter(([p]) => p.source !== "broadcast").map(([p, i]) => `<option value="${i}">${p.label || p.name}</option>`).join("");
+    el.sampleSelect.innerHTML=
+      (bOpts ? `<optgroup label="Real broadcast frames (${state.plays.filter((p) => p.source === "broadcast").length})">${bOpts}</optgroup>` : "") +
+      (sOpts ? `<optgroup label="Held-out synthetic plays (${state.plays.filter((p) => p.source !== "broadcast").length})">${sOpts}</optgroup>` : "");
     el.sampleSelect.addEventListener("change", () => renderPlay(Number(el.sampleSelect.value)));
     el.prevBtn.addEventListener("click", () => renderPlay((state.currentIndex - 1 + state.plays.length) % state.plays.length));
     el.nextBtn.addEventListener("click", () => renderPlay((state.currentIndex + 1) % state.plays.length));

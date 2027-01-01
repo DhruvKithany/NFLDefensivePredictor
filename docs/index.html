@@ -18,7 +18,7 @@
 
     <section class="heroSection">
       <h1 class="heroTitle">How the pre-snap engine reads a play.</h1>
-      <p class="heroSub">Recorded outputs from the FastAPI, YOLOv8, homography, and LightGBM pipeline across 8 held-out 11v11 test plays. Switch plays and explore coverage probabilities against majority base rates, observational EPA rankings, and interactive pre-play diagrams. This static page does not accept uploads; run the Docker image locally to analyze your own frame.</p>
+      <p class="heroSub">Recorded outputs from the FastAPI, YOLOv8, homography, and LightGBM pipeline across 3 real FOX NFL broadcast frames and 8 held-out synthetic 11v11 test plays. Switch plays and explore coverage probabilities against majority base rates, observational EPA rankings, and interactive pre-play diagrams. This static page does not accept uploads; run the Docker image locally to analyze your own frame.</p>
     </section>
 
     <main class="splitLayout">
@@ -150,10 +150,10 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
     </main>
 
     <footer class="appFooter">
-      In development · Static visualizer displaying recorded outputs from 8 held-out synthetic Big Data Bowl 2025 test plays (no live backend). Play value rankings are observational heuristics, not causal treatment effects. Not affiliated with the NFL.
+      In development · Static visualizer displaying recorded outputs from 3 real broadcast test frames and 8 held-out synthetic Big Data Bowl 2025 plays (no live backend). Play value rankings are observational heuristics, not causal treatment effects. Not affiliated with the NFL.
     </footer>
   </div>
 
-  <script src="visualizer/app.js?v=2"></script>
+  <script src="visualizer/app.js?v=3"></script>
 </body>
 </html>
