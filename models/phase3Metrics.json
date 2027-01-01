@@ -1,9 +1,0 @@
-{
-  "syntheticTested": 5,
-  "syntheticSucceeded": 5,
-  "avgPlayersDetected": 15.8,
-  "avgLinesDetected": 9.0,
-  "failureCaseRejected": true,
-  "failureCaseError": "Too few yard lines detected (0 < 4)",
-  "realBroadcastTested": false
-}

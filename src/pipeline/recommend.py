@@ -30,7 +30,7 @@ def computeClockFields(gameSecRemaining, scoreDiff):
   }
 
 
-def recommendPlaysStage(situation, defProbs, p1Bundle):
+def recommendPlaysStage(situation, defProbs, p1Bundle, topKPlays=5):
   row={}
   for col in [
     "down", "yardsToGo", "yardline100", "scoreDiff",
@@ -98,6 +98,8 @@ def recommendPlaysStage(situation, defProbs, p1Bundle):
     })
 
   rankedPlays.sort(key=lambda x: x["expectedEpa"], reverse=True)
+  if topKPlays is not None and topKPlays > 0:
+    rankedPlays=rankedPlays[:topKPlays]
   return {
     "ok": True,
     "runPass": runPass,

@@ -13,7 +13,7 @@
 
 ## 3. NFL Health and Safety Helmet Assignment and NFL Impact Detection (Set B, Blocked)
 - Slugs: `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`.
-- Status: Blocked with HTTP 403 Forbidden (competition rules must be accepted on Kaggle.com). Not downloaded; logged in `BLOCKERS.md`.
+- Status: Blocked with HTTP 403 Forbidden (competition rules must be accepted on Kaggle.com). Not downloaded.
 
 ## 4. Pretrained Detector Weights and Libraries
 - `ultralytics` (YOLOv8): AGPL-3.0 open-source license.

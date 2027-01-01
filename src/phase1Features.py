@@ -115,7 +115,7 @@ def buildPhase1Table(rawDir):
   df["halfSecondsRemaining"]=np.where(qtr <= 2, (2-qtr)*900 + clockSec, np.where(qtr <= 4, (4-qtr)*900 + clockSec, clockSec))
   df["isTwoMinWarning"]=((qtr.isin([2, 4])) & (df["halfSecondsRemaining"] <= 120)).astype(int)
   df["isEndOfHalf"]=((qtr == 2) & (df["halfSecondsRemaining"] <= 120)).astype(int)
-  df["isEndOfGame"]=((qtr >= 4) & (df["halfSecondsRemaining"] <= 120)).astype(int)
+  df["isEndOfGame"]=((qtr == 4) & (df["halfSecondsRemaining"] <= 120)).astype(int)
   df["clockPressure"]=np.abs(df["scoreDiff"]) / np.maximum(1.0, df["halfSecondsRemaining"] / 60.0)
 
   df["isPass"]=df["passResult"].notna().astype(int)

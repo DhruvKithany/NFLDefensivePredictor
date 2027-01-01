@@ -46,10 +46,10 @@ Re-evaluated against the current `41bbfca` `models/phase2Bundle.joblib` and late
   - Recall: `0.9277`
   - mAP@0.5: `0.9624`
   - mAP@0.5:0.95: `0.6902`
-- Exact 11 offense and 11 defense share (37 evaluated plays): `0.3243` (12 of 37 plays; pre-`41bbfca` baseline was `0.0526` across 38 plays).
+- Exact 11 offense and 11 defense share (37 evaluated plays): `0.3243` (12 of 37 plays; superseded pre-`41bbfca` baseline was `0.0526` across 38 plays).
 - Field mapping error (37 evaluated plays):
-  - Mean error: `2.877` yards (pre-`41bbfca` baseline: `8.525` yards)
-  - 90th percentile error: `6.312` yards (pre-`41bbfca` baseline: `19.471` yards)
+  - Mean error: `2.877` yards (superseded pre-`41bbfca` baseline: `8.525` yards)
+  - 90th percentile error: `6.312` yards (superseded pre-`41bbfca` baseline: `19.471` yards)
 
 ### Downstream Phase 2 Impact (22 Held-Out Dropbacks, Vision-Mapped vs True Tracking Positions)
 - Shell accuracy: `0.5909` (vision-mapped) vs `0.6818` (true tracking positions)
@@ -57,8 +57,8 @@ Re-evaluated against the current `41bbfca` `models/phase2Bundle.joblib` and late
 - Blitz accuracy: `0.5000` (vision-mapped) vs `0.6364` (true tracking positions)
 
 ### Real Data (Set B and Practice Broadcast Frame)
-- Kaggle Set B competitions (`nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`) returned HTTP 403 Forbidden (rules not accepted), so real-footage fine-tuning and 10 Hz video tracking evaluation are blocked (logged in `BLOCKERS.md`).
-- Practice real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`): detected `11` offense and `11` defense (`exact11v11 = True`, improved from `8` offense / `9` defense pre-`41bbfca`).
+- Kaggle Set B competitions (`nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`) returned HTTP 403 Forbidden (rules not accepted), so real-footage fine-tuning and 10 Hz video tracking evaluation are blocked.
+- Practice real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`): detected `11` offense and `11` defense (`exact11v11 = True`, improved from `8` offense / `9` defense in the superseded pre-`41bbfca` evaluation).
 
 ## Resume Bullets
 

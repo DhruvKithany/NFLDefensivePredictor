@@ -97,15 +97,11 @@ def getCachedYolo(path):
 
 
 def detectPlayersStage(imgBgr, cfgP3):
-  setAPath=os.path.join("models", "setA_detector.pt")
+  setAPath=cfgP3.get("setADetectorModel", "models/setA_detector.pt")
   gridPath=cfgP3.get("detectorModel", "models/gridiron_yolov8.pt")
   if os.path.exists(setAPath):
     model=getCachedYolo(setAPath)
     boxes, scores, clsIds, names, usedRec=runYoloWithRecovery(model, imgBgr, conf=0.25, imgsz=480, isTwoClass=True)
-    paired=list(zip(clsIds, scores))
-    boxes, paired=filterOnFieldBoxes(boxes, imgBgr, paired)
-    clsIds=[p[0] for p in paired]
-    scores=[p[1] for p in paired]
     if len(boxes) >= cfgP3["minPlayers"]:
       isOff=np.array([str(names[c]) == "offense" for c in clsIds], dtype=bool)
       nOff=int(np.sum(isOff))
@@ -132,10 +128,6 @@ def detectPlayersStage(imgBgr, cfgP3):
   if os.path.exists(gridPath):
     model=getCachedYolo(gridPath)
     boxes, scores, clsIds, names, usedRec=runYoloWithRecovery(model, imgBgr, conf=0.16, imgsz=1280, isTwoClass=False, iouThresh=0.62)
-    paired=list(zip(clsIds, scores))
-    boxes, paired=filterOnFieldBoxes(boxes, imgBgr, paired)
-    clsIds=[p[0] for p in paired]
-    scores=[p[1] for p in paired]
     if len(boxes) >= cfgP3["minPlayers"]:
       return {
         "ok": True,

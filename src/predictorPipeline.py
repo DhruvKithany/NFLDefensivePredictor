@@ -49,7 +49,8 @@ class DefensivePredictorPipeline:
         situation[k]=form["autoSituation"][k]
 
     defRes=predictDefenseStage(form["posDf"], self.p2)
-    recRes=recommendPlaysStage(situation, defRes["defensiveLook"], self.p1)
+    topK=int(self.cfg.get("phase4", {}).get("topKPlays", 5))
+    recRes=recommendPlaysStage(situation, defRes["defensiveLook"], self.p1, topKPlays=topK)
     rationale=generateRationaleBullets(form["posFeats"], defRes["defensiveLook"], recRes["runPass"], situation)
 
     evidence={

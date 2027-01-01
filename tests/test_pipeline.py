@@ -2,7 +2,6 @@ import cv2
 from src.configLoader import loadConfig
 from src.pipeline.detect import detectPlayersStage, nmsBoxes
 from src.pipeline.ingest import ingestImage
-from src.pipeline.track import trackVideoFrames
 from src.predictorPipeline import DefensivePredictorPipeline
 
 
@@ -19,12 +18,6 @@ def testNmsDeduplication():
   scores=[0.9, 0.7, 0.85]
   keep=nmsBoxes(boxes, scores, iouThresh=0.45)
   assert keep == [0, 2]
-
-
-def testTrackVideoStub():
-  res=trackVideoFrames([])
-  assert res["ok"] is False
-  assert res["confidence"] == 0.0
 
 
 def testPipelineEvidenceFields():

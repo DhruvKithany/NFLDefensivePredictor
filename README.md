@@ -7,26 +7,22 @@ Pre-snap NFL defensive predictor combining YOLOv8 player detection and homograph
 > synthetic rendered frames plus one real broadcast frame, and end-to-end accuracy drops
 > when vision-mapped coordinates replace true tracking. Both numbers are reported below.
 
-## Screenshots
+## Screenshot
 
-Dark mode (`1440px` desktop, full page — Detection overlay with aligned Offense/Defense colors, Run/Pass split and rationale bullets, Defensive Look coverage probabilities, Ranked Plays expected EPA table, Pre-Play Diagram, and Evidence with empirical Set A error bands):
+Dark mode (`1440×900` composite — Detection overlay with aligned Offense/Defense colors, Run/Pass split and rationale bullets, Defensive Look coverage probabilities with majority base rates, observational Ranked Plays expected EPA table, Pre-Play Diagram, and Evidence with empirical Set A error bands):
 
-![Dark mode full-page UI showing Detection, Run or pass, Defensive look coverage probabilities, Ranked plays expected EPA, Pre-play diagram, and Evidence](docs/screenshots/dark_1440.png)
+![Dark mode UI composite showing Detection, Run or pass, Defensive look coverage probabilities with base rates, observational Ranked plays expected EPA, Pre-play diagram, and Evidence](docs/screenshots/dark_1440.png)
 
-Light mode (`1440px` desktop):
-
-![Light mode full-page UI](docs/screenshots/light_1440.png)
-
-Mobile (`390px`): [docs/screenshots/light_390.png](docs/screenshots/light_390.png)
+Mobile capture: [docs/screenshots/light_390.png](docs/screenshots/light_390.png)
 
 ## What It Does
 
 1. **Image in (`src/pipeline/ingest.py`)**: Decodes a pre-snap field image (minimum `160×120`).
-2. **Player detection (`src/pipeline/detect.py`)**: Runs 2-class YOLOv8n (`setA_detector.pt`, with `2×2` tiled recovery and `gridiron_yolov8.pt` broadcast fallback), falling back to an HSV color-contour detector on synthetic renders when YOLO weights are unavailable.
+2. **Player detection (`src/pipeline/detect.py`)**: Reads detector paths from `config.yaml` (`phase3.setADetectorModel` and `phase3.detectorModel`). Runs 2-class YOLOv8n (`setA_detector.pt`, with `2×2` tiled recovery and `gridiron_yolov8.pt` broadcast fallback), falling back to an HSV color-contour detector on synthetic renders when YOLO weights are unavailable.
 3. **Homography & field mapping (`src/pipeline/fieldMap.py`)**: Projects player feet into ball-centered canonical coordinates via manual 4-point calibration, Hough yard lines, or `FieldKeypointNet` CNN fallback; clusters teams in Lab color space and caps each side to 11 players.
-4. **Spatial feature extraction (`src/phase2Features.py`, `src/pipeline/formation.py`)**: Extracts 50 ball-centered pre-snap geometry features (OL/DL groups, canonical sorted skill/LB/DB slots, box/depth/width stats) plus optional EasyOCR scorebug reading.
+4. **Spatial feature extraction (`src/phase2Features.py`, `src/pipeline/formation.py`)**: Extracts 50 ball-centered pre-snap geometry features (OL/DL groups, canonical sorted skill/LB/DB slots, box/depth/width stats) plus optional EasyOCR scorebug reading (`yardline100` defaults explicitly to `45` when not present in OCR).
 5. **Defensive look prediction (`src/pipeline/defense.py`)**: Runs six Phase 2 LightGBM classifiers (Shell, Man/Zone, 7-class Coverage, Blitz, Run Box, Run Front) trained with Gaussian position noise (`std = 1.4` yds), far-field dropout (`p = 0.20` beyond 16 yds), and LOS occlusion dropout (`p = 0.25`).
-6. **Run/pass & play ranking (`src/pipeline/recommend.py`)**: Runs Phase 1 LightGBM Model A (Run vs Pass, with quarter/half-clock/two-minute warning features and empirical Bayes team shrinkage `m = 30.0`) and marginalizes Model C expected EPA over defensive look probabilities to rank 5 offensive play types with uncertainty.
+6. **Run/pass & play ranking (`src/pipeline/recommend.py`)**: Runs Phase 1 LightGBM Model A (Run vs Pass, with quarter/half-clock/two-minute warning features and empirical Bayes team shrinkage `m = 30.0`) and marginalizes Model C expected EPA over defensive look probabilities to return the top `topKPlays` (`5`) offensive play types with uncertainty.
 7. **Rationale & UI (`src/pipeline/explain.py`, `app/server.py`, `web/`)**: Generates 4 template-driven rationale bullets and serves an interactive Canvas pre-play diagram and 4-point calibration UI via FastAPI.
 
 ## Results
@@ -77,12 +73,12 @@ uvicorn app.server:app --host 0.0.0.0 --port 8000
 Tests:
 
 ```bash
-python -m pytest -q           # 24 passed
+python -m pytest -q           # 23 passed
 ```
 
 ### Model weights & fresh-clone note
 
-- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 24 tests run from a fresh clone.
+- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 23 tests run from a fresh clone.
 - **Not included in repo (`*.pt` is gitignored):**
   - `models/setA_detector.pt` (`6.16 MiB`) — retrain locally with `python -m src.renderSetA` followed by `python -m src.trainSetADetector` (requires Big Data Bowl 2025 data).
   - `models/fieldKeypoints.pt` (`1.02 MiB`) — retrain locally with `python -m src.trainKeypointModel` (requires rendered Set A keypoints).
@@ -92,7 +88,7 @@ python -m pytest -q           # 24 passed
 
 ## Data
 
-Training data is NFL Big Data Bowl 2025 tracking data (136 games, 16,124 plays),
+Training data is NFL Big Data Bowl 2025 tracking data (136 games, 16,124 raw plays),
 obtained from Kaggle (`https://www.kaggle.com/datasets/ameau01/nfl-big-data-bowl-2025-archived-data`). Raw and processed data are gitignored and are **not** redistributed
 in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852 snap-frame tracking rows). Splits are grouped by `gameId`
 (95 / 20 / 21 games, seed 42) so no game appears in two splits.
@@ -102,10 +98,14 @@ in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852
 ## Limitations
 
 - **Synthetic detector domain gap:** `0.9624` mAP@0.5 is measured on rendered Set A frames, not real broadcast TV footage. Only one real broadcast practice frame has been spot-checked (`11` offense / `11` defense).
-- **Set B blocker (HTTP 403):** Kaggle competitions `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` require accepting rules on Kaggle.com (logged in [BLOCKERS.md](BLOCKERS.md)). Real-footage fine-tuning and 10 Hz video tracking (`src/pipeline/track.py`) remain stubbed.
+- **Set B blocker & video tracking:** Kaggle competitions `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` return HTTP 403 until competition rules are accepted on Kaggle.com. Real-footage fine-tuning and 10 Hz video tracking are not implemented.
 - **Tautological clean Run Box / Run Front scores:** Clean accuracy near 100% is expected because those labels are deterministic functions of input features (`boxCount`, `dlCount`). Only the noisy-test robustness metrics (`Run Front` LogLoss `9.2983 → 0.8765`, `Run Box` `6.1498 → 0.7910`) are meaningful.
 - **Observational EPA rankings:** Model C (`RMSE 1.3689` vs `1.3793` mean baseline) fits observational play-calling data without propensity weighting, so rankings reflect historical coach tendencies rather than causal treatment effects.
-- **Failure cases:** Count-mismatch and detection-failure overlays are intentionally preserved in [docs/failures/](docs/failures/).
+- **Scorebug OCR limitations:** `yardline100` is not extracted from broadcast scorebugs and defaults explicitly to `45` (`yardlineExtracted: false`). Static images cannot observe pre-snap motion or shifts.
+- **Preserved failure cases (`docs/failures/`):**
+  - `setA_count_mismatch_1.png`, `setA_count_mismatch_2.png`, `setA_count_mismatch_3.png`: Rendered Set A frames where homography/recovery produced non-11v11 counts (crowded linemen overlap, edge crops, or yard-line/hash artifacts).
+  - `setA_fail_1.png`, `setA_fail_3.png`: Oblique/end-zone rendered Set A plays with fewer than 10 players detected or homography failure.
+  - `real_broadcast_count_mismatch.png`: Earlier pre-`41bbfca` CBS broadcast overlay (`8` offense / `9` defense before the tuned recovery update; current pipeline detects `11` / `11` on that single frame).
 
 ## Repo Map
 
@@ -113,23 +113,20 @@ in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852
 app/               FastAPI server (server.py)
 web/               Zero-dependency HTML/CSS/JS Canvas UI
 src/               Training, ETL, evaluation, and synthetic sample scripts
-src/pipeline/      Modular inference stages (ingest, detect, track, fieldMap, formation, defense, recommend, explain)
+src/pipeline/      Modular inference stages (ingest, detect, fieldMap, formation, defense, recommend, explain)
 models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt weights gitignored)
 samples/           8 strict 11v11 synthetic test-play PNG/JSON pairs (overlays/ gitignored)
-tests/             8 pytest modules (24 passing tests)
-docs/              UI screenshots, failure overlays (docs/failures/), and 1 real broadcast test frame
-legacy/            Archived Streamlit prototype (not active; ui/ and assets/style.css are legacy helpers)
+tests/             8 pytest modules (23 passing tests)
+docs/              Cropped UI screenshots, failure overlays (docs/failures/), and design notes
 ```
 
 ## Docs
 
 - [RESULTS.md](RESULTS.md) — Full Phase 1, Phase 2, and Phase 3 test-set tables
-- [VISION_NOTES.md](VISION_NOTES.md) — Set A detector, `FieldKeypointNet`, and pipeline notes
 - [DATASETS.md](DATASETS.md) — Data sources, terms, and model/library licenses
-- [UI_NOTES.md](UI_NOTES.md) — FastAPI + Canvas frontend notes
-- [DECISIONS.md](DECISIONS.md) — Architectural decision log
-- [BLOCKERS.md](BLOCKERS.md) — Current external blockers
-- [SUMMARY.md](SUMMARY.md) & [PROGRESS.md](PROGRESS.md) — Milestone snapshots (superseded by `RESULTS.md`)
+- [docs/VISION_NOTES.md](docs/VISION_NOTES.md) — Set A detector, `FieldKeypointNet`, and pipeline notes
+- [docs/UI_NOTES.md](docs/UI_NOTES.md) — FastAPI + Canvas frontend notes
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Architectural decision log
 
 ## Licenses and Credits
 

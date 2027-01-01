@@ -154,7 +154,7 @@ def autoExtractSituation(imgBgr, offCoords):
     "yardsToGo": "scorebug-ocr" if "yardsToGo" in ocrInfo else "default",
     "scoreDiff": "scorebug-ocr" if "scoreDiff" in ocrInfo else "default",
     "gameSecondsRemaining": "scorebug-ocr" if "gameSecondsRemaining" in ocrInfo else "default",
-    "yardline100": "default",
+    "yardline100": "scorebug-ocr" if "yardline100" in ocrInfo else "default (45 — not in OCR)",
     "motion": "unavailable (static image)",
   }
 
@@ -162,6 +162,7 @@ def autoExtractSituation(imgBgr, offCoords):
     "down": down,
     "yardsToGo": yardsToGo,
     "yardline100": yardline100,
+    "yardlineExtracted": "yardline100" in ocrInfo,
     "scoreDiff": scoreDiff,
     "gameSecondsRemaining": gameSec,
     "posWinProb": winProb,

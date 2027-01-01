@@ -384,15 +384,15 @@ function renderResults(data){
   }
 
   const lookOrder=[
-    ["Shell", data.defensiveLook.shell, 3],
-    ["Man or zone", data.defensiveLook.manZone, 3],
-    ["Coverage", data.defensiveLook.coverage, 5],
-    ["Blitz", data.defensiveLook.blitz, 2],
-    ["Run box", data.defensiveLook.runBox, 3],
-    ["Run front", data.defensiveLook.runFront, 3]
+    ["Shell", data.defensiveLook.shell, 3, "base 53.9% · n=1,534"],
+    ["Man or zone", data.defensiveLook.manZone, 3, "base 69.8% · n=1,534"],
+    ["Coverage", data.defensiveLook.coverage, 5, "base 32.9% · n=1,534"],
+    ["Blitz", data.defensiveLook.blitz, 2, "base 72.7% · n=1,534"],
+    ["Run box", data.defensiveLook.runBox, 3, "base 58.6% · n=998"],
+    ["Run front", data.defensiveLook.runFront, 3, "base 56.9% · n=998"]
   ];
 
-  el.defLookList.innerHTML=lookOrder.map(([label, probs, limit]) => {
+  el.defLookList.innerHTML=lookOrder.map(([label, probs, limit, metaNote]) => {
     const sorted=Object.entries(probs || {}).sort((a, b) => b[1] - a[1]).slice(0, limit);
     if (sorted.length === 0) return "";
     const [topName, topVal]=sorted[0];
@@ -402,7 +402,7 @@ function renderResults(data){
       const pct=(p * 100).toFixed(1);
       return `<div class="probItem"><div class="probHead"><span>${cls}</span><span>${pct}%</span></div><div class="probTrack"><div class="probFillRest" style="width:${pct}%"></div></div></div>`;
     }).join("");
-    return `<div class="defRow"><div class="fieldLabel">${label}</div><div><div class="defTop"><span class="defTopName">${topName}</span><span class="defTopPct">${topPct}%</span></div>${topBar}${restBars}</div></div>`;
+    return `<div class="defRow"><div><div class="fieldLabel">${label}</div><div class="fieldLabel" style="margin-top:4px;font-size:11px;opacity:0.8;">${metaNote}</div></div><div><div class="defTop"><span class="defTopName">${topName}</span><span class="defTopPct">${topPct}%</span></div>${topBar}${restBars}</div></div>`;
   }).join("");
 
   const lo=-0.4;
