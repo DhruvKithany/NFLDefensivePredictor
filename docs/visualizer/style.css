@@ -70,7 +70,7 @@ input:focus-visible,
 }
 .skipLink:focus {
   left: 12px;
-  top: 12px;
+  top: 56px;
 }
 
 /* TopBar: compact single row 48px */

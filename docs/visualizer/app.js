@@ -2,10 +2,10 @@
 (function () {
   "use strict";
 
-  const EXPECTED_RELEASE_ID = "part11-7eff816a4771";
+  const EXPECTED_RELEASE_ID = "part11-0fb51e568911";
   const EXPECTED_SCHEMA_VERSION = 2;
-  const EXPECTED_ASSET_VERSION = "0548afec808a";
-  const EXPECTED_DATA_SHA256 = "91145889c10b894b65ad01f0f010a324e57e9c1cee64583455ff555821355cdf";
+  const EXPECTED_ASSET_VERSION = "88ebe58f8fbb";
+  const EXPECTED_DATA_SHA256 = "b4f3a03d4d0e21df369a24591f004ff1a9b6d25c0d3012b2755109db2b45dea7";
 
   const VS = window.VisualizerState;
   const COVERAGE_OPTIONS = (VS && VS.COVERAGE_OPTIONS) || [
@@ -573,6 +573,13 @@
 
   function transitionToState(next, options = {}) {
     if (!state.plays.length) return;
+    if (el.exportStatus && el.exportStatus.textContent) {
+      if (state.exportStatusTimer) {
+        clearTimeout(state.exportStatusTimer);
+        state.exportStatusTimer = null;
+      }
+      el.exportStatus.textContent = "";
+    }
     const prev = getCurrentCanonicalState();
     const resolvedIdx = Number.isInteger(next.playIndex) && next.playIndex >= 0 && next.playIndex < state.plays.length
       ? next.playIndex
