@@ -1,6 +1,6 @@
 # Results
 
-All metrics are reported on held-out test games (15% of 136 games from the 2022 NFL season, weeks 1 to 9), split by `gameId` with zero game overlap between train, validation, and test sets.
+All metrics are reported on held-out test games (95 train games, 20 validation games, and 21 test games out of 136, seed 42, from the 2022 NFL season weeks 1 to 9), split by `gameId` with zero game overlap between train, validation, and test sets.
 
 ## Phase 1: Tabular Situation Models (LightGBM)
 

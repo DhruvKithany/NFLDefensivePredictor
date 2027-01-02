@@ -8,7 +8,7 @@ This document inventories every trained or external model artifact used by Defen
 | --- | ---: | --- | --- | --- |
 | `models/setA_detector.pt` | `6,464,234 B` (`6.16 MiB`) | gitignored | YOLOv8n 2-class detector (`offense`, `defense`) | AGPL-3.0 (Ultralytics) |
 | `models/gridiron_yolov8.pt` | `52,035,979 B` (`49.63 MiB`) | gitignored | External broadcast player detector (`lmarte17/gridiron-ai-football-detector`) | MIT weights (data CC BY 4.0) |
-| `models/fieldKeypoints.pt` | `1,071,245 B` (`1.02 MiB`) | gitignored | `FieldKeypointNet` 4-corner homography CNN (`264,872` trainable params) | Project MIT / PyTorch BSD-3 |
+| `models/fieldKeypoints.pt` | `1,071,245 B` (`1.02 MiB`) | gitignored | `FieldKeypointNet` 4-corner homography CNN (`264,872` trainable params) | Repository license pending. No reuse grant is stated for project-trained artifacts. / PyTorch BSD-3 |
 | `models/phase1Bundle.joblib` | `3,150,774 B` (`3.00 MiB`) | tracked | LightGBM tabular Models A, B1, B2, B3, C | MIT (LightGBM) |
 | `models/phase2Bundle.joblib` | `16,921,745 B` (`16.14 MiB`) | tracked | LightGBM spatial defense models (6 targets, `50` canonical features) | MIT (LightGBM) |
 | `yolov8n.pt` (repo root) | `6,549,796 B` (`6.25 MiB`) | gitignored | Stock COCO pretrained weights — **training initialization only** | AGPL-3.0 (Ultralytics) |
@@ -65,6 +65,8 @@ This document inventories every trained or external model artifact used by Defen
 ---
 
 ## License Posture
+
+No repository license has been granted yet. Public visibility does not grant reuse rights.
 
 - **AGPL-3.0 obligations (Ultralytics YOLOv8):** `models/setA_detector.pt`, `yolov8n.pt`, and the `ultralytics` inference runtime carry **AGPL-3.0** obligations. Any networked SaaS deployment or redistributed binary using Ultralytics weights or runtime must either comply with AGPL-3.0 source-disclosure terms or hold a commercial Ultralytics license.
 - **External weights (`models/gridiron_yolov8.pt`):** Weights are MIT-licensed and trained on CC BY 4.0 data (`boilermake-2025/presnaps-large-model`), though executing them via the Ultralytics runtime still invokes AGPL-3.0 obligations.

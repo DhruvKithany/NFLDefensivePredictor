@@ -3,11 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="visualizer-release-id" content="part11-a65b5cb9bc6d" />
+  <meta name="visualizer-schema-version" content="2" />
+  <meta name="visualizer-asset-version" content="05b13e96ec9d" />
+  <meta name="visualizer-data-sha256" content="6a2695000f9a685accb427c3afca5d55d54f51b117c69d541c2c5b8a1a4fab22" />
+  <meta name="visualizer-data-url" content="visualizer/data.json?v=6a2695000f9a" />
   <title>PRE-SNAP // Film Room — Defensive Predictor Visualizer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="visualizer/style.css?v=16" />
+  <link rel="stylesheet" href="visualizer/style.css?v=05b13e96ec9d" />
 </head>
 <body>
   <a class="skipLink" href="#stagePanel">Skip to film stage</a>
@@ -70,12 +75,15 @@
           <button type="button" class="ctrlBtn pagerBtn" id="nextBtn" aria-label="Next play (Arrow Right)">Next</button>
         </div>
       </div>
-      <div class="railScroll" id="playRailList"></div>
+      <div class="railScrollWrap">
+        <div class="railScroll" id="playRailList"></div>
+      </div>
     </aside>
 
-    <!-- Primary Stage Column (Sticky on desktop) -->
-    <section class="stageCol" id="stagePanel" aria-label="Play viewer stage">
+    <!-- Primary Stage Column -->
+    <section class="stageCol" id="stagePanel" tabindex="-1" aria-label="Play viewer stage">
       <div class="errorBanner" id="errorState" hidden role="alert"></div>
+      <div class="stateNotice" id="stateNotice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
       <div class="scorebug" id="scorebug" aria-live="polite">
         <div class="scorebugMain" id="scorebugContent">Loading recorded tape…</div>
@@ -125,15 +133,19 @@
 
           <figure class="stagePane diagramPane" id="diagramPane">
             <div class="svgWrap" id="svgWrap">
-              <svg id="playDiagramSvg" viewBox="0 0 800 440" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive pre-snap telestrator diagram"></svg>
+              <svg id="playDiagramSvg" viewBox="0 0 760 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive pre-snap telestrator diagram" aria-describedby="playDiagramDesc">
+                <desc id="playDiagramDesc">Pre-snap telestrator diagram</desc>
+              </svg>
             </div>
             <figcaption class="stageCaption">
               <span id="diagramLabel">Diagram</span>
+              <span id="diagramScaleNote" class="diagramScaleNote" hidden>X stretched for legibility</span>
               <span class="captionLegend">
                 <span class="legendItem"><span class="legendMark markOff">O</span>Offense</span>
                 <span class="legendItem"><span class="legendMark markDef">X</span>Defense</span>
-                <span class="legendItem"><span class="legendSwatch swatchZone"></span>Zone</span>
+                <span class="legendItem"><span class="legendSwatch swatchZone"></span>Zone / Man</span>
                 <span class="legendItem"><span class="legendSwatch swatchRoute"></span>Route</span>
+                <span class="legendItem legendBlitz" hidden><span class="legendMark markBlitz">→</span>Blitz</span>
               </span>
             </figcaption>
           </figure>
@@ -148,6 +160,26 @@
       </div>
     </section>
 
+    <!-- Under-Stage Column: Ranked Play Calls & Coverage Overlay -->
+    <div class="stageUnderCol panel" aria-label="Ranked play calls and coverage overlay">
+      <section class="inspectorSection">
+        <div class="cardHeader">
+          <h2 class="panelHeading">Ranked Play Calls</h2>
+          <span class="monoTag">EPA vs 0</span>
+        </div>
+        <div class="rankedList" id="rankedPlaysList"></div>
+        <p class="footnoteText">Observational expected EPA rankings — historical tendencies, not causal treatment effects.</p>
+      </section>
+
+      <section class="inspectorSection">
+        <div class="cardHeader">
+          <h2 class="panelHeading">Coverage Overlay</h2>
+          <span class="monoTag">keys: C to cycle</span>
+        </div>
+        <div class="covChips" id="covChips" role="radiogroup" aria-label="Coverage shell overlay"></div>
+      </section>
+    </div>
+
     <!-- Right Column: Unified Flat Inspector -->
     <aside class="inspectorCol panel" id="inspectorCol" aria-label="Prediction inspector">
       <section class="inspectorSection" id="callCard">
@@ -156,7 +188,7 @@
           <span class="monoTag" id="callCardSource">—</span>
         </div>
         <div class="callHero" id="callHero"></div>
-        <div class="verdictRow" id="verdictRow" aria-live="polite">
+        <div class="verdictRow" id="verdictRow">
           <span class="verdictPill" id="verdictPill">—</span>
           <span class="verdictNote" id="verdictNote"></span>
         </div>
@@ -205,29 +237,12 @@
         <div id="probBarsWrap"></div>
       </section>
 
-      <section class="inspectorSection">
-        <div class="cardHeader">
-          <h2 class="panelHeading">Ranked Play Calls</h2>
-          <span class="monoTag">EPA vs 0</span>
-        </div>
-        <div class="rankedList" id="rankedPlaysList"></div>
-        <p class="footnoteText">Observational expected EPA rankings — historical tendencies, not causal treatment effects.</p>
-      </section>
-
-      <section class="inspectorSection">
-        <div class="cardHeader">
-          <h2 class="panelHeading">Coverage Overlay</h2>
-          <span class="monoTag">keys: C to cycle</span>
-        </div>
-        <div class="covChips" id="covChips" role="radiogroup" aria-label="Coverage shell overlay"></div>
-      </section>
-
       <div class="inspectorFooter">
         <span class="monoTag">Recorded snapshot</span>
         <div class="inspectorFooterActions">
           <button type="button" class="ctrlBtn evidenceJumpBtn" id="viewEvidenceBtn">View Evidence ↓</button>
           <button type="button" class="ctrlBtn exportBtn" id="exportPlayBtn">Export Snapshot JSON</button>
-          <span class="copyStatus" id="exportStatus" role="status" aria-live="polite"></span>
+          <span class="copyStatus" id="exportStatus" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
       </div>
     </aside>
@@ -261,7 +276,7 @@
           <p class="bodyMuted">GitHub Pages cannot execute Python, PyTorch, or YOLOv8. Run the FastAPI upload-and-predict server locally:</p>
           <pre class="cmdBox"><code id="dockerCmd">docker build -t nfl-defensive-predictor .
 docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
-          <span class="copyStatus" id="copyStatus" aria-live="polite"></span>
+          <span class="copyStatus" id="copyStatus" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
       </div>
     </details>
@@ -272,12 +287,13 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
       <span>PRE-SNAP // FILM ROOM · Recorded outputs from 3 FOX broadcast frames and 8 held-out synthetic Big Data Bowl 2025 plays. No live backend.</span>
       <span class="footerMeta">
         <span>Observational heuristics, not causal treatment effects. Not affiliated with the NFL.</span>
-        <span class="buildSha" id="buildShaLabel"></span>
+        <span class="releaseLabel" id="releaseLabel"></span>
       </span>
     </div>
   </footer>
 
-  <script src="visualizer/diagram.js?v=16"></script>
-  <script src="visualizer/app.js?v=16"></script>
+  <script src="visualizer/state.js?v=05b13e96ec9d"></script>
+  <script src="visualizer/diagram.js?v=05b13e96ec9d"></script>
+  <script src="visualizer/app.js?v=05b13e96ec9d"></script>
 </body>
 </html>

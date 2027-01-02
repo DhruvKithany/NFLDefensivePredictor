@@ -1,5 +1,7 @@
 # Datasets and Model Licenses
 
+No repository license has been granted yet. Public visibility does not grant reuse rights.
+
 ## 1. NFL Big Data Bowl 2025 (Kaggle Archive)
 - Source: https://www.kaggle.com/datasets/ameau01/nfl-big-data-bowl-2025-archived-data
 - Contents: 2022 NFL season weeks 1 to 9, 136 games, 16,124 plays, 10 Hz player tracking (`tracking_week_1.csv` through `tracking_week_9.csv`), play metadata (`plays.csv`), player roster (`players.csv`), and player-play assignments (`player_play.csv`).

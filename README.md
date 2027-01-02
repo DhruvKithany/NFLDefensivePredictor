@@ -4,10 +4,10 @@ Pre-snap NFL defensive predictor combining YOLOv8 player detection and homograph
 
 > **Live Recorded Visualizer:** [https://dhruvkithany.github.io/NFLDefensivePredictor/](https://dhruvkithany.github.io/NFLDefensivePredictor/) — static recorded visualizer live on GitHub Pages (no live backend; local Docker/FastAPI for custom uploads).
 >
-> **Status: in development.** End-to-end research pipeline (broadcast engine remains active research).
-> Tabular models are evaluated on held-out games. The vision front end is evaluated on
-> rendered synthetic Set A frames plus 3 real FOX NFL broadcast frames, and end-to-end accuracy drops
-> when vision-mapped coordinates replace true tracking. Both numbers are reported below.
+> **Status: in development.** Research prototype with two distinct evaluation regimes:
+> tabular models evaluated on held-out Big Data Bowl 2025 games, and a vision front end evaluated
+> separately on rendered synthetic Set A frames plus 3 real FOX NFL broadcast spot-check frames.
+> End-to-end accuracy drops when vision-mapped coordinates replace true tracking; both numbers are reported below.
 
 ## Screenshot
 
@@ -20,9 +20,9 @@ Mobile capture: [docs/screenshots/light_390.png](docs/screenshots/light_390.png)
 ## What It Does
 
 1. **Image in (`src/pipeline/ingest.py`)**: Decodes a pre-snap field image (minimum `160×120`).
-2. **Player detection (`src/pipeline/detect.py`)**: Reads detector paths from `config.yaml` (`phase3.setADetectorModel` and `phase3.detectorModel`). Runs 2-class YOLOv8n (`setA_detector.pt`, with `2×2` tiled recovery and `gridiron_yolov8.pt` broadcast fallback), falling back to an HSV color-contour detector on synthetic renders when YOLO weights are unavailable.
-3. **Homography & field mapping (`src/pipeline/fieldMap.py`)**: Projects player feet into ball-centered canonical coordinates via manual 4-point calibration, Hough yard lines, or `FieldKeypointNet` CNN fallback; clusters teams in Lab color space and caps each side to 11 players.
-4. **Spatial feature extraction (`src/phase2Features.py`, `src/pipeline/formation.py`)**: Extracts 50 ball-centered pre-snap geometry features (OL/DL groups, canonical sorted skill/LB/DB slots, box/depth/width stats) plus optional EasyOCR scorebug reading (`yardline100` defaults explicitly to `45` when not present in OCR).
+2. **Player detection (`src/pipeline/detect.py`)**: Reads detector paths from `config.yaml` (`phase3.setADetectorModel` and `phase3.detectorModel`). Uses two distinct detector paths: `models/gridiron_yolov8.pt` for real FOX broadcast frames and `models/setA_detector.pt` (2-class YOLOv8n with `2×2` tiled recovery) for rendered synthetic Set A frames, falling back to an HSV color-contour detector on synthetic renders when YOLO weights are unavailable.
+3. **Homography & field mapping (`src/pipeline/fieldMap.py`)**: Projects player feet into ball-centered canonical coordinates via `hough-lines` for real FOX broadcast frames (or manual 4-point calibration), with `FieldKeypointNet` CNN fallback when fewer than 4 Hough yard lines are detected; clusters teams in Lab color space and caps each side to 11 players.
+4. **Spatial feature extraction (`src/phase2Features.py`, `src/pipeline/formation.py`)**: Extracts 50 ball-centered pre-snap geometry features (OL/DL groups, canonical sorted skill/LB/DB slots, box/depth/width stats). Scorebug reading via `EasyOCR` is optional (`yardline100` defaults explicitly to `45` when not present in OCR).
 5. **Defensive look prediction (`src/pipeline/defense.py`)**: Runs six Phase 2 LightGBM classifiers (Shell, Man/Zone, 7-class Coverage, Blitz, Run Box, Run Front) trained with Gaussian position noise (`std = 1.4` yds), far-field dropout (`p = 0.20` beyond 16 yds), and LOS occlusion dropout (`p = 0.25`).
 6. **Run/pass & play ranking (`src/pipeline/recommend.py`)**: Runs Phase 1 LightGBM Model A (Run vs Pass, with quarter/half-clock/two-minute warning features and empirical Bayes team shrinkage `m = 30.0`) and marginalizes Model C expected EPA over defensive look probabilities to return the top `topKPlays` (`5`) offensive play types with uncertainty.
 7. **Rationale & UI (`src/pipeline/explain.py`, `app/server.py`, `web/`)**: Generates 4 template-driven rationale bullets and serves an interactive Canvas pre-play diagram and 4-point calibration UI via FastAPI.
@@ -34,11 +34,12 @@ Mobile capture: [docs/screenshots/light_390.png](docs/screenshots/light_390.png)
 | Man / Zone (3-class) | 73.86% | **80.05%** | 69.75% |
 | Coverage (7-class) | 38.53% | **50.78%** | 32.92% |
 | Blitz | 72.69% | **76.99%** | 72.69% |
-| Defensive Shell (3-class) | n/a | **70.93%** | 53.91% |
-| Run vs Pass | **76.74%** | n/a | 60.58% |
+| Defensive Shell (3-class) | Not modeled | **70.93%** | 53.91% |
+| Run vs Pass | **76.74%** | Not modeled | 60.58% |
 
 Held-out test: 21 games, 2,532 plays (1,534 dropbacks, 998 runs), `gameId` split, seed 42.
-Phase 1 Run/Pass LogLoss `0.4770` (ECE `0.0081` vs `0.6706` base); Phase 2 clean LogLoss: Man/Zone `0.4817`, Coverage `1.2619`, Blitz `0.4764`, Shell `0.6028`.
+- Phase 1 Run/Pass: `0.4770` vs `0.6706` base LogLoss, `0.0081` ECE.
+- Phase 2 clean LogLoss: Man/Zone `0.4817`, Coverage `1.2619`, Blitz `0.4764`, Shell `0.6028`.
 Noise/dropout augmentation cut noisy-test LogLoss on Run Front from `9.2983` to `0.8765` and Run Box from `6.1498` to `0.7910` (at `<0.5 pp` clean dropback accuracy cost).
 
 **Phase 3 vision-mapped end to end (22 dropbacks):**
@@ -80,11 +81,18 @@ pip install -r requirements.txt
 uvicorn app.server:app --host 0.0.0.0 --port 8000
 ```
 
-Tests:
+Tests & visualizer release verification:
 
 ```bash
-python -m pytest -q           # 85 passed across 15 pytest modules
+python -m pytest -q                              # 85 passed across 15 pytest modules
+node --test tests/js/state.test.mjs              # visualizer state & hash tests
+node --test tests/js/diagramGeometry.test.mjs    # diagram geometry tests
+python -m src.exportStaticVisualizer             # regenerate docs/visualizer/data.json
+python scripts/build_visualizer_release.py       # stamp release meta/asset versions & release.json
+python scripts/build_visualizer_release.py --check  # fail-closed validation (used in CI)
 ```
+
+> **GitHub Pages caching note:** Static assets (`style.css`, `state.js`, `diagram.js`, `app.js`, and `data.json`) are cache-busted with release/SHA query parameters generated by `scripts/build_visualizer_release.py`. GitHub Pages still serves `index.html` with its default HTTP cache headers, so returning visitors may briefly see a cached HTML document until the browser revalidates.
 
 ### Model weights & fresh-clone note
 
@@ -134,10 +142,11 @@ models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt
 samples/           8 synthetic test-play PNG/JSON pairs (visualizer uses them as recorded stress examples, incomplete counts 5v10–11v8; overlays/ gitignored)
 tests/             85 passed across 15 pytest modules
 docs/              Cropped UI screenshots, failure overlays (docs/failures/), and design notes
-docs/visualizer/   Static recorded visualizer assets (app.js, diagram.js, style.css, data.json)
+docs/visualizer/   Static recorded visualizer assets (state.js, diagram.js, app.js, style.css, data.json, release.json)
+scripts/           Release stamping & fail-closed validation (build_visualizer_release.py)
 ```
 
-> **Snapshot note:** `buildSha` in `docs/visualizer/data.json` reflects the parent snapshot export commit (`git rev-parse --short HEAD` prior to committing the exported artifact).
+> **Release metadata:** Visualizer release identity, schema version (`2`), asset hash, and data SHA-256 are stamped into `docs/index.html` meta tags and `docs/visualizer/release.json` by `python scripts/build_visualizer_release.py` and verified in CI with `--check`.
 
 ## Docs
 
@@ -152,6 +161,8 @@ docs/visualizer/   Static recorded visualizer assets (app.js, diagram.js, style.
 - [docs/DETECTION_BENCHMARK_PROTOCOL.md](docs/DETECTION_BENCHMARK_PROTOCOL.md) — Real-broadcast detection and homography benchmark protocol
 
 ## Licenses and Credits
+
+No repository license has been granted yet. Public visibility does not grant reuse rights.
 
 - **Ultralytics YOLOv8:** AGPL-3.0 open-source license. (Before adopting YOLO components in commercial/closed-source software, review AGPL-3.0 obligations. Repository `LICENSE` decision is still pending: AGPL-3.0 vs detector swap.)
 - **`gridiron_yolov8.pt`:** [`lmarte17/gridiron-ai-football-detector`](https://huggingface.co/lmarte17/gridiron-ai-football-detector) (MIT license weights, trained on `boilermake-2025/presnaps-large-model`, CC BY 4.0).

@@ -169,9 +169,21 @@ input:focus-visible,
 
 /* Metrics Strip: single nowrap horizontal row 38px */
 .metricsStrip {
+  position: relative;
   background: var(--booth);
   border-bottom: 1px solid var(--line);
   height: 38px;
+}
+
+.metricsStrip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(11, 15, 12, 0.92), rgba(11, 15, 12, 0));
 }
 
 .metricsStripInner {
@@ -231,6 +243,10 @@ input:focus-visible,
   padding: 12px 20px 28px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-areas:
+    "rail rail"
+    "stage inspector"
+    "under inspector";
   gap: 12px 16px;
   align-items: start;
 }
@@ -309,7 +325,7 @@ kbd {
 
 /* Compact Horizontal Play Rail / Filmstrip (<= 112px height) */
 .playRail {
-  grid-column: 1 / -1;
+  grid-area: rail;
   padding: 8px 12px 6px;
   display: flex;
   flex-direction: column;
@@ -376,6 +392,42 @@ kbd {
   min-height: 24px;
 }
 
+.railScrollWrap {
+  position: relative;
+  min-width: 0;
+}
+
+.railScrollWrap::before,
+.railScrollWrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 8px;
+  width: 36px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.railScrollWrap::before {
+  left: 0;
+  background: linear-gradient(to right, rgba(19, 26, 21, 0.92), rgba(19, 26, 21, 0));
+}
+
+.railScrollWrap::after {
+  right: 0;
+  background: linear-gradient(to left, rgba(19, 26, 21, 0.92), rgba(19, 26, 21, 0));
+}
+
+.railScrollWrap.canScrollLeft::before {
+  opacity: 1;
+}
+
+.railScrollWrap.canScrollRight::after {
+  opacity: 1;
+}
+
 .railScroll {
   display: flex;
   flex-direction: row;
@@ -386,13 +438,11 @@ kbd {
   scroll-snap-type: x mandatory;
   padding: 2px 2px 6px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(244, 241, 230, 0.22) transparent;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 94%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 94%, transparent 100%);
+  scrollbar-color: rgba(244, 241, 230, 0.38) transparent;
 }
 
 .railScroll::-webkit-scrollbar {
-  height: 6px;
+  height: 8px;
 }
 
 .railScroll::-webkit-scrollbar-track {
@@ -400,12 +450,12 @@ kbd {
 }
 
 .railScroll::-webkit-scrollbar-thumb {
-  background: rgba(244, 241, 230, 0.22);
+  background: rgba(244, 241, 230, 0.38);
   border-radius: 999px;
 }
 
 .railScroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(244, 241, 230, 0.36);
+  background: rgba(244, 241, 230, 0.54);
 }
 
 .railGroup {
@@ -518,8 +568,9 @@ kbd {
   color: var(--good);
 }
 
-/* Stage Column (normal flow by default; sticky only on tall desktop viewports) */
+/* Stage Column */
 .stageCol {
+  grid-area: stage;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -527,12 +578,13 @@ kbd {
   scroll-margin-top: 56px;
 }
 
-@media (min-width: 1024px) and (min-height: 760px) {
-  .stageCol {
-    position: sticky;
-    top: 16px;
-    align-self: start;
-  }
+/* Under-Stage Column (flat like inspector) */
+.stageUnderCol {
+  grid-area: under;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
 }
 
 .errorBanner {
@@ -542,6 +594,17 @@ kbd {
   padding: 10px 14px;
   border-radius: var(--radius-panel);
   font-size: 13px;
+}
+
+.stateNotice {
+  background: var(--panel-2);
+  border: 1px solid var(--info);
+  color: var(--chalk);
+  padding: 8px 12px;
+  border-radius: var(--radius-panel);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 /* Scorebug */
@@ -568,10 +631,9 @@ kbd {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .scorebugMain > * {
@@ -615,11 +677,31 @@ kbd {
   font-size: 11px;
   color: var(--chalk-dim);
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
+  text-align: right;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1520px) {
+  .sbMetaVenue {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .sbFormation,
+  .sbFormationSep {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .sbYardline,
+  .sbYardlineSep {
+    display: none;
+  }
 }
 
 /* Stage Panel */
@@ -706,7 +788,7 @@ kbd {
 .stageViewport {
   display: grid;
   gap: 10px;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: auto;
   background: #0f1511;
   border-radius: var(--radius-ctrl);
 }
@@ -721,6 +803,11 @@ kbd {
 
 .stageViewport.view-split {
   grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+
+.stageViewport.view-split.isNarrowSplit {
+  grid-template-columns: 1fr;
 }
 
 .stagePane {
@@ -733,7 +820,7 @@ kbd {
 
 .stageFrameWrap {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--frame-aspect, 16 / 9);
   background: #0f1511;
   border-radius: var(--radius-ctrl);
   border: 1px solid var(--line);
@@ -751,10 +838,27 @@ kbd {
 
 .svgWrap {
   width: 100%;
+  container-type: inline-size;
   border-radius: var(--radius-ctrl);
   border: 1px solid var(--line);
   background: var(--turf-deep);
   overflow: hidden;
+}
+
+@container (max-width: 480px) {
+  .svgWrap .zoneLabel,
+  .svgWrap .axisLabel,
+  .svgWrap .noteLabel {
+    font-size: 13px;
+  }
+}
+
+@container (max-width: 360px) {
+  .svgWrap .zoneLabel,
+  .svgWrap .axisLabel,
+  .svgWrap .noteLabel {
+    font-size: 15px;
+  }
 }
 
 #playDiagramSvg {
@@ -807,6 +911,21 @@ kbd {
 
 .markDef {
   color: var(--defense);
+}
+
+.markBlitz {
+  color: var(--alert);
+}
+
+.diagramScaleNote {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--marker);
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  padding: 1px 6px;
+  border-radius: var(--radius-ctrl);
+  white-space: nowrap;
 }
 
 .legendSwatch {
@@ -991,6 +1110,7 @@ kbd {
 
 /* Unified Flat Inspector Column (NO box-in-box nesting!) */
 .inspectorCol {
+  grid-area: inspector;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1622,6 +1742,7 @@ kbd {
   user-select: none;
   text-align: left;
   min-width: 0;
+  white-space: nowrap;
   transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
 }
 
@@ -1707,7 +1828,7 @@ kbd {
   flex-wrap: wrap;
 }
 
-.buildSha {
+.releaseLabel {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--chalk-dim);
@@ -1715,12 +1836,12 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.buildSha:empty {
+.releaseLabel:empty {
   display: none;
 }
 
-/* Split view stacks vertically below 1100px so panes are never cramped */
-@media (max-width: 1099px) {
+/* Split view stacks vertically below 1400px so panes are never cramped */
+@media (max-width: 1399px) {
   .stageViewport.view-split {
     grid-template-columns: 1fr;
   }
@@ -1730,6 +1851,11 @@ kbd {
 @media (max-width: 1023px) {
   .roomGrid {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "rail"
+      "stage"
+      "inspector"
+      "under";
     padding: 12px 16px 28px;
   }
 
@@ -1738,7 +1864,7 @@ kbd {
   }
 }
 
-/* Mobile: < 768px — Stage (1) -> Inspector (2) -> Filmstrip (3) */
+/* Mobile: < 768px — Stage (1) -> Inspector (2) -> Under (3) -> Filmstrip (4) */
 @media (max-width: 767px) {
   .topBar {
     height: auto;
@@ -1800,7 +1926,7 @@ kbd {
     overflow-x: clip;
   }
 
-  /* Reorder: Stage -> Inspector -> Filmstrip */
+  /* Reorder: Stage -> Inspector -> Under -> Filmstrip */
   .stageCol {
     order: 1;
     position: static;
@@ -1814,15 +1940,21 @@ kbd {
     scroll-margin-top: 56px;
   }
 
-  .playRail {
+  .stageUnderCol {
     order: 3;
+    width: 100%;
+    scroll-margin-top: 56px;
+  }
+
+  .playRail {
+    order: 4;
     width: 100%;
     max-height: none;
   }
 
   .evidenceDrawer,
   .evidenceRow {
-    order: 4;
+    order: 5;
     width: 100%;
     overflow: visible;
   }
@@ -1859,7 +1991,6 @@ kbd {
     gap: 5px;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
     min-width: 0;
     flex: 1 1 auto;
     line-height: 1.2;
@@ -1956,5 +2087,16 @@ kbd {
   .stageCaption {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .covChip {
+    padding: 6px 7px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 340px) {
+  .covChips {
+    grid-template-columns: 1fr;
   }
 }

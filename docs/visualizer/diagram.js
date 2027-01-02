@@ -5,17 +5,19 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const VIEW_W = 760;
-  const VIEW_H = 475;
-  const FIELD_PAD_L = 32;
-  const FIELD_PAD_R = 24;
-  const FIELD_PAD_T = 34;
-  const FIELD_PAD_B = 34;
-  const PLOT_W = VIEW_W - FIELD_PAD_L - FIELD_PAD_R;
-  const PLOT_H = VIEW_H - FIELD_PAD_T - FIELD_PAD_B;
+  const VIEW_H = 500;
+  const FIELD_PAD_L = 38;
+  const FIELD_PAD_R = 30;
+  const FIELD_PAD_T = 48;
+  const FIELD_PAD_B = 42;
+  const PLOT_W = VIEW_W - FIELD_PAD_L - FIELD_PAD_R; // 692
+  const PLOT_H = VIEW_H - FIELD_PAD_T - FIELD_PAD_B; // 410
 
   const FIELD_HALF_W = 26.67; // NFL field width 53.33 yd => ±26.67 yd
   const HASH_OFFSET = 3.08;   // NFL hashes ~6.17 yd apart (±3.08 from center)
   const OUTLIER_DEPTH_YD = 22;
+  const ZONE_GAP_YD = 0.35;
+  const EDGE_PAD = 14;
 
   const TWO_HIGH_FAMILY = new Set(["Cover-2", "Quarters", "Cover-6"]);
   const ONE_HIGH_FAMILY = new Set(["Cover-1", "Cover-3", "Cover-0"]);
@@ -62,22 +64,20 @@
     return "Cover-3";
   }
 
-  function coverageFamily(covLabel) {
-    const canon = normalizeCovKey(covLabel);
-    if (TWO_HIGH_FAMILY.has(canon)) return "Two-High";
-    if (ONE_HIGH_FAMILY.has(canon)) return "Single-High";
+  function getDefensiveLook(data) {
+    if (!data || typeof data !== "object") return null;
+    if (data.model && data.model.defensiveLook) return data.model.defensiveLook;
+    if (data.defensiveLook) return data.defensiveLook;
+    if (data.coverage || data.shell) return data;
     return null;
   }
 
   /**
    * Checks coherence between top coverage class and top safety shell.
-   * Accepts either `look = { coverage, shell }` or a play object with `defensiveLook`.
+   * Accepts `look = { coverage, shell }`, legacy `play.defensiveLook`, or Schema v2 `play.model.defensiveLook`.
    */
   function checkShellCoherence(look) {
-    const src = (look && (look.coverage || look.shell))
-      ? look
-      : (look && look.defensiveLook ? look.defensiveLook : null);
-
+    const src = getDefensiveLook(look);
     if (!src) {
       return { conflict: false, covTop: null, shellTop: null, summary: "" };
     }
@@ -143,36 +143,80 @@
     return null;
   }
 
-  function extractPlayers(data) {
-    const offPts = [];
-    const defPts = [];
-    if (!data || typeof data !== "object") return { offPts, defPts };
+  function extractFromContainer(src, offPts, defPts) {
+    if (!src || typeof src !== "object") return false;
 
-    if (Array.isArray(data.players) && data.players.length > 0) {
-      data.players.forEach((p, i) => {
+    if (Array.isArray(src)) {
+      src.forEach((p, i) => {
         const pt = parsePoint(p, i, "");
         if (!pt) return;
         if (pt.side === "off") offPts.push(pt);
         else if (pt.side === "def") defPts.push(pt);
       });
-    } else {
-      const rawOff = Array.isArray(data.offense)
-        ? data.offense
-        : (Array.isArray(data.offCoords) ? data.offCoords : []);
-      const rawDef = Array.isArray(data.defense)
-        ? data.defense
-        : (Array.isArray(data.defCoords) ? data.defCoords : []);
-      rawOff.forEach((p, i) => {
+      return offPts.length > 0 || defPts.length > 0;
+    }
+
+    if (Array.isArray(src.players) && src.players.length > 0) {
+      src.players.forEach((p, i) => {
+        const pt = parsePoint(p, i, "");
+        if (!pt) return;
+        if (pt.side === "off") offPts.push(pt);
+        else if (pt.side === "def") defPts.push(pt);
+      });
+      return offPts.length > 0 || defPts.length > 0;
+    }
+
+    const rawOff = Array.isArray(src.off)
+      ? src.off
+      : (Array.isArray(src.offense) ? src.offense : (Array.isArray(src.offCoords) ? src.offCoords : null));
+    const rawDef = Array.isArray(src.def)
+      ? src.def
+      : (Array.isArray(src.defense) ? src.defense : (Array.isArray(src.defCoords) ? src.defCoords : null));
+
+    if (rawOff || rawDef) {
+      (rawOff || []).forEach((p, i) => {
         const pt = parsePoint(p, i, "off");
         if (pt) offPts.push(pt);
       });
-      rawDef.forEach((p, i) => {
+      (rawDef || []).forEach((p, i) => {
         const pt = parsePoint(p, i, "def");
         if (pt) defPts.push(pt);
       });
+      return offPts.length > 0 || defPts.length > 0;
+    }
+    return false;
+  }
+
+  /**
+   * Supports Schema v2 (`play.detection.coordinates`) and legacy flat coords.
+   */
+  function extractPlayers(data) {
+    const offPts = [];
+    const defPts = [];
+    if (!data || typeof data !== "object") return { offPts, defPts };
+
+    if (data.detection && data.detection.coordinates !== undefined) {
+      if (extractFromContainer(data.detection.coordinates, offPts, defPts)) {
+        return { offPts, defPts };
+      }
     }
 
+    extractFromContainer(data, offPts, defPts);
     return { offPts, defPts };
+  }
+
+  function resolveLosX(data) {
+    if (!data || typeof data !== "object") return 0;
+    const candidates = [
+      data.losX,
+      data.detection && data.detection.losX,
+      data.detection && data.detection.coordinates && data.detection.coordinates.losX,
+    ];
+    for (const c of candidates) {
+      const n = Number(c);
+      if (Number.isFinite(n)) return n;
+    }
+    return 0;
   }
 
   /**
@@ -180,7 +224,7 @@
    */
   function checkGeometryValidity(data) {
     const { offPts, defPts } = extractPlayers(data);
-    const losX = Number.isFinite(Number(data && data.losX)) ? Number(data.losX) : 0;
+    const losX = resolveLosX(data);
     const reasons = [];
 
     const countOk = offPts.length === 11 && defPts.length === 11;
@@ -189,10 +233,14 @@
     }
 
     let deepestDefYd = null;
+    let deepOutlierCount = 0;
     for (const p of defPts) {
       const depth = p.x - losX;
       if (deepestDefYd === null || depth > deepestDefYd) {
         deepestDefYd = depth;
+      }
+      if (depth > OUTLIER_DEPTH_YD) {
+        deepOutlierCount += 1;
       }
     }
 
@@ -208,13 +256,15 @@
       valid,
       reasons,
       deepestDefYd: deepestDefYd !== null ? Number(deepestDefYd.toFixed(1)) : null,
+      deepOutlierCount,
       countOk,
       outlierDepth,
     };
   }
 
   /**
-   * Computes a dynamic, tight field window around the snap instead of wasting +40 yd of empty turf.
+   * Computes a tight field window around the snap.
+   * Never expands xMin for a single backfield outlier; crops tightly and insets clamped markers.
    */
   function computeFieldWindow(offPts, defPts, losX = 0) {
     const los = Number.isFinite(Number(losX)) ? Number(losX) : 0;
@@ -222,61 +272,54 @@
     const allOff = Array.isArray(offPts) ? offPts : [];
     const all = [...allOff, ...allDef];
 
-    let minOffX = los - 5;
-    for (const p of allOff) {
-      const px = Array.isArray(p) ? Number(p[0]) : Number(p && p.x);
-      if (Number.isFinite(px) && px < minOffX) minOffX = px;
-    }
-    const xMin = Math.max(los - 10, Math.min(los - 7, minOffX - 1.5));
+    // Fixed left edge so a single backfield outlier never stretches empty turf
+    const xMin = los - 8;
 
     let maxPlayerDepth = 0;
-    const nonOutlierDepths = [];
+    const deepCluster = [];
+    const nonOutlierDefDepths = [];
 
     for (const p of all) {
       const px = Array.isArray(p) ? Number(p[0]) : Number(p && p.x);
       if (!Number.isFinite(px)) continue;
       const d = px - los;
       if (d > maxPlayerDepth) maxPlayerDepth = d;
-      if (d <= OUTLIER_DEPTH_YD) nonOutlierDepths.push(d);
     }
 
-    // Check if there is a genuine non-outlier cluster beyond +24 yd (rare; kept bounded)
-    const maxRelevant = Math.min(maxPlayerDepth, OUTLIER_DEPTH_YD);
-    let xMax = clamp(Math.max(los + 18, los + maxRelevant + 6), los + 16, los + 30);
-
-    // If multiple players (3+) legitimately sit deeper than 22 yd, allow gentle expansion up to +32.
-    // If only a single outlier defender (>22 yd) exists, crop tightly to the second-deepest defender
-    // so there isn't a large empty right-side turf band.
-    const deepCluster = allDef.filter((p) => {
+    for (const p of allDef) {
       const px = Array.isArray(p) ? Number(p[0]) : Number(p && p.x);
-      return Number.isFinite(px) && px - los > OUTLIER_DEPTH_YD;
-    });
-    if (deepCluster.length >= 3) {
-      const clusterMax = Math.min(
-        Math.max(...deepCluster.map((p) => (Array.isArray(p) ? p[0] : p.x) - los)),
-        28
-      );
-      xMax = Math.max(xMax, clamp(los + clusterMax + 4, los + 26, los + 32));
-    } else if (deepCluster.length === 1) {
-      const defDepths = allDef
-        .map((p) => (Array.isArray(p) ? Number(p[0]) : Number(p && p.x)) - los)
-        .filter(Number.isFinite)
-        .sort((a, b) => b - a);
-      const secondDeepest = defDepths.length >= 2
-        ? defDepths[1]
-        : (nonOutlierDepths.length > 0 ? Math.max(...nonOutlierDepths) : 0);
-      xMax = Math.min(los + 24, los + Math.max(18, secondDeepest + 6));
+      if (!Number.isFinite(px)) continue;
+      const d = px - los;
+      if (d > OUTLIER_DEPTH_YD) {
+        deepCluster.push(d);
+      } else {
+        nonOutlierDefDepths.push(d);
+      }
     }
 
-    // Compute symmetric lateral window that fits all visible players comfortably
-    let maxAbsY = 18;
+    nonOutlierDefDepths.sort((a, b) => b - a);
+    const maxRelevant = Math.min(maxPlayerDepth, OUTLIER_DEPTH_YD);
+    const deepOutlierCount = deepCluster.length;
+
+    let xMax = los + 23;
+    if (deepCluster.length >= 3) {
+      xMax = los + clamp(Math.max(...deepCluster) + 3, 26, 30);
+    } else if (nonOutlierDefDepths.length > 0) {
+      xMax = los + clamp(Math.max(23, nonOutlierDefDepths[0] + 4), 23, 25);
+    }
+
+    let maxAbsY = 0;
     for (const p of all) {
       const py = Array.isArray(p) ? Number(p[1]) : Number(p && p.y);
       if (Number.isFinite(py)) {
         maxAbsY = Math.max(maxAbsY, Math.min(Math.abs(py), FIELD_HALF_W - 1));
       }
     }
-    const yHalf = clamp(Math.max(22, maxAbsY + 2), 22, FIELD_HALF_W);
+    const yHalf = clamp(Math.max(15.5, maxAbsY + 3.2), 15.5, 20);
+
+    const pxPerYdX = PLOT_W / (xMax - xMin);
+    const pxPerYdY = PLOT_H / (2 * yHalf);
+    const anisotropy = pxPerYdX / pxPerYdY;
 
     return {
       xMin,
@@ -286,7 +329,395 @@
       losX: los,
       maxPlayerDepth: Number(maxPlayerDepth.toFixed(1)),
       maxRelevant: Number(maxRelevant.toFixed(1)),
+      deepOutlierCount,
+      pxPerYdX,
+      pxPerYdY,
+      anisotropy,
     };
+  }
+
+  /**
+   * Computes symmetric underneath zone bands with 0.35 yd gaps across y = 0.
+   */
+  function getUnderBands(win) {
+    const yTop = win.yMin + 1.0;
+    const yBot = win.yMax - 1.0;
+    const ySpan = yBot - yTop;
+    const gap = ZONE_GAP_YD;
+    const net = ySpan - 4 * gap;
+    const flatH = net * 0.21;
+    const curlH = net * 0.19;
+    const hookH = net * 0.20;
+
+    const flatTop = { y0: yTop, y1: yTop + flatH };
+    const curlTop = { y0: flatTop.y1 + gap, y1: flatTop.y1 + gap + curlH };
+    const hook = { y0: -hookH / 2, y1: hookH / 2 };
+    const curlBottom = { y0: hook.y1 + gap, y1: hook.y1 + gap + curlH };
+    const flatBottom = { y0: curlBottom.y1 + gap, y1: yBot };
+
+    return { yTop, yBot, ySpan, gap, flatTop, curlTop, hook, curlBottom, flatBottom };
+  }
+
+  /**
+   * Pure geometry function returning coverage zone descriptors for any supported coverage shell.
+   * Counts: Cover-0 = 0, Cover-1 = 4, Cover-2 = 7, Cover-3 = 8, Quarters = 7, Cover-6 = 8.
+   */
+  function getCoverageZones(covKey, losX = 0, win) {
+    const canon = normalizeCovKey(covKey);
+    const los = Number.isFinite(Number(losX)) ? Number(losX) : 0;
+    const w = win || computeFieldWindow([], [], los);
+    const { yTop, yBot, ySpan, gap, flatTop, curlTop, hook, curlBottom, flatBottom } = getUnderBands(w);
+
+    const z = (id, kind, x0, x1, y0, y1, label, compactLabel) => ({
+      id,
+      coverage: canon,
+      kind,
+      x0,
+      x1,
+      y0,
+      y1,
+      label,
+      compactLabel,
+      priority: kind === "deep" ? 1 : 2,
+    });
+
+    const fiveUnder = (x0, x1) => [
+      z("under-flat-top", "under", x0, x1, flatTop.y0, flatTop.y1, "FLAT", "FLAT"),
+      z("under-curl-top", "under", x0, x1, curlTop.y0, curlTop.y1, "CURL", "CURL"),
+      z("under-hook", "under", x0, x1, hook.y0, hook.y1, "HOOK", "HOOK"),
+      z("under-curl-bottom", "under", x0, x1, curlBottom.y0, curlBottom.y1, "CURL", "CURL"),
+      z("under-flat-bottom", "under", x0, x1, flatBottom.y0, flatBottom.y1, "FLAT", "FLAT"),
+    ];
+
+    if (canon === "Cover-0") {
+      return [];
+    }
+
+    if (canon === "Cover-1") {
+      return [
+        z("deep-middle", "deep", los + 13, los + 22, -ySpan * 0.26, ySpan * 0.26, "DEEP MIDDLE", "MIDDLE"),
+        z("under-hole", "under", los + 5, los + 10, -ySpan * 0.16, ySpan * 0.16, "HOLE", "HOLE"),
+        z("under-flat-top", "under", los + 5, los + 10, flatTop.y0, flatTop.y1, "FLAT", "FLAT"),
+        z("under-flat-bottom", "under", los + 5, los + 10, flatBottom.y0, flatBottom.y1, "FLAT", "FLAT"),
+      ];
+    }
+
+    if (canon === "Cover-2") {
+      return [
+        z("deep-half-top", "deep", los + 12, los + 20, yTop, -gap / 2, "DEEP HALF", "1/2"),
+        z("deep-half-bottom", "deep", los + 12, los + 20, gap / 2, yBot, "DEEP HALF", "1/2"),
+        ...fiveUnder(los + 5, los + 10),
+      ];
+    }
+
+    if (canon === "Cover-3") {
+      const thirdNet = (ySpan - 2 * gap) / 3;
+      return [
+        z("deep-third-top", "deep", los + 12, los + 22, yTop, yTop + thirdNet, "DEEP THIRD", "1/3"),
+        z("deep-third-middle", "deep", los + 12, los + 22, -thirdNet / 2, thirdNet / 2, "DEEP THIRD", "1/3"),
+        z("deep-third-bottom", "deep", los + 12, los + 22, yBot - thirdNet, yBot, "DEEP THIRD", "1/3"),
+        ...fiveUnder(los + 4.5, los + 9.5),
+      ];
+    }
+
+    if (canon === "Quarters") {
+      const qNet = (ySpan - 3 * gap) / 4;
+      const deeps = [];
+      for (let i = 0; i < 4; i++) {
+        const y0 = yTop + i * (qNet + gap);
+        const y1 = y0 + qNet;
+        deeps.push(z(`deep-quarter-${i + 1}`, "deep", los + 10.5, los + 20.5, y0, y1, "QUARTER", "1/4"));
+      }
+      return [
+        ...deeps,
+        z("under-flat-top", "under", los + 4.5, los + 9.5, flatTop.y0, flatTop.y1, "FLAT", "FLAT"),
+        z("under-hook-wide", "under", los + 4.5, los + 9.5, curlTop.y0, curlBottom.y1, "HOOK", "HOOK"),
+        z("under-flat-bottom", "under", los + 4.5, los + 9.5, flatBottom.y0, flatBottom.y1, "FLAT", "FLAT"),
+      ];
+    }
+
+    if (canon === "Cover-6") {
+      const botStart = gap / 2;
+      const midBot = (botStart + yBot) / 2;
+      return [
+        z("deep-half-top", "deep", los + 12, los + 20, yTop, -gap / 2, "DEEP HALF", "1/2"),
+        z("deep-quarter-bottom-1", "deep", los + 10.5, los + 20.5, botStart, midBot - gap / 2, "QUARTER", "1/4"),
+        z("deep-quarter-bottom-2", "deep", los + 10.5, los + 20.5, midBot + gap / 2, yBot, "QUARTER", "1/4"),
+        ...fiveUnder(los + 5, los + 10),
+      ];
+    }
+
+    return [];
+  }
+
+  function normPts(pts, defaultSide) {
+    if (!Array.isArray(pts)) return [];
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const pt = parsePoint(pts[i], i, defaultSide);
+      if (pt) out.push(pt);
+    }
+    return out;
+  }
+
+  function buildManLinks(offList, defList, limit) {
+    if (offList.length === 0 || defList.length === 0) return [];
+    const receivers = offList
+      .slice()
+      .sort((a, b) => Math.abs(b.y) - Math.abs(a.y))
+      .slice(0, limit);
+
+    const usedDef = new Set();
+    const links = [];
+    for (const off of receivers) {
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < defList.length; i++) {
+        if (usedDef.has(i)) continue;
+        const d = defList[i];
+        const dist = Math.hypot(d.x - off.x, d.y - off.y);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx !== -1) {
+        usedDef.add(bestIdx);
+        const def = defList[bestIdx];
+        links.push({
+          type: "man-link",
+          from: { x: def.x, y: def.y },
+          to: { x: off.x, y: off.y },
+        });
+      }
+    }
+    return links;
+  }
+
+  /**
+   * Pure annotation descriptors for man/blitz coverages (Cover-0, Cover-1).
+   * Blitz arrows originate from actual nearest defenders (no fixed y=-7,-2.5,2.5,7!).
+   */
+  function getCoverageAnnotations(covKey, losX = 0, win, offPts, defPts) {
+    const canon = normalizeCovKey(covKey);
+    const los = Number.isFinite(Number(losX)) ? Number(losX) : 0;
+    const w = win || computeFieldWindow(offPts, defPts, los);
+    const off = normPts(offPts, "off");
+    const def = normPts(defPts, "def");
+    const annotations = [];
+
+    if (canon === "Cover-0") {
+      annotations.push({
+        type: "man-label",
+        label: "MAN / BLITZ",
+        compactLabel: "MAN",
+        x: los + 14.5,
+        y: 0,
+      });
+
+      const nonOutlierDef = def.filter((d) => d.x - los <= OUTLIER_DEPTH_YD);
+      const rushPool = (nonOutlierDef.length >= 3 ? nonOutlierDef : def)
+        .slice()
+        .sort((a, b) => {
+          const da = Math.abs(a.x - los);
+          const db = Math.abs(b.x - los);
+          if (Math.abs(da - db) > 0.05) return da - db;
+          return Math.abs(a.y) - Math.abs(b.y);
+        });
+
+      const rushers = rushPool.slice(0, Math.min(5, rushPool.length));
+      const rusherSet = new Set(rushers.map((r) => r.idx));
+
+      for (const r of rushers) {
+        annotations.push({
+          type: "blitz",
+          from: { x: r.x, y: r.y },
+          to: { x: los + 0.8, y: clamp(r.y * 0.65, w.yMin + 2, w.yMax - 2) },
+        });
+      }
+
+      const covDef = def.filter((d) => !rusherSet.has(d.idx) && d.x - los <= OUTLIER_DEPTH_YD);
+      annotations.push(...buildManLinks(off, covDef.length > 0 ? covDef : def, 5));
+      return annotations;
+    }
+
+    if (canon === "Cover-1") {
+      const sortedByDepth = def
+        .filter((d) => d.x - los <= OUTLIER_DEPTH_YD)
+        .slice()
+        .sort((a, b) => (b.x - los) - (a.x - los));
+      const deepFreeIdx = sortedByDepth.length > 0 ? sortedByDepth[0].idx : -1;
+      const manDef = def.filter((d) => d.idx !== deepFreeIdx && d.x - los <= OUTLIER_DEPTH_YD);
+      annotations.push(...buildManLinks(off, manDef.length > 0 ? manDef : def, 5));
+      return annotations;
+    }
+
+    return annotations;
+  }
+
+  let cachedMeasureCanvas = null;
+
+  function estimateTextWidth(text, fontSize, customMeasure) {
+    const str = String(text || "");
+    if (!str) return 0;
+    const fallback = str.length * fontSize * 0.72 + Math.max(0, str.length - 1) * fontSize * 0.06;
+    if (typeof customMeasure === "function") {
+      const w = Number(customMeasure(str, fontSize));
+      return Number.isFinite(w) && w > 0 ? Math.max(w, fallback * 0.85) : fallback;
+    }
+    if (typeof document !== "undefined" && typeof document.createElement === "function") {
+      try {
+        if (!cachedMeasureCanvas) {
+          cachedMeasureCanvas = document.createElement("canvas");
+        }
+        const c2d = cachedMeasureCanvas.getContext && cachedMeasureCanvas.getContext("2d");
+        if (c2d) {
+          c2d.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+          const m = c2d.measureText(str);
+          if (m && Number.isFinite(m.width) && m.width > 0) {
+            return Math.max(m.width, fallback * 0.85);
+          }
+        }
+      } catch (_err) {
+        // Ignore canvas errors in headless/restricted environments
+      }
+    }
+    return fallback;
+  }
+
+  function boxesOverlap(a, b, pad = 2) {
+    return !(
+      a.x1 + pad <= b.x0 ||
+      b.x1 + pad <= a.x0 ||
+      a.y1 + pad <= b.y0 ||
+      b.y1 + pad <= a.y0
+    );
+  }
+
+  /**
+   * Pure zone label layout engine avoiding zone edges, plot edges, 1ST line,
+   * player markers, and previously placed labels.
+   */
+  function layoutZoneLabels(zones, ctx) {
+    if (!Array.isArray(zones) || zones.length === 0) return [];
+    const c = ctx || {};
+    const mapX = c.mapX || ((x) => x);
+    const mapY = c.mapY || ((y) => y);
+    const plot = c.plotBounds || { x: FIELD_PAD_L, y: FIELD_PAD_T, width: PLOT_W, height: PLOT_H };
+    const plotX0 = plot.x;
+    const plotX1 = plot.x + plot.width;
+    const plotY0 = plot.y;
+    const plotY1 = plot.y + plot.height;
+    const compact = Boolean(c.compact);
+    const fontSize = Number.isFinite(Number(c.fontSize)) ? Number(c.fontSize) : (compact ? 9.5 : 10.5);
+    const labelH = fontSize * 1.15;
+    const fdPx = Number.isFinite(Number(c.firstDownPx)) ? Number(c.firstDownPx) : null;
+    const markers = Array.isArray(c.playerMarkers) ? c.playerMarkers : [];
+    const edgePad = 4;
+
+    const ordered = zones.slice().sort((a, b) => (a.priority || 1) - (b.priority || 1));
+    const placedBoxes = [];
+    const results = [];
+
+    for (const z of ordered) {
+      const text = compact && z.compactLabel ? z.compactLabel : z.label;
+      if (!text) continue;
+
+      const rx0 = mapX(z.x0);
+      const rx1 = mapX(z.x1);
+      const ry0 = mapY(z.y0);
+      const ry1 = mapY(z.y1);
+
+      const zx0 = Math.max(Math.min(rx0, rx1), plotX0);
+      const zx1 = Math.min(Math.max(rx0, rx1), plotX1);
+      const zy0 = Math.max(Math.min(ry0, ry1), plotY0);
+      const zy1 = Math.min(Math.max(ry0, ry1), plotY1);
+
+      const w = estimateTextWidth(text, fontSize, c.measureText);
+      const halfW = w / 2;
+      const halfH = labelH / 2;
+
+      const minCx = zx0 + halfW + edgePad;
+      const maxCx = zx1 - halfW - edgePad;
+      const minCy = zy0 + halfH + edgePad;
+      const maxCy = zy1 - halfH - edgePad;
+
+      const baseCx = (zx0 + zx1) / 2;
+      const baseCy = (zy0 + zy1) / 2;
+      const clampCx = (x) => (minCx <= maxCx ? clamp(x, minCx, maxCx) : baseCx);
+      const clampCy = (y) => (minCy <= maxCy ? clamp(y, minCy, maxCy) : baseCy);
+
+      const dyOffsets = [0, -14, 14, -28, 28, -42, 42];
+      const dxOffsets = [0];
+      if (fdPx !== null && fdPx >= zx0 && fdPx <= zx1) {
+        const leftShift = fdPx - halfW - 8 - baseCx;
+        const rightShift = fdPx + halfW + 8 - baseCx;
+        dxOffsets.push(leftShift, rightShift);
+      }
+
+      let best = null;
+      let bestPenalty = Infinity;
+
+      for (const dx of dxOffsets) {
+        for (const dy of dyOffsets) {
+          const cx = clampCx(baseCx + dx);
+          const cy = clampCy(baseCy + dy);
+          const bbox = {
+            x0: cx - halfW,
+            y0: cy - halfH,
+            x1: cx + halfW,
+            y1: cy + halfH,
+          };
+
+          let penalty = Math.abs(dy) * 0.05 + Math.abs(dx) * 0.02;
+
+          // First-down line collision
+          if (fdPx !== null && fdPx > bbox.x0 - 5 && fdPx < bbox.x1 + 5) {
+            penalty += 60;
+          }
+
+          // Player marker collisions
+          for (const pm of markers) {
+            const mr = Number.isFinite(Number(pm.r)) ? Number(pm.r) : 10;
+            const mBox = { x0: pm.cx - mr, y0: pm.cy - mr, x1: pm.cx + mr, y1: pm.cy + mr };
+            if (boxesOverlap(bbox, mBox, 3)) {
+              penalty += 40;
+            }
+          }
+
+          // Previously placed label collisions
+          for (const pb of placedBoxes) {
+            if (boxesOverlap(bbox, pb, 2)) {
+              penalty += 100;
+            }
+          }
+
+          if (penalty < bestPenalty) {
+            bestPenalty = penalty;
+            best = { cx, cy, bbox };
+            if (penalty === 0) break;
+          }
+        }
+        if (bestPenalty === 0) break;
+      }
+
+      if (best) {
+        placedBoxes.push(best.bbox);
+        results.push({
+          zoneId: z.id,
+          text,
+          x: best.cx,
+          y: best.cy + fontSize * 0.35,
+          width: w,
+          height: labelH,
+          fontSize,
+          placed: true,
+          bbox: best.bbox,
+        });
+      }
+    }
+
+    return results;
   }
 
   /**
@@ -309,7 +740,6 @@
         const distY = b.dy - a.dy;
         const dist = Math.hypot(distX, distY);
         if (dist < MIN_SEP) {
-          // Deterministic angle derived from indices and side
           const seed = ((i * 7 + j * 13) % 8) * (Math.PI / 4) + (a.side === "off" ? 0.35 : -0.35);
           const push = (MIN_SEP - dist) * 0.55;
           const ox = Math.cos(seed) * push;
@@ -326,7 +756,7 @@
 
   function resolveCovKey(data, opts) {
     if (opts && opts.covKey) return normalizeCovKey(opts.covKey);
-    const look = data && data.defensiveLook ? data.defensiveLook : null;
+    const look = getDefensiveLook(data);
     if (look && look.coverage) {
       const top = topEntry(look.coverage);
       if (top.key) return normalizeCovKey(top.key);
@@ -342,171 +772,9 @@
     return Number.isFinite(n) && n > 0 && n <= 40 ? n : null;
   }
 
-  function renderZones(layer, mapX, mapY, losX, win, covKey, isOutlier, fdX, playerMarkers, showLabels) {
-    const yTop = win.yMin + 1.2;
-    const yBot = win.yMax - 1.2;
-    const ySpan = yBot - yTop;
-    const dash = isOutlier ? "4,3" : "6,4";
-    const strokeCol = isOutlier ? "#f59e0b" : "#93c5fd";
-    const strokeOp = isOutlier ? "0.78" : "0.62";
-    const deepFill = "#3b82f6";
-    const underFill = "#38bdf8";
-
-    function zoneRect(x0, x1, y0, y1, label, fill, labelOpts) {
-      const rx0 = mapX(x0);
-      const rx1 = mapX(x1);
-      const ry0 = mapY(y0);
-      const ry1 = mapY(y1);
-      const x = Math.min(rx0, rx1);
-      const y = Math.min(ry0, ry1);
-      const w = Math.max(4, Math.abs(rx1 - rx0));
-      const h = Math.max(4, Math.abs(ry1 - ry0));
-
-      svgEl("rect", {
-        x: x.toFixed(1),
-        y: y.toFixed(1),
-        width: w.toFixed(1),
-        height: h.toFixed(1),
-        rx: 8,
-        ry: 8,
-        fill: fill || deepFill,
-        "fill-opacity": "0.18",
-        stroke: strokeCol,
-        "stroke-opacity": strokeOp,
-        "stroke-width": isOutlier ? "1.4" : "1.2",
-        "stroke-dasharray": dash,
-      }, layer);
-
-      if (label && showLabels !== false) {
-        const lo = labelOpts || {};
-        const labelHalfW = Math.max(20, label.length * 3.9);
-        const visX = Math.max(x, FIELD_PAD_L);
-        const visRight = Math.min(x + w, FIELD_PAD_L + PLOT_W);
-        const visW = Math.max(0, visRight - visX);
-        const minLabelX = visX + labelHalfW + 4;
-        const maxLabelX = visRight - labelHalfW - 4;
-        const boxCenterX = visX + visW / 2;
-        const clampLabelX = (val) => (minLabelX <= maxLabelX ? clamp(val, minLabelX, maxLabelX) : boxCenterX);
-
-        let lx = clampLabelX(x + w / 2);
-        let ly = y + h / 2 + 4 + (lo.dy || 0);
-
-        // Keep zone labels clear of the yellow first-down line
-        if (fdX !== null && lo.avoidFirstDown !== false) {
-          const fdPx = mapX(fdX);
-          const minGap = labelHalfW + 8;
-          if (Math.abs(lx - fdPx) < minGap) {
-            const leftSpace = fdPx - visX;
-            const rightSpace = visRight - fdPx;
-            if (rightSpace >= leftSpace) {
-              lx = Math.max(lx, fdPx + minGap);
-            } else {
-              lx = Math.min(lx, fdPx - minGap);
-            }
-            lx = clampLabelX(lx);
-          }
-        }
-
-        // Keep zone labels clear of nearby player markers (offense & clamped outliers)
-        if (Array.isArray(playerMarkers) && playerMarkers.length > 0) {
-          const hitTest = (tx, ty) => playerMarkers.some(
-            (pm) => Math.abs(pm.cx - tx) < labelHalfW + 10 && Math.abs(pm.cy - ty) < 16
-          );
-          if (hitTest(lx, ly)) {
-            const offsets = [-18, 18, -32, 32, -46, 46];
-            for (const dy of offsets) {
-              const candY = clamp(ly + dy, y + 13, y + h - 8);
-              if (!hitTest(lx, candY)) {
-                ly = candY;
-                break;
-              }
-            }
-          }
-        }
-
-        // Final clamp so label never escapes its box or the visible field border
-        lx = clampLabelX(lx);
-
-        const t = svgEl("text", {
-          x: lx.toFixed(1),
-          y: ly.toFixed(1),
-          "text-anchor": "middle",
-          fill: isOutlier ? "#fde68a" : "#dbeafe",
-          "font-family": "system-ui, -apple-system, sans-serif",
-          "font-size": "10.5",
-          "font-weight": "700",
-          "letter-spacing": "0.06em",
-          opacity: "0.96",
-          stroke: "#0d1b14",
-          "stroke-width": "3.2",
-          "stroke-linejoin": "round",
-          "paint-order": "stroke",
-        }, layer);
-        t.textContent = label;
-      }
-    }
-
-    if (covKey === "Cover-2") {
-      // Two deep halves at 12-20 yd + flat/under zones at 5-10 yd
-      zoneRect(losX + 12, losX + 20, yTop, 0 - 0.6, "DEEP HALF", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 12, losX + 20, 0 + 0.6, yBot, "DEEP HALF", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.24, "FLAT", underFill, { avoidFirstDown: true });
-      zoneRect(losX + 5, losX + 10, yBot - ySpan * 0.24, yBot, "FLAT", underFill, { avoidFirstDown: true });
-      zoneRect(losX + 5, losX + 10, -ySpan * 0.16, ySpan * 0.16, "HOOK / CURL", underFill, { dy: 10, avoidFirstDown: true });
-    } else if (covKey === "Cover-3") {
-      // Three deep thirds at 12-22 yd
-      const third = ySpan / 3;
-      zoneRect(losX + 12, losX + 22, yTop, yTop + third - 0.5, "DEEP THIRD", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 12, losX + 22, yTop + third + 0.5, yBot - third - 0.5, "DEEP THIRD", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 12, losX + 22, yBot - third + 0.5, yBot, "DEEP THIRD", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 4, losX + 9.5, -ySpan * 0.18, ySpan * 0.18, "HOOK / CURL", underFill, { dy: 10, avoidFirstDown: true });
-    } else if (covKey === "Quarters") {
-      // Four deep quarters at 10-20 yd
-      const q = ySpan / 4;
-      for (let i = 0; i < 4; i++) {
-        const q0 = yTop + i * q + 0.45;
-        const q1 = yTop + (i + 1) * q - 0.45;
-        zoneRect(losX + 10, losX + 20, q0, q1, "QUARTER", deepFill, { avoidFirstDown: true });
-      }
-    } else if (covKey === "Cover-6") {
-      // Split-field: top half = Cover-2 half (12-20 yd), bottom half = two Quarters (10-20 yd)
-      zoneRect(losX + 12, losX + 20, yTop, -0.6, "DEEP HALF", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 10, losX + 20, 0.6, yBot * 0.5 - 0.4, "QUARTER", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 10, losX + 20, yBot * 0.5 + 0.4, yBot, "QUARTER", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.22, "FLAT", underFill, { avoidFirstDown: true });
-    } else if (covKey === "Cover-1") {
-      // Single deep middle hole at 13-22 yd
-      zoneRect(losX + 13, losX + 22, -ySpan * 0.26, ySpan * 0.26, "DEEP MIDDLE", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 5, losX + 10.5, -ySpan * 0.14, ySpan * 0.14, "HOLE", underFill, { dy: 10, avoidFirstDown: true });
-    } else if (covKey === "Cover-0") {
-      // No deep zones; short blitz arrows toward LOS
-      const blitzOffsets = [-7, -2.5, 2.5, 7];
-      blitzOffsets.forEach((by) => {
-        const xStart = mapX(losX + 4.8);
-        const xEnd = mapX(losX + 0.9);
-        const yPx = mapY(by);
-        svgEl("line", {
-          x1: xStart.toFixed(1),
-          y1: yPx.toFixed(1),
-          x2: xEnd.toFixed(1),
-          y2: yPx.toFixed(1),
-          stroke: "#f87171",
-          "stroke-width": "2.2",
-          "stroke-opacity": "0.85",
-          "marker-end": "url(#diagBlitzArrow)",
-        }, layer);
-      });
-    }
-  }
-
-  /**
-   * Draws curved quadratic Bezier concept stems for at most 3 wide/slot receivers
-   * (furthest laterally from center, never offensive linemen).
-   */
   function renderRoutes(layer, mapX, mapY, offPts, losX) {
     if (!offPts || offPts.length === 0) return;
 
-    // Exclude players clustered inside the tackle box (|y| < 4.5 yd) to avoid linemen/QB/RB
     const eligible = offPts
       .filter((p) => Math.abs(p.y) >= 4.5)
       .sort((a, b) => Math.abs(b.y) - Math.abs(a.y))
@@ -515,26 +783,22 @@
     if (eligible.length === 0) return;
 
     eligible.forEach((wr, i) => {
-      const sideSign = wr.y >= 0 ? -1 : 1; // break slightly back inside or out depending on slot
+      const sideSign = wr.y >= 0 ? -1 : 1;
       const sx = mapX(wr.dx);
       const sy = mapY(wr.dy);
 
-      // Keep stems compact (6–13 yd) and curved — never straight 25 yd horizontal lines
       let ctrlX, ctrlY, endX, endY;
       if (i === 0) {
-        // Out/corner stem
         ctrlX = mapX(Math.min(wr.dx + 6.5, losX + 12));
         ctrlY = mapY(wr.dy);
         endX = mapX(Math.min(wr.dx + 10.5, losX + 13.5));
         endY = mapY(wr.dy + sideSign * 3.8);
       } else if (i === 1) {
-        // In-breaking dig/slant concept
         ctrlX = mapX(Math.min(wr.dx + 5.5, losX + 10));
         ctrlY = mapY(wr.dy);
         endX = mapX(Math.min(wr.dx + 9.2, losX + 11.5));
         endY = mapY(wr.dy + sideSign * 4.5);
       } else {
-        // Hitch/curl stem
         ctrlX = mapX(Math.min(wr.dx + 6.2, losX + 9.5));
         ctrlY = mapY(wr.dy);
         endX = mapX(Math.min(wr.dx + 5.6, losX + 8.5));
@@ -555,23 +819,22 @@
   }
 
   /**
-   * Renders the interactive-quality crisp SVG field diagram into `svgEl`.
+   * Renders the interactive-quality crisp SVG field diagram into `svgElTarget`.
    */
   function renderDiagramSvg(svgElTarget, data, opts) {
     if (!svgElTarget) return null;
     const options = Object.assign(
-      { showZones: true, showRoutes: true, showLabels: true, covKey: null },
+      { showZones: true, showRoutes: true, showLabels: true, covKey: null, compact: false },
       opts || {}
     );
 
-    const losX = Number.isFinite(Number(data && data.losX)) ? Number(data.losX) : 0;
+    const losX = resolveLosX(data);
     const { offPts, defPts } = extractPlayers(data);
     const geom = checkGeometryValidity(data);
     const win = computeFieldWindow(offPts, defPts, losX);
     const covKey = resolveCovKey(data, options);
     const yardsToGo = getYardsToGo(data);
 
-    // Clear previous SVG content
     while (svgElTarget.firstChild) {
       svgElTarget.removeChild(svgElTarget.firstChild);
     }
@@ -584,12 +847,20 @@
       `Pre-snap football diagram (${covKey}, ${offPts.length} offense vs ${defPts.length} defense)`
     );
 
+    const desc = svgEl("desc", null, svgElTarget);
+    const descParts = [
+      `Pre-snap ${covKey} diagram showing ${offPts.length} offensive and ${defPts.length} defensive players.`,
+      `Field window: ${win.xMin - losX} to +${(win.xMax - losX).toFixed(1)} yd relative to LOS, ±${win.yMax.toFixed(1)} yd wide.`,
+    ];
+    if (geom.outlierDepth) {
+      descParts.push(`Contains ${geom.deepOutlierCount} deep outlier(s) beyond +${OUTLIER_DEPTH_YD} yd inset at the crop edge.`);
+    }
+    desc.textContent = descParts.join(" ");
+
     const mapX = (x) => FIELD_PAD_L + ((x - win.xMin) / (win.xMax - win.xMin)) * PLOT_W;
     const mapY = (y) => FIELD_PAD_T + ((y - win.yMin) / (win.yMax - win.yMin)) * PLOT_H;
-    const pxPerYdX = PLOT_W / (win.xMax - win.xMin);
-    const pxPerYdY = PLOT_H / (win.yMax - win.yMin);
-    const isAnisotropic = pxPerYdX / pxPerYdY > 1.25;
     const fdX = yardsToGo !== null ? losX + yardsToGo : null;
+    const fdPx = fdX !== null && fdX <= win.xMax ? mapX(fdX) : null;
 
     // Defs: clipPath + arrowheads
     const defs = svgEl("defs", null, svgElTarget);
@@ -623,18 +894,7 @@
     }, defs);
     svgEl("path", { d: "M 0 1 L 8.5 5 L 0 9 z", fill: "#f87171", opacity: "0.9" }, blitzMarker);
 
-    const outlierMarker = svgEl("marker", {
-      id: "diagOutlierArrow",
-      viewBox: "0 0 10 10",
-      refX: "7",
-      refY: "5",
-      markerWidth: "5.5",
-      markerHeight: "5.5",
-      orient: "auto",
-    }, defs);
-    svgEl("path", { d: "M 0 1.5 L 8 5 L 0 8.5 z", fill: "#f59e0b", opacity: "0.82" }, outlierMarker);
-
-    // Outer frame background (dark film room surround)
+    // Outer frame background
     svgEl("rect", {
       x: 0,
       y: 0,
@@ -652,7 +912,6 @@
       fill: "#173c2a",
     }, svgElTarget);
 
-    // Turf stripes (every 5 yards)
     const fieldLayer = svgEl("g", { "clip-path": "url(#diagFieldClip)" }, svgElTarget);
     const startYard = Math.floor(win.xMin / 5) * 5;
     const endYard = Math.ceil(win.xMax / 5) * 5;
@@ -672,7 +931,6 @@
       }
     }
 
-    // 5-yard vertical lines & hash marks
     for (let yx = startYard; yx <= endYard; yx += 5) {
       const px = mapX(yx);
       svgEl("line", {
@@ -685,7 +943,6 @@
       }, fieldLayer);
     }
 
-    // Subtle 1-yard hash ticks along the two hash rows
     const hTopY = mapY(-HASH_OFFSET);
     const hBotY = mapY(HASH_OFFSET);
     for (let yx = Math.ceil(win.xMin); yx <= Math.floor(win.xMax); yx += 1) {
@@ -703,7 +960,6 @@
       });
     }
 
-    // Top/bottom sideline boundaries
     svgEl("rect", {
       x: FIELD_PAD_L,
       y: FIELD_PAD_T,
@@ -714,7 +970,7 @@
       "stroke-width": "2",
     }, svgElTarget);
 
-    // Yard line labels (top & bottom margins)
+    // Yard line labels (bottom margin)
     if (options.showLabels) {
       for (let yx = startYard; yx <= endYard; yx += 5) {
         const px = mapX(yx);
@@ -722,8 +978,9 @@
         const rel = yx - losX;
         const lbl = rel === 0 ? "LOS" : (rel > 0 ? `+${rel}` : `${rel}`);
         const tBot = svgEl("text", {
+          class: "axisLabel",
           x: px.toFixed(1),
-          y: (VIEW_H - 12).toFixed(1),
+          y: (VIEW_H - 14).toFixed(1),
           "text-anchor": "middle",
           fill: rel === 0 ? "#60a5fa" : "rgba(244, 241, 230, 0.65)",
           "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -747,74 +1004,225 @@
       "stroke-opacity": "0.9",
     }, fieldLayer);
 
-    // Yellow first-down line (only when yardsToGo is present and valid)
-    if (yardsToGo !== null) {
-      const fdX = losX + yardsToGo;
-      if (fdX <= win.xMax) {
-        const fdPx = mapX(fdX);
-        svgEl("line", {
-          x1: fdPx.toFixed(1),
-          y1: FIELD_PAD_T,
-          x2: fdPx.toFixed(1),
-          y2: FIELD_PAD_T + PLOT_H,
-          stroke: "#FFD400",
-          "stroke-width": "2.2",
-          "stroke-opacity": "0.85",
-        }, fieldLayer);
-        if (options.showLabels) {
-          const fdLbl = svgEl("text", {
-            x: fdPx.toFixed(1),
-            y: (FIELD_PAD_T - 10).toFixed(1),
-            "text-anchor": "middle",
-            fill: "#FFD400",
-            "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace",
-            "font-size": "10",
-            "font-weight": "700",
-          }, svgElTarget);
-          fdLbl.textContent = "1ST";
-        }
+    // Yellow first-down line
+    if (fdPx !== null) {
+      svgEl("line", {
+        x1: fdPx.toFixed(1),
+        y1: FIELD_PAD_T,
+        x2: fdPx.toFixed(1),
+        y2: FIELD_PAD_T + PLOT_H,
+        stroke: "#FFD400",
+        "stroke-width": "2.2",
+        "stroke-opacity": "0.85",
+      }, fieldLayer);
+      if (options.showLabels) {
+        const fdLbl = svgEl("text", {
+          class: "axisLabel",
+          x: fdPx.toFixed(1),
+          y: (FIELD_PAD_T - 8).toFixed(1),
+          "text-anchor": "middle",
+          fill: "#FFD400",
+          "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace",
+          "font-size": "10",
+          "font-weight": "700",
+        }, svgElTarget);
+        fdLbl.textContent = "1ST";
       }
     }
 
-    // Apply display-only deterministic jitter for tightly overlapping trench players
+    // Display-only deterministic jitter for tightly overlapping trench players
     const jittered = applyDisplayJitter([...offPts, ...defPts]);
     const jOff = jittered.filter((p) => p.side === "off");
     const jDef = jittered.filter((p) => p.side === "def");
 
-    // Precompute pixel coordinates for offensive & inset defensive markers (used by both zones & markers)
-    const DEF_EDGE_PAD_PX = 14;
-    const offMarkers = jOff.map((p) => ({ p, cx: mapX(p.dx), cy: mapY(p.dy) }));
-    const defMarkers = jDef.map((p) => {
+    const computeMarker = (p) => {
       const rawCx = mapX(p.dx);
       const rawCy = mapY(p.dy);
-      const cx = clamp(rawCx, FIELD_PAD_L + DEF_EDGE_PAD_PX, FIELD_PAD_L + PLOT_W - DEF_EDGE_PAD_PX);
-      const cy = clamp(rawCy, FIELD_PAD_T + DEF_EDGE_PAD_PX, FIELD_PAD_T + PLOT_H - DEF_EDGE_PAD_PX);
+      const cx = clamp(rawCx, FIELD_PAD_L + EDGE_PAD, FIELD_PAD_L + PLOT_W - EDGE_PAD);
+      const cy = clamp(rawCy, FIELD_PAD_T + EDGE_PAD, FIELD_PAD_T + PLOT_H - EDGE_PAD);
       const isClamped = Math.abs(cx - rawCx) > 2 || Math.abs(cy - rawCy) > 2;
-      return { p, cx, cy, isClamped };
-    });
+      const clampEdge = !isClamped
+        ? null
+        : rawCx > cx + 2
+          ? "right"
+          : rawCx < cx - 2
+            ? "left"
+            : rawCy < cy - 2
+              ? "top"
+              : "bottom";
+      return { p, cx, cy, rawCx, rawCy, isClamped, clampEdge, r: 10 };
+    };
 
-    // Zones layer (under players & routes)
+    const offMarkers = jOff.map(computeMarker);
+    const defMarkers = jDef.map(computeMarker);
+    const clampedCount = [...offMarkers, ...defMarkers].filter((m) => m.isClamped).length;
+
+    // Zones & coverage annotations layer
     if (options.showZones) {
       const zoneLayer = svgEl("g", { class: "diag-zones" }, fieldLayer);
-      renderZones(zoneLayer, mapX, mapY, losX, win, covKey, geom.outlierDepth, fdX, [...offMarkers, ...defMarkers], options.showLabels);
+      const zones = getCoverageZones(covKey, losX, win);
+      const dash = geom.outlierDepth ? "4,3" : "6,4";
+      const strokeCol = geom.outlierDepth ? "#f59e0b" : "#93c5fd";
+      const strokeOp = geom.outlierDepth ? "0.78" : "0.62";
+
+      for (const z of zones) {
+        const g = svgEl("g", {
+          class: "diag-zone",
+          "data-zone-id": z.id,
+          "data-coverage": z.coverage,
+          "data-kind": z.kind,
+        }, zoneLayer);
+
+        const rx0 = mapX(z.x0);
+        const rx1 = mapX(z.x1);
+        const ry0 = mapY(z.y0);
+        const ry1 = mapY(z.y1);
+        const x = Math.min(rx0, rx1);
+        const y = Math.min(ry0, ry1);
+        const w = Math.max(4, Math.abs(rx1 - rx0));
+        const h = Math.max(4, Math.abs(ry1 - ry0));
+
+        svgEl("rect", {
+          x: x.toFixed(1),
+          y: y.toFixed(1),
+          width: w.toFixed(1),
+          height: h.toFixed(1),
+          rx: 8,
+          ry: 8,
+          fill: z.kind === "deep" ? "#3b82f6" : "#38bdf8",
+          "fill-opacity": "0.18",
+          stroke: strokeCol,
+          "stroke-opacity": strokeOp,
+          "stroke-width": geom.outlierDepth ? "1.4" : "1.2",
+          "stroke-dasharray": dash,
+        }, g);
+      }
+
+      if (options.showLabels && zones.length > 0) {
+        const placedLabels = layoutZoneLabels(zones, {
+          mapX,
+          mapY,
+          plotBounds: { x: FIELD_PAD_L, y: FIELD_PAD_T, width: PLOT_W, height: PLOT_H },
+          firstDownPx: fdPx,
+          playerMarkers: [...offMarkers, ...defMarkers],
+          compact: options.compact,
+        });
+
+        for (const lbl of placedLabels) {
+          const t = svgEl("text", {
+            class: "zoneLabel",
+            "data-zone-id": lbl.zoneId,
+            x: lbl.x.toFixed(1),
+            y: lbl.y.toFixed(1),
+            "text-anchor": "middle",
+            fill: geom.outlierDepth ? "#fde68a" : "#dbeafe",
+            "font-family": "system-ui, -apple-system, sans-serif",
+            "font-size": String(lbl.fontSize),
+            "font-weight": "700",
+            "letter-spacing": "0.06em",
+            opacity: "0.96",
+            stroke: "#0d1b14",
+            "stroke-width": "3.2",
+            "stroke-linejoin": "round",
+            "paint-order": "stroke",
+          }, zoneLayer);
+          t.textContent = lbl.text;
+        }
+      }
+
+      // Coverage annotations (Cover-0 blitz arrows / man links / label, Cover-1 man links)
+      const annotations = getCoverageAnnotations(covKey, losX, win, jOff, jDef);
+      for (const ann of annotations) {
+        if (ann.type === "blitz") {
+          svgEl("line", {
+            class: "diag-blitz-arrow",
+            x1: mapX(ann.from.x).toFixed(1),
+            y1: mapY(ann.from.y).toFixed(1),
+            x2: mapX(ann.to.x).toFixed(1),
+            y2: mapY(ann.to.y).toFixed(1),
+            stroke: "#f87171",
+            "stroke-width": "2.2",
+            "stroke-opacity": "0.86",
+            "marker-end": "url(#diagBlitzArrow)",
+          }, zoneLayer);
+        } else if (ann.type === "man-link") {
+          svgEl("line", {
+            class: "diag-man-link",
+            x1: mapX(ann.from.x).toFixed(1),
+            y1: mapY(ann.from.y).toFixed(1),
+            x2: mapX(ann.to.x).toFixed(1),
+            y2: mapY(ann.to.y).toFixed(1),
+            stroke: "rgba(248, 113, 113, 0.45)",
+            "stroke-width": "1.2",
+            "stroke-dasharray": "3,3",
+          }, zoneLayer);
+        } else if (ann.type === "man-label" && options.showLabels) {
+          const ml = svgEl("text", {
+            class: "zoneLabel",
+            x: mapX(ann.x).toFixed(1),
+            y: mapY(ann.y).toFixed(1),
+            "text-anchor": "middle",
+            fill: "#fca5a5",
+            "font-family": "system-ui, -apple-system, sans-serif",
+            "font-size": options.compact ? "10" : "11.5",
+            "font-weight": "800",
+            "letter-spacing": "0.08em",
+            stroke: "#0d1b14",
+            "stroke-width": "3.2",
+            "stroke-linejoin": "round",
+            "paint-order": "stroke",
+          }, zoneLayer);
+          ml.textContent = options.compact ? ann.compactLabel : ann.label;
+        }
+      }
     }
 
-    // Routes layer (at most 3 curved stems for wide/slot receivers)
+    // Routes layer
     if (options.showRoutes) {
       const routeLayer = svgEl("g", { class: "diag-routes" }, fieldLayer);
       renderRoutes(routeLayer, mapX, mapY, jOff, losX);
     }
 
-    // Player markers layer (clipped to field frame; outliers inset by 14px so they never clip)
+    // Player markers layer
     const markerLayer = svgEl("g", { class: "diag-players", "clip-path": "url(#diagFieldClip)" }, svgElTarget);
 
-    // Offense: yellow circle outline (r=8.5, stroke-width=2.2, dark fill) — NO digit 0 inside!
-    jOff.forEach((p) => {
-      const cx = mapX(p.dx);
-      const cy = mapY(p.dy);
-      const g = svgEl("g", { class: "diag-player diag-off" }, markerLayer);
+    function drawOutwardTick(parent, cx, cy, edge) {
+      if (!edge) return;
+      let pts = "";
+      if (edge === "right") pts = `${cx + 12},${cy - 3.5} ${cx + 16},${cy} ${cx + 12},${cy + 3.5}`;
+      else if (edge === "left") pts = `${cx - 12},${cy - 3.5} ${cx - 16},${cy} ${cx - 12},${cy + 3.5}`;
+      else if (edge === "top") pts = `${cx - 3.5},${cy - 12} ${cx},${cy - 16} ${cx + 3.5},${cy - 12}`;
+      else if (edge === "bottom") pts = `${cx - 3.5},${cy + 12} ${cx},${cy + 16} ${cx + 3.5},${cy + 12}`;
+      if (pts) {
+        svgEl("polygon", {
+          points: pts,
+          fill: "#f59e0b",
+          opacity: "0.9",
+        }, parent);
+      }
+    }
+
+    // Offense: yellow circle outline
+    offMarkers.forEach(({ p, cx, cy, isClamped, clampEdge }) => {
+      const g = svgEl("g", {
+        class: "diag-player diag-off",
+        "data-clamped": isClamped ? "true" : undefined,
+      }, markerLayer);
       const title = svgEl("title", null, g);
-      title.textContent = `Offense (${p.x.toFixed(1)}, ${p.y.toFixed(1)} yd)${p.role ? " · " + p.role : ""}`;
+      title.textContent = `Offense (${p.x.toFixed(1)}, ${p.y.toFixed(1)} yd)${p.role ? " · " + p.role : ""}${isClamped ? ` [inset: mapped x=${p.x.toFixed(1)}]` : ""}`;
+
+      if (isClamped) {
+        svgEl("circle", {
+          cx: cx.toFixed(1),
+          cy: cy.toFixed(1),
+          r: "11.5",
+          fill: "none",
+          stroke: "#f59e0b",
+          "stroke-width": "1.4",
+          "stroke-dasharray": "2,2",
+        }, g);
+        drawOutwardTick(g, cx, cy, clampEdge);
+      }
 
       svgEl("circle", {
         cx: cx.toFixed(1),
@@ -848,11 +1256,14 @@
       }
     });
 
-    // Defense: chalk crisp X (stroke-width=2.4) inside subtle dark halo circle
-    defMarkers.forEach(({ p, cx, cy, isClamped }) => {
-      const g = svgEl("g", { class: "diag-player diag-def" }, markerLayer);
+    // Defense: chalk crisp X inside subtle dark halo circle
+    defMarkers.forEach(({ p, cx, cy, isClamped, clampEdge }) => {
+      const g = svgEl("g", {
+        class: "diag-player diag-def",
+        "data-clamped": isClamped ? "true" : undefined,
+      }, markerLayer);
       const title = svgEl("title", null, g);
-      title.textContent = `Defense (${p.x.toFixed(1)}, ${p.y.toFixed(1)} yd)${isClamped ? " [clamped to window]" : ""}`;
+      title.textContent = `Defense (${p.x.toFixed(1)}, ${p.y.toFixed(1)} yd)${isClamped ? ` [inset: mapped x=${p.x.toFixed(1)}]` : ""}`;
 
       svgEl("circle", {
         cx: cx.toFixed(1),
@@ -864,6 +1275,10 @@
         "stroke-width": isClamped ? "1.6" : "1",
         "stroke-dasharray": isClamped ? "2,2" : null,
       }, g);
+
+      if (isClamped) {
+        drawOutwardTick(g, cx, cy, clampEdge);
+      }
 
       const arm = 5.4;
       svgEl("line", {
@@ -886,31 +1301,34 @@
       }, g);
     });
 
-    // Subtle top-left legend chip for route disclaimer when routes shown
+    // Top margin route note (left-aligned)
     if (options.showRoutes && options.showLabels) {
       const note = svgEl("text", {
-        x: FIELD_PAD_L + 4,
-        y: 18,
-        fill: "rgba(255, 212, 0, 0.78)",
+        class: "noteLabel",
+        x: FIELD_PAD_L + 2,
+        y: 22,
+        fill: "rgba(255, 212, 0, 0.82)",
         "font-family": "system-ui, -apple-system, sans-serif",
         "font-size": "10",
         "font-weight": "600",
       }, svgElTarget);
-      note.textContent = "Dashed yellow: possible route families, not actual routes";
+      note.textContent = "Dashed yellow: possible route families";
     }
 
-    // Subtle top-right SVG warning pill when homography outlier > 22 yd
-    if (geom.outlierDepth) {
-      const pillText = "Homography outlier >22 yd — zones clamped";
-      const pillW = 256;
+    // Top margin outlier chip (right-aligned, NO diagonal leader crossing zones)
+    if (geom.outlierDepth || clampedCount > 0) {
+      const pillText = geom.deepOutlierCount === 1
+        ? "Homography outlier >22 yd · inset X"
+        : "Homography outliers inset at crop edge";
+      const pillW = estimateTextWidth(pillText, 10, null) + 18;
       const pillH = 20;
       const pillX = VIEW_W - FIELD_PAD_R - pillW;
-      const pillY = 8;
+      const pillY = 10;
       svgEl("rect", {
-        x: pillX,
-        y: pillY,
-        width: pillW,
-        height: pillH,
+        x: pillX.toFixed(1),
+        y: pillY.toFixed(1),
+        width: pillW.toFixed(1),
+        height: pillH.toFixed(1),
         rx: 10,
         ry: 10,
         fill: "rgba(120, 53, 15, 0.88)",
@@ -918,8 +1336,9 @@
         "stroke-width": "1",
       }, svgElTarget);
       const pt = svgEl("text", {
-        x: pillX + pillW / 2,
-        y: pillY + 13.5,
+        class: "noteLabel",
+        x: (pillX + pillW / 2).toFixed(1),
+        y: (pillY + 13.5).toFixed(1),
         "text-anchor": "middle",
         fill: "#fef3c7",
         "font-family": "system-ui, -apple-system, sans-serif",
@@ -927,61 +1346,6 @@
         "font-weight": "700",
       }, svgElTarget);
       pt.textContent = pillText;
-
-      // Subtle amber callout arrow from pill toward the clamped edge X marker
-      const outlierTarget = defMarkers
-        .filter((m) => m.isClamped)
-        .sort((a, b) => (b.p.x - losX) - (a.p.x - losX))[0]
-        || defMarkers
-          .filter((m) => m.p.x - losX > OUTLIER_DEPTH_YD)
-          .sort((a, b) => (b.p.x - losX) - (a.p.x - losX))[0];
-
-      if (outlierTarget) {
-        const startX = pillX + pillW - 18;
-        const startY = pillY + pillH;
-        const nearTop = outlierTarget.cy < FIELD_PAD_T + 36;
-        const endX = nearTop ? outlierTarget.cx - 12 : outlierTarget.cx;
-        const endY = nearTop ? outlierTarget.cy : outlierTarget.cy - 12.5;
-        const ctrlX = nearTop ? Math.min(startX, outlierTarget.cx - 28) : Math.max(startX, outlierTarget.cx);
-        const ctrlY = nearTop ? Math.max(startY + 10, outlierTarget.cy - 6) : startY + (endY - startY) * 0.45;
-        svgEl("path", {
-          d: `M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`,
-          fill: "none",
-          stroke: "#f59e0b",
-          "stroke-width": "1.35",
-          "stroke-dasharray": "3,2.5",
-          "stroke-opacity": "0.75",
-          "marker-end": "url(#diagOutlierArrow)",
-        }, svgElTarget);
-      }
-    }
-
-    // Equal-scale honesty caption when X is stretched relative to Y
-    if (isAnisotropic) {
-      const scaleNote = "Not to 1:1 scale (X stretched for legibility)";
-      const snW = 236;
-      const snH = 17;
-      const snX = FIELD_PAD_L + PLOT_W - snW - 6;
-      const snY = FIELD_PAD_T + PLOT_H - snH - 6;
-      svgEl("rect", {
-        x: snX.toFixed(1),
-        y: snY.toFixed(1),
-        width: snW,
-        height: snH,
-        rx: 4,
-        ry: 4,
-        fill: "rgba(13, 27, 20, 0.78)",
-      }, svgElTarget);
-      const st = svgEl("text", {
-        x: (snX + snW - 6).toFixed(1),
-        y: (snY + 12).toFixed(1),
-        "text-anchor": "end",
-        fill: "rgba(244, 241, 230, 0.74)",
-        "font-family": "system-ui, -apple-system, sans-serif",
-        "font-size": "9.5",
-        "font-weight": "500",
-      }, svgElTarget);
-      st.textContent = scaleNote;
     }
 
     return {
@@ -1000,6 +1364,7 @@
       showZones: o.showZones !== undefined ? Boolean(o.showZones) : layers.zones !== false,
       showRoutes: o.showRoutes !== undefined ? Boolean(o.showRoutes) : layers.routes !== false,
       showLabels: o.showLabels !== undefined ? Boolean(o.showLabels) : layers.labels !== false,
+      compact: Boolean(o.compact),
     });
   }
 
@@ -1007,7 +1372,21 @@
     checkShellCoherence,
     checkGeometryValidity,
     computeFieldWindow,
+    getCoverageZones,
+    getCoverageAnnotations,
+    layoutZoneLabels,
     renderDiagramSvg,
     render,
+    constants: {
+      VIEW_W,
+      VIEW_H,
+      FIELD_PAD_L,
+      FIELD_PAD_R,
+      FIELD_PAD_T,
+      FIELD_PAD_B,
+      PLOT_W,
+      PLOT_H,
+      OUTLIER_DEPTH_YD,
+    },
   };
 })(typeof window !== "undefined" ? window : globalThis);

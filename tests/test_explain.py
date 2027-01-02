@@ -116,7 +116,8 @@ def testPerClassBaseRatesSumToOne():
   from src.exportStaticVisualizer import PER_CLASS_BASE_RATES
 
   assert len(PER_CLASS_BASE_RATES) > 0
-  for target, rates in PER_CLASS_BASE_RATES.items():
+  for target, entry in PER_CLASS_BASE_RATES.items():
+    rates=entry["rates"] if isinstance(entry, dict) and "rates" in entry else entry
     total=sum(rates.values())
     assert abs(total - 1.0) <= 0.002, f"{target} base rates sum to {total:.4f}, expected 1.0 ± 0.002"
 

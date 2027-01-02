@@ -1,0 +1,16 @@
+{
+  "assetContentHash": "05b13e96ec9def9aceb8229074e65eca5dde0df118fd00dec2d9d89fb7d66a75",
+  "assetVersion": "05b13e96ec9d",
+  "assets": [
+    "index.html",
+    "visualizer/app.js",
+    "visualizer/diagram.js",
+    "visualizer/state.js",
+    "visualizer/style.css"
+  ],
+  "dataContentHash": "47d91e20cdaf898ccbc037daa1d020aee2831a54132d6001a30aec7ec943a3c9",
+  "dataSha256": "6a2695000f9a685accb427c3afca5d55d54f51b117c69d541c2c5b8a1a4fab22",
+  "releaseId": "part11-a65b5cb9bc6d",
+  "schemaVersion": 2,
+  "sourceCommit": null
+}
