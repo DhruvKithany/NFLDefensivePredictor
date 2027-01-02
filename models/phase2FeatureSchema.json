@@ -1,0 +1,1078 @@
+{
+  "schema_version": "1.0.0",
+  "source_code": "src/phase2Features.py",
+  "source_bundle": "models/phase2Bundle.joblib",
+  "source_metrics": "models/phase2Metrics.json",
+  "ontology_doc": "docs/COVERAGE_LABEL_ONTOLOGY.md",
+  "feature_count": 50,
+  "coordinate_frame": {
+    "x_axis": "longitudinal yards relative to LOS, positive downfield",
+    "y_axis": "lateral yards relative to ball/field center",
+    "attack_direction_handling": "left-directed plays mirrored via (120.0 - x, 53.333 - y) in normalizePlayCoords",
+    "offense_ol_box": "x >= -2.5 and |y| <= 5.5 yards",
+    "defense_dl_box": "x <= 2.5 and |y| <= 6.0 yards",
+    "defense_tackle_box": "x <= 5.0 and |y| <= 6.5 yards"
+  },
+  "missing_handling_summary": "Slot coordinate features (offSkillX/Y_0..5, defBackX/Y_0..7) emit NaN when absent for native LightGBM missing-branch handling. Aggregate features emit numeric fallbacks (0.0, -1.0 for olMeanX, 1.2 for dlMeanX).",
+  "bundle_heads": {
+    "shell": {
+      "classes": [
+        "Other",
+        "Single-High",
+        "Two-High"
+      ],
+      "num_classes": 3,
+      "model_type": "LGBMClassifier",
+      "subset_scope": "dropback",
+      "source_column": "pff_passCoverage",
+      "derivation": "src.phase2Features.deriveShellLabel",
+      "label_semantics": "played_post_snap",
+      "tautology_warning": false,
+      "tautology_note": null
+    },
+    "manZone": {
+      "classes": [
+        "Man",
+        "Other",
+        "Zone"
+      ],
+      "num_classes": 3,
+      "model_type": "LGBMClassifier",
+      "subset_scope": "dropback",
+      "source_column": "pff_manZone",
+      "derivation": "fillna('Other').astype(str)",
+      "label_semantics": "played_post_snap",
+      "tautology_warning": false,
+      "tautology_note": null
+    },
+    "coverage": {
+      "classes": [
+        "Cover-0",
+        "Cover-1",
+        "Cover-2",
+        "Cover-3",
+        "Cover-6",
+        "Other",
+        "Quarters"
+      ],
+      "num_classes": 7,
+      "model_type": "LGBMClassifier",
+      "subset_scope": "dropback",
+      "source_column": "pff_passCoverage",
+      "derivation": "src.phase1Features.mapCoverageGroup",
+      "label_semantics": "played_post_snap",
+      "tautology_warning": false,
+      "tautology_note": null
+    },
+    "blitz": {
+      "classes": [
+        "NoBlitz",
+        "Blitz"
+      ],
+      "num_classes": 2,
+      "model_type": "LGBMClassifier",
+      "subset_scope": "dropback",
+      "source_column": "player_play.wasInitialPassRusher",
+      "derivation": "int(sum(wasInitialPassRusher) >= 5)",
+      "label_semantics": "played_post_snap",
+      "tautology_warning": false,
+      "tautology_note": null
+    },
+    "runBox": {
+      "classes": [
+        "Heavy(8+)",
+        "Light(<=6)",
+        "Standard(7)"
+      ],
+      "num_classes": 3,
+      "model_type": "LGBMClassifier",
+      "subset_scope": "run",
+      "source_column": "cleanAllFeats.boxCount",
+      "derivation": "Light(<=6) if boxCount<=6, Standard(7) if boxCount==7, else Heavy(8+)",
+      "label_semantics": "pre_snap_derived_from_input_feature",
+      "tautology_warning": true,
+      "tautology_note": "Target is deterministically derived from clean boxCount, which is itself an input feature. Clean test accuracy is ~1.0 (tautology); meaningful only as a noisy-input robustness head."
+    },
+    "runFront": {
+      "classes": [
+        "3-Down",
+        "4-Down",
+        "5-Down"
+      ],
+      "num_classes": 3,
+      "model_type": "LGBMClassifier",
+      "subset_scope": "run",
+      "source_column": "cleanAllFeats.dlCount",
+      "derivation": "src.phase2Features.deriveFrontLabel(dlCount, boxCount)",
+      "label_semantics": "pre_snap_derived_from_input_feature",
+      "tautology_warning": true,
+      "tautology_note": "Target is deterministically derived from clean dlCount (deriveFrontLabel accepts boxCount in signature but branches only on dlCount), which is itself an input feature. Clean test accuracy is ~1.0 (tautology)."
+    }
+  },
+  "features": [
+    {
+      "index": 0,
+      "name": "olCount",
+      "group": "offensive_line",
+      "dtype": "float64",
+      "unit": "count",
+      "missing_policy": "0.0 when no offense players or no OL detected",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Count of offense players with x >= -2.5 and |y| <= 5.5 yards."
+    },
+    {
+      "index": 1,
+      "name": "olMeanX",
+      "group": "offensive_line",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "-1.0 when no OL detected",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Mean canonical x coordinate of offensive line players."
+    },
+    {
+      "index": 2,
+      "name": "olWidthY",
+      "group": "offensive_line",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when fewer than 2 OL detected",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Lateral span (max y - min y) of offensive line players."
+    },
+    {
+      "index": 3,
+      "name": "olStdY",
+      "group": "offensive_line",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when fewer than 2 OL detected",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Lateral standard deviation of offensive line players."
+    },
+    {
+      "index": 4,
+      "name": "offSkillX_0",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 1 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of offensive skill slot 0, sorted by (relY, relX)."
+    },
+    {
+      "index": 5,
+      "name": "offSkillY_0",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 1 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of offensive skill slot 0, sorted by (relY, relX)."
+    },
+    {
+      "index": 6,
+      "name": "offSkillX_1",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 2 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of offensive skill slot 1, sorted by (relY, relX)."
+    },
+    {
+      "index": 7,
+      "name": "offSkillY_1",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 2 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of offensive skill slot 1, sorted by (relY, relX)."
+    },
+    {
+      "index": 8,
+      "name": "offSkillX_2",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 3 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of offensive skill slot 2, sorted by (relY, relX)."
+    },
+    {
+      "index": 9,
+      "name": "offSkillY_2",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 3 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of offensive skill slot 2, sorted by (relY, relX)."
+    },
+    {
+      "index": 10,
+      "name": "offSkillX_3",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 4 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of offensive skill slot 3, sorted by (relY, relX)."
+    },
+    {
+      "index": 11,
+      "name": "offSkillY_3",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 4 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of offensive skill slot 3, sorted by (relY, relX)."
+    },
+    {
+      "index": 12,
+      "name": "offSkillX_4",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 5 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of offensive skill slot 4, sorted by (relY, relX)."
+    },
+    {
+      "index": 13,
+      "name": "offSkillY_4",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 5 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of offensive skill slot 4, sorted by (relY, relX)."
+    },
+    {
+      "index": 14,
+      "name": "offSkillX_5",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 6 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of offensive skill slot 5, sorted by (relY, relX)."
+    },
+    {
+      "index": 15,
+      "name": "offSkillY_5",
+      "group": "offensive_skill",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 6 offensive skill players exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of offensive skill slot 5, sorted by (relY, relX)."
+    },
+    {
+      "index": 16,
+      "name": "offMaxSplitLeft",
+      "group": "offensive_spread",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no offense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Minimum offense y clamped to [-26.6, 26.6] yards."
+    },
+    {
+      "index": 17,
+      "name": "offMaxSplitRight",
+      "group": "offensive_spread",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no offense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Maximum offense y clamped to [-26.6, 26.6] yards."
+    },
+    {
+      "index": 18,
+      "name": "offSpreadWidth",
+      "group": "offensive_spread",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no offense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Lateral offense spread width capped at 53.3 yards."
+    },
+    {
+      "index": 19,
+      "name": "offBackfieldCount",
+      "group": "offensive_spread",
+      "dtype": "float64",
+      "unit": "count",
+      "missing_policy": "0.0 when no offense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Count of offense players with x < -3.0 yards."
+    },
+    {
+      "index": 20,
+      "name": "dlCount",
+      "group": "defensive_line",
+      "dtype": "float64",
+      "unit": "count",
+      "missing_policy": "0.0 when no defense players or no DL detected",
+      "tautology_flags": [
+        "runFront"
+      ],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "occlusion_sensitive"
+      ],
+      "description": "Count of defense players with x <= 2.5 and |y| <= 6.0 yards. Directly determines runFront target on clean coordinates."
+    },
+    {
+      "index": 21,
+      "name": "dlMeanX",
+      "group": "defensive_line",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "1.2 when no DL detected",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "occlusion_sensitive"
+      ],
+      "description": "Mean canonical x coordinate of defensive line players."
+    },
+    {
+      "index": 22,
+      "name": "dlWidthY",
+      "group": "defensive_line",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when fewer than 2 DL detected",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "occlusion_sensitive"
+      ],
+      "description": "Lateral span (max y - min y) of defensive line players."
+    },
+    {
+      "index": 23,
+      "name": "dlStdY",
+      "group": "defensive_line",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when fewer than 2 DL detected",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "occlusion_sensitive"
+      ],
+      "description": "Lateral standard deviation of defensive line players."
+    },
+    {
+      "index": 24,
+      "name": "defBackX_0",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 1 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 0, sorted by (relX, relY)."
+    },
+    {
+      "index": 25,
+      "name": "defBackY_0",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 1 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 0, sorted by (relX, relY)."
+    },
+    {
+      "index": 26,
+      "name": "defBackX_1",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 2 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 1, sorted by (relX, relY)."
+    },
+    {
+      "index": 27,
+      "name": "defBackY_1",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 2 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 1, sorted by (relX, relY)."
+    },
+    {
+      "index": 28,
+      "name": "defBackX_2",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 3 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 2, sorted by (relX, relY)."
+    },
+    {
+      "index": 29,
+      "name": "defBackY_2",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 3 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 2, sorted by (relX, relY)."
+    },
+    {
+      "index": 30,
+      "name": "defBackX_3",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 4 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 3, sorted by (relX, relY)."
+    },
+    {
+      "index": 31,
+      "name": "defBackY_3",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 4 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 3, sorted by (relX, relY)."
+    },
+    {
+      "index": 32,
+      "name": "defBackX_4",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 5 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 4, sorted by (relX, relY)."
+    },
+    {
+      "index": 33,
+      "name": "defBackY_4",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 5 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 4, sorted by (relX, relY)."
+    },
+    {
+      "index": 34,
+      "name": "defBackX_5",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 6 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 5, sorted by (relX, relY)."
+    },
+    {
+      "index": 35,
+      "name": "defBackY_5",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 6 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 5, sorted by (relX, relY)."
+    },
+    {
+      "index": 36,
+      "name": "defBackX_6",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 7 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 6, sorted by (relX, relY)."
+    },
+    {
+      "index": 37,
+      "name": "defBackY_6",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 7 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 6, sorted by (relX, relY)."
+    },
+    {
+      "index": 38,
+      "name": "defBackX_7",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 8 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical x coordinate of defender back/LB slot 7, sorted by (relX, relY)."
+    },
+    {
+      "index": 39,
+      "name": "defBackY_7",
+      "group": "defensive_back_lb",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "NaN when fewer than 8 non-DL defenders exist (LightGBM native missing value)",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "sorting_instability"
+      ],
+      "description": "Canonical y coordinate of defender back/LB slot 7, sorted by (relX, relY)."
+    },
+    {
+      "index": 40,
+      "name": "boxCount",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "count",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [
+        "runBox"
+      ],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "occlusion_sensitive"
+      ],
+      "description": "Count of defense players with x <= 5.0 and |y| <= 6.5 yards. Directly determines runBox target on clean coordinates."
+    },
+    {
+      "index": 41,
+      "name": "safetyDepthMax",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Maximum canonical x depth across all defenders."
+    },
+    {
+      "index": 42,
+      "name": "safetyDepthMean2",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no defense players; equals safetyDepthMax when exactly 1 defender",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Mean canonical x depth of the 2 deepest defenders."
+    },
+    {
+      "index": 43,
+      "name": "deepCount8",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "count",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Count of defenders with x >= 8.0 yards."
+    },
+    {
+      "index": 44,
+      "name": "deepCount10",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "count",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Count of defenders with x >= 10.0 yards."
+    },
+    {
+      "index": 45,
+      "name": "cbWidthLeft",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Minimum canonical y across all defenders."
+    },
+    {
+      "index": 46,
+      "name": "cbWidthRight",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "lateral_shift",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Maximum canonical y across all defenders."
+    },
+    {
+      "index": 47,
+      "name": "defWidthTotal",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Total lateral span (cbWidthRight - cbWidthLeft) across all defenders."
+    },
+    {
+      "index": 48,
+      "name": "defAvgDepth",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "los_shift",
+        "off_by_five",
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip"
+      ],
+      "description": "Mean canonical x depth across all defenders."
+    },
+    {
+      "index": 49,
+      "name": "defStdDepth",
+      "group": "defensive_shell_box",
+      "dtype": "float64",
+      "unit": "yards",
+      "missing_policy": "0.0 when no defense players",
+      "tautology_flags": [],
+      "sensitivity_tags": [
+        "scale",
+        "footpoint_noise",
+        "dropout",
+        "team_flip",
+        "outlier_sensitive"
+      ],
+      "description": "Standard deviation of canonical x depth across all defenders."
+    }
+  ]
+}
