@@ -2,6 +2,7 @@
 const COVERAGE_OPTIONS = ["Cover-0", "Cover-1", "Cover-2", "Cover-3", "Cover-6", "Quarters"];
 const PLAY_OPTIONS = ["Deep Pass", "Play Action Pass", "Short Pass", "Inside Run", "Outside Run"];
 const VALID_VIEWS = ["frame", "diagram", "split"];
+const VALID_FILTERS = ["all", "real", "synthetic", "degraded"];
 
 const PER_CLASS_BASE_RATES = {
   isPass: {
@@ -104,6 +105,7 @@ const state = {
   outcomeRevealed: false,
   transientNotice: "",
   transientNoticeTimer: null,
+  exportStatusTimer: null,
   layers: {
     zones: true,
     routes: true,
@@ -150,6 +152,7 @@ const el = {
   rankedPlaysList: document.getElementById("rankedPlaysList"),
   covChips: document.getElementById("covChips"),
   exportPlayBtn: document.getElementById("exportPlayBtn"),
+  exportStatus: document.getElementById("exportStatus"),
   viewEvidenceBtn: document.getElementById("viewEvidenceBtn"),
   stageCaption: document.getElementById("stageCaption"),
   evidenceDrawer: document.getElementById("evidenceDrawer"),
@@ -270,6 +273,7 @@ function readHashState() {
       call: params.get("call") || "",
       cov: params.get("cov") || "",
       view: params.get("view") || "",
+      filter: params.get("filter") || "",
     };
   } catch {
     return {};
@@ -286,6 +290,9 @@ function writeHashState(mode = "replace") {
   params.set("play", getPlaySlug(state.currentData));
   if (state.selectedPlay) params.set("call", state.selectedPlay);
   if (state.selectedCov) params.set("cov", state.selectedCov);
+  if (state.railFilter && state.railFilter !== "all") {
+    params.set("filter", state.railFilter);
+  }
   const defaultView = getDefaultViewForPlay(state.currentData);
   if (state.userExplicitView && state.viewMode !== defaultView) {
     params.set("view", state.viewMode);
@@ -309,11 +316,13 @@ function applyHashState() {
   const raw = window.location.hash.replace(/^#/, "");
   if (raw === "") {
     state.userExplicitView = false;
+    state.railFilter = "all";
     renderPlay(0, { skipHash: true });
     return;
   }
   if (RESERVED_HASHES.has(raw)) return;
   const h = readHashState();
+  state.railFilter = VALID_FILTERS.includes(h.filter) ? h.filter : "all";
   const hasExplicitView = VALID_VIEWS.includes(h.view);
   if (hasExplicitView) {
     state.userExplicitView = true;
@@ -347,6 +356,7 @@ function applyHashState() {
       state.selectedCov = validCov;
       updateCoverageChipClasses();
     }
+    renderPlayRail();
     renderSvgDiagram();
     if (invalidPlayHash) {
       writeHashState("replace");
@@ -974,8 +984,7 @@ function stepFilteredPlay(dir) {
 }
 
 function setRailFilter(filterKey) {
-  const valid = ["all", "real", "synthetic", "degraded"];
-  state.railFilter = valid.includes(filterKey) ? filterKey : "all";
+  state.railFilter = VALID_FILTERS.includes(filterKey) ? filterKey : "all";
   const filtered = getFilteredPlayEntries();
   const currentInFiltered = filtered.some(({ idx }) => idx === state.currentIndex);
   if (filtered.length && !currentInFiltered) {
@@ -983,6 +992,7 @@ function setRailFilter(filterKey) {
     return;
   }
   renderPlayRail();
+  writeHashState("replace");
 }
 
 function formatFilmstripTitle(p, synthIndexMap) {
@@ -1485,12 +1495,15 @@ function renderEvidence(data) {
   const dc = ev.defenseConfidences || {};
   const errLabel = ev.mappingErrLabel || "2.877 yd mean / 6.312 yd p90";
 
+  const [blitzTopLabel] = getTopEntry(data.defensiveLook?.blitz);
+  const blitzLabel = blitzTopLabel && blitzTopLabel !== "—" ? blitzTopLabel : "Blitz";
+
   const rows = [
     ["Detected counts", ev.countsText || `${data.nOffense} offense, ${data.nDefense} defense`],
     ["Mapping method", ev.mappingMethod ? `${ev.mappingMethod} (${errLabel})` : errLabel],
     ["Detect / Field / Form", `${fmtPct(sc.detect)} / ${fmtPct(sc.fieldMap)} / ${fmtPct(sc.formation)}`],
     ["Shell / Man-Zone", `${fmtPct(dc.shell)} / ${fmtPct(dc.manZone)}`],
-    ["Coverage / Blitz", `${fmtPct(dc.coverage)} / ${fmtPct(dc.blitz)}`],
+    [`Coverage / ${blitzLabel}`, `${fmtPct(dc.coverage)} / ${fmtPct(dc.blitz)}`],
   ];
   el.evidenceList.innerHTML = rows.map(([k, v]) => `
     <div class="evItem"><span class="evKey">${escapeHtml(k)}</span><span class="evVal">${escapeHtml(v)}</span></div>
@@ -1633,6 +1646,17 @@ function exportCurrentPlaySnapshot() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (el.exportStatus) {
+    if (state.exportStatusTimer) {
+      clearTimeout(state.exportStatusTimer);
+      state.exportStatusTimer = null;
+    }
+    el.exportStatus.textContent = `Exported ${filename}`;
+    state.exportStatusTimer = setTimeout(() => {
+      if (el.exportStatus) el.exportStatus.textContent = "";
+      state.exportStatusTimer = null;
+    }, 3000);
+  }
 }
 
 function syncEvidenceDrawerAria() {
@@ -1754,6 +1778,21 @@ function bindEvents() {
     renderSvgDiagram();
   });
 
+  const skipLink = document.querySelector(".skipLink");
+  if (skipLink) {
+    skipLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      const target = document.getElementById("stagePanel");
+      if (target) {
+        if (!target.hasAttribute("tabindex")) {
+          target.setAttribute("tabindex", "-1");
+        }
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.focus({ preventScroll: true });
+      }
+    });
+  }
+
   const topLink = document.getElementById("top");
   if (topLink) {
     topLink.addEventListener("click", (e) => {
@@ -1829,6 +1868,7 @@ function bindEvents() {
 async function init() {
   bindEvents();
   const initialHash = readHashState();
+  state.railFilter = VALID_FILTERS.includes(initialHash.filter) ? initialHash.filter : "all";
   if (VALID_VIEWS.includes(initialHash.view)) {
     state.userExplicitView = true;
     setViewMode(initialHash.view, false);
@@ -1837,7 +1877,7 @@ async function init() {
   }
 
   try {
-    const resp = await fetch("visualizer/data.json?v=13");
+    const resp = await fetch("visualizer/data.json?v=14");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const payload = await resp.json();
     state.plays = payload.plays || [];
@@ -1861,6 +1901,7 @@ async function init() {
 
     let startIdx = 0;
     let invalidInitialPlay = false;
+    const filteredInitial = getFilteredPlayEntries();
     if (initialHash.play) {
       const found = findPlayIndex(initialHash.play);
       if (found >= 0) {
@@ -1868,13 +1909,15 @@ async function init() {
       } else {
         invalidInitialPlay = true;
       }
+    } else if (filteredInitial.length) {
+      startIdx = filteredInitial[0].idx;
     }
 
     selectPlay(startIdx, {
       call: initialHash.call,
       cov: initialHash.cov,
       skipScroll: true,
-      skipHash: !initialHash.play && !invalidInitialPlay,
+      skipHash: !initialHash.play && !invalidInitialPlay && state.railFilter === "all",
       hashMode: "replace",
     });
 

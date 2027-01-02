@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="visualizer/style.css?v=13" />
+  <link rel="stylesheet" href="visualizer/style.css?v=14" />
 </head>
 <body>
   <a class="skipLink" href="#stagePanel">Skip to film stage</a>
@@ -227,6 +227,7 @@
         <div class="inspectorFooterActions">
           <button type="button" class="ctrlBtn evidenceJumpBtn" id="viewEvidenceBtn">View Evidence ↓</button>
           <button type="button" class="ctrlBtn exportBtn" id="exportPlayBtn">Export Snapshot JSON</button>
+          <span class="copyStatus" id="exportStatus" aria-live="polite"></span>
         </div>
       </div>
     </aside>
@@ -276,7 +277,7 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
     </div>
   </footer>
 
-  <script src="visualizer/diagram.js?v=11"></script>
-  <script src="visualizer/app.js?v=11"></script>
+  <script src="visualizer/diagram.js?v=14"></script>
+  <script src="visualizer/app.js?v=14"></script>
 </body>
 </html>
