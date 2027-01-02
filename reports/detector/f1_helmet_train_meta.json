@@ -1,0 +1,23 @@
+{
+  "batch": 16,
+  "checkpointId": "detector_part17_f1_helmet_yolov8n_setb_s20270102",
+  "cpuLimited": true,
+  "datasetYaml": "data/processed/kaggle_set_b/helmet_stills_yolo/helmet_stills.yaml",
+  "device": "cpu",
+  "epochs": 8,
+  "imgsz": 640,
+  "initWeights": "yolov8n.pt",
+  "initWeightsSha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+  "licenseNote": "AGPL-3.0 obligations via Ultralytics; Kaggle Set B Competition-Use Only terms apply.",
+  "schemaVersion": 1,
+  "seed": 20270102,
+  "task": "1-class on-field helmet detection (head boxes; NOT full-body player detection)",
+  "testGoldTouched": false,
+  "trainSplitUsed": "train (413 imgs / 8110 boxes / 361 groups)",
+  "trainingElapsedSec": 1114.98,
+  "valSplitUsed": "val (73 imgs / 1444 boxes / 60 groups)",
+  "weightsBytes": 6477802,
+  "weightsPathLocalOnly": "artifacts/kaggle_set_b/weights_local_only/setb_helmet_yolov8n.pt",
+  "weightsRedistribution": "not_published_pending_terms_review",
+  "weightsSha256": "8fd5e18dd0278a901445d0c63c491706ad08e9f3c808866bb0dbcf4f18e12af6"
+}

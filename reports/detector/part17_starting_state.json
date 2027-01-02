@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2027-01-02T07:34:00Z",
+  "repo": "DhruvKithany/NFLDefensivePredictor",
+  "branch": "part17/setb-integration",
+  "startingCommit": "c5245b23c22192dfd51a3365362b6c080966c7c9",
+  "startingCommitShort": "c5245b2",
+  "liveReleaseId": "part16-3ee5715576d9",
+  "liveAssetVersion": "5e2419545298",
+  "liveDataSha256Prefix": "d43ff7e8fd68",
+  "baselineTests": {
+    "pytestPassed": 94,
+    "pytestModules": 16,
+    "nodePassed": 34,
+    "nodeState": 26,
+    "nodeDiagram": 8
+  },
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "diskFreeBytes": 113980485632,
+    "diskFreeGiB": 106.15,
+    "cudaAvailable": false,
+    "device": "cpu",
+    "packages": {
+      "kaggle": "2.2.5",
+      "pandas": "3.1.1",
+      "numpy": "2.5.5",
+      "cv2": "5.1.0",
+      "PIL": "13.0.0",
+      "ultralytics": "8.4.219",
+      "torch": "2.15.0+cpu",
+      "lightgbm": "4.7.0",
+      "sklearn": "1.9.1",
+      "scipy": "1.18.1",
+      "fastapi": "0.165.0"
+    }
+  },
+  "models": {
+    "gridiron_yolov8.pt": {
+      "bytes": 52035979,
+      "sha256": "91e595278110e652f785247ca0a05c1bda05961970b43c466f7e86b5b90b9622",
+      "classes": {
+        "0": "defense",
+        "1": "oline",
+        "2": "qb",
+        "3": "ref",
+        "4": "running_back",
+        "5": "tight_end",
+        "6": "wide_receiver"
+      }
+    },
+    "setA_detector.pt": {
+      "bytes": 6464234,
+      "sha256": "1bfec06e94f3bdd89b1a5d6e385704440dd893552bb866f309df62f7c98e94cf",
+      "classes": {
+        "0": "offense",
+        "1": "defense"
+      }
+    },
+    "yolov8n.pt": {
+      "bytes": 6549796,
+      "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+      "classesNote": "COCO 80 classes (0: person)"
+    },
+    "phase1Bundle.joblib": {
+      "bytes": 3150774,
+      "sha256": "e8f9aca589428adf5acc248158fdced3b6684e26216a56063270ba3013851726"
+    },
+    "phase2Bundle.joblib": {
+      "bytes": 16921745,
+      "sha256": "07088b30972d6b209b7a349b5a0a2aa176eca9a98434fcdcf91a7fb39181d643"
+    }
+  },
+  "notes": [
+    "No em dashes used in Part 17 artifacts.",
+    "CPU-only host (torch 2.15.0+cpu): any fine-tuning must be clearly labeled CPU-limited.",
+    "Both Kaggle competitions unblocked by owner rules acceptance on 2027-01-02; raw files stay local and gitignored."
+  ]
+}

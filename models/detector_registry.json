@@ -1,0 +1,74 @@
+{
+  "entries": [
+    {
+      "bytes": 52035979,
+      "checkpointId": "gridiron_yolov8_external",
+      "classes": [
+        "defense",
+        "oline",
+        "qb",
+        "ref",
+        "running_back",
+        "tight_end",
+        "wide_receiver"
+      ],
+      "dataset": "boilermake-2025/presnaps-large-model (CC BY 4.0)",
+      "init": "external_huggingface_lmarte17/gridiron-ai-football-detector",
+      "license": "MIT weights; Ultralytics runtime AGPL-3.0 obligations",
+      "path": "models/gridiron_yolov8.pt",
+      "role": "incumbent_real_broadcast_detector",
+      "sha256": "91e595278110e652f785247ca0a05c1bda05961970b43c466f7e86b5b90b9622",
+      "weightsRedistribution": "not_published_external_source"
+    },
+    {
+      "bytes": 6464234,
+      "checkpointId": "setA_yolov8n_synthetic",
+      "classes": [
+        "offense",
+        "defense"
+      ],
+      "dataset": "rendered_synthetic_setA",
+      "init": "yolov8n.pt",
+      "license": "AGPL-3.0 obligations via Ultralytics",
+      "path": "models/setA_detector.pt",
+      "role": "synthetic_setA_only_allow_broadcast_false",
+      "sha256": "1bfec06e94f3bdd89b1a5d6e385704440dd893552bb866f309df62f7c98e94cf",
+      "weightsRedistribution": "not_published_local_only"
+    },
+    {
+      "bytes": 6549796,
+      "checkpointId": "coco_yolov8n_control",
+      "classes": [
+        "person (class 0 only for benchmark control)"
+      ],
+      "dataset": "COCO",
+      "init": "ultralytics_coco_pretrained",
+      "license": "AGPL-3.0 obligations via Ultralytics",
+      "path": "yolov8n.pt",
+      "role": "training_init_and_benchmark_control_only",
+      "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+      "weightsRedistribution": "not_published_external_source"
+    },
+    {
+      "bytes": 6477802,
+      "checkpointId": "detector_part17_f1_helmet_yolov8n_setb_s20270102",
+      "classes": [
+        "helmet"
+      ],
+      "dataset": "kaggle_set_b_helmet_stills_pilot (set_b_helmet_v1)",
+      "imgsz": 640,
+      "init": "yolov8n.pt",
+      "initSha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+      "license": "AGPL-3.0 obligations via Ultralytics; Kaggle Set B Competition-Use Only terms apply",
+      "path": "artifacts/kaggle_set_b/weights_local_only/setb_helmet_yolov8n.pt",
+      "role": "experimental_auxiliary_helmet_detector_no_ship",
+      "seed": 20270102,
+      "selectionScoreValF1": 0.600698,
+      "sha256": "8fd5e18dd0278a901445d0c63c491706ad08e9f3c808866bb0dbcf4f18e12af6",
+      "splitManifestSha256": "1ea9b55ae08256a7208a964238cb690e5c26f61c0ee22812a77c29b77a99476f",
+      "weightsRedistribution": "not_published_pending_terms_review"
+    }
+  ],
+  "generatedAtUtc": "2027-01-02T08:06:00Z",
+  "schemaVersion": 1
+}
