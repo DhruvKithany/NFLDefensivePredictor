@@ -80,6 +80,11 @@ REAL_BROADCAST_EXAMPLES=[
       "actualResult": "4th & 13 at TEN 47",
       "nextPlay": "Q2 8:15 — Thomas Morstead punted 35 yds, fair catch at LV 18",
       "coverageGroundTruth": "Not charted in public play-by-play",
+      "sourceUrls": {
+        "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+        "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm",
+      },
+      "sourceAccessedDate": "2027-01-01",
     },
   },
   {
@@ -109,6 +114,11 @@ REAL_BROADCAST_EXAMPLES=[
       "actualResult": "1st & 10 at TEN 27",
       "nextPlay": "Q1 12:09 — Frame 3 (1st & 10 at TEN 27)",
       "coverageGroundTruth": "Not applicable (run play); front not charted",
+      "sourceUrls": {
+        "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+        "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm",
+      },
+      "sourceAccessedDate": "2027-01-01",
     },
   },
   {
@@ -138,6 +148,11 @@ REAL_BROADCAST_EXAMPLES=[
       "actualResult": "2nd & 12 at TEN 29",
       "nextPlay": "Q1 11:29 — Fernando Mendoza scrambled up the middle for 2 yds",
       "coverageGroundTruth": "Not applicable (run play); front not charted",
+      "sourceUrls": {
+        "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+        "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm",
+      },
+      "sourceAccessedDate": "2027-01-01",
     },
   },
 ]
@@ -219,6 +234,7 @@ def buildRecord(pipe, path, situation, label, source, overlayName, outDir, gameI
   for k in [
     "possession", "gameDate", "venue", "broadcast", "finalScore",
     "formationTag", "actualPlay", "actualResult", "nextPlay", "coverageGroundTruth",
+    "sourceUrls", "sourceAccessedDate",
   ]:
     if k in situation:
       sitRecord[k]=situation[k]
@@ -227,6 +243,7 @@ def buildRecord(pipe, path, situation, label, source, overlayName, outDir, gameI
   for k in [
     "actualPlay", "actualResult", "nextPlay", "coverageGroundTruth",
     "gameDate", "venue", "broadcast", "finalScore", "formationTag", "possession",
+    "sourceUrls", "sourceAccessedDate",
   ]:
     if k in sitRecord:
       mirroredFields[k]=sitRecord[k]

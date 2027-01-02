@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="visualizer/style.css?v=10" />
+  <link rel="stylesheet" href="visualizer/style.css?v=12" />
 </head>
 <body>
   <a class="skipLink" href="#stagePanel">Skip to film stage</a>
@@ -144,38 +144,6 @@
           <span><kbd>F</kbd>/<kbd>D</kbd>/<kbd>S</kbd> View</span>
         </div>
       </div>
-
-      <!-- Evidence & Run Locally Drawer -->
-      <details class="evidenceDrawer panel" id="evidenceDrawer">
-        <summary class="drawerSummary">
-          <span class="panelHeading">Evidence &amp; Pipeline Telemetry</span>
-          <span class="drawerMeta" id="drawerSummaryMeta">Set A error · Vision pilot · Docker</span>
-        </summary>
-        <div class="drawerBody">
-          <div class="evidenceGrid" id="evidenceList"></div>
-
-          <div class="visionGapNote">
-            <h3 class="subHeading">Measured Vision Pilot (Set A &amp; 22 Dropbacks)</h3>
-            <p class="bodyMuted">
-              Detector mAP@0.5 <strong>0.9624</strong> is measured on synthetic rendered Set A frames, not real broadcast footage.
-              Empirical Set A homography error is <strong>2.877 yd mean / 6.312 yd p90</strong>.
-              Downstream coverage shell &amp; man/zone accuracy under vision positions is <strong>59.09%</strong> (<strong>13/22</strong>, Wilson 95% CI <strong>39–77%</strong>).
-            </p>
-            <div class="evidenceGrid" id="visionGapList"></div>
-          </div>
-
-          <div class="runLocallyBox" id="run-locally">
-            <div class="runLocallyHead">
-              <h3 class="subHeading">Run Locally (Docker)</h3>
-              <button type="button" class="ctrlBtn copyBtn" id="copyDockerBtn">Copy command</button>
-            </div>
-            <p class="bodyMuted">GitHub Pages cannot execute Python, PyTorch, or YOLOv8. Run the FastAPI upload-and-predict server locally:</p>
-            <pre class="cmdBox"><code id="dockerCmd">docker build -t nfl-defensive-predictor .
-docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
-            <span class="copyStatus" id="copyStatus" aria-live="polite"></span>
-          </div>
-        </div>
-      </details>
     </section>
 
     <!-- Right Column: Unified Flat Inspector -->
@@ -259,6 +227,40 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
     </aside>
   </main>
 
+  <!-- Full-Width Evidence & Run Locally Drawer (outside main grid so sticky stageCol stops above it) -->
+  <section class="evidenceWrap" aria-label="Evidence and pipeline telemetry">
+    <details class="evidenceDrawer panel evidenceRow" id="evidenceDrawer">
+      <summary class="drawerSummary">
+        <span class="panelHeading">Evidence &amp; Pipeline Telemetry</span>
+        <span class="drawerMeta" id="drawerSummaryMeta">Set A error · Vision pilot · Docker</span>
+      </summary>
+      <div class="drawerBody">
+        <div class="evidenceGrid" id="evidenceList"></div>
+
+        <div class="visionGapNote">
+          <h3 class="subHeading">Measured Vision Pilot (Set A &amp; 22 Dropbacks)</h3>
+          <p class="bodyMuted">
+            Detector mAP@0.5 <strong>0.9624</strong> is measured on synthetic rendered Set A frames, not real broadcast footage.
+            Empirical Set A homography error is <strong>2.877 yd mean / 6.312 yd p90</strong>.
+            Downstream coverage shell &amp; man/zone accuracy under vision positions is <strong>59.09%</strong> (<strong>13/22</strong>, Wilson 95% CI <strong>39–77%</strong>).
+          </p>
+          <div class="evidenceGrid" id="visionGapList"></div>
+        </div>
+
+        <div class="runLocallyBox" id="run-locally">
+          <div class="runLocallyHead">
+            <h3 class="subHeading">Run Locally (Docker)</h3>
+            <button type="button" class="ctrlBtn copyBtn" id="copyDockerBtn">Copy command</button>
+          </div>
+          <p class="bodyMuted">GitHub Pages cannot execute Python, PyTorch, or YOLOv8. Run the FastAPI upload-and-predict server locally:</p>
+          <pre class="cmdBox"><code id="dockerCmd">docker build -t nfl-defensive-predictor .
+docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
+          <span class="copyStatus" id="copyStatus" aria-live="polite"></span>
+        </div>
+      </div>
+    </details>
+  </section>
+
   <footer class="appFooter">
     <div class="appFooterInner">
       <span>PRE-SNAP // FILM ROOM · Recorded outputs from 3 FOX broadcast frames and 8 held-out synthetic Big Data Bowl 2025 plays. No live backend.</span>
@@ -269,7 +271,7 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
     </div>
   </footer>
 
-  <script src="visualizer/diagram.js?v=9"></script>
-  <script src="visualizer/app.js?v=9"></script>
+  <script src="visualizer/diagram.js?v=10"></script>
+  <script src="visualizer/app.js?v=10"></script>
 </body>
 </html>

@@ -516,21 +516,21 @@ kbd {
   color: var(--good);
 }
 
-/* Stage Column (Sticky on desktop so no dead black void!) */
+/* Stage Column (normal flow by default; sticky only on tall desktop viewports) */
 .stageCol {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  position: sticky;
-  top: 16px;
-  align-self: start;
-  max-height: calc(100svh - 88px);
-  overflow-y: auto;
-  overflow-x: clip;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(244, 241, 230, 0.22) transparent;
   scroll-margin-top: 56px;
+}
+
+@media (min-width: 1024px) and (min-height: 760px) {
+  .stageCol {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
 }
 
 .errorBanner {
@@ -570,6 +570,11 @@ kbd {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.scorebugMain > * {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .sbSep {
@@ -727,8 +732,9 @@ kbd {
   display: block;
   border-radius: var(--radius-ctrl);
   border: 1px solid var(--line);
-  background: var(--booth);
+  background: #0B0F0C;
   object-fit: contain;
+  object-position: center;
 }
 
 .svgWrap {
@@ -813,20 +819,36 @@ kbd {
   color: var(--chalk-dim);
 }
 
-/* Evidence Drawer */
-.evidenceDrawer {
-  overflow: hidden;
+/* Evidence Drawer (full-width grid child outside sticky stageCol) */
+.evidenceWrap {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 20px 28px;
+}
+
+.evidenceDrawer,
+.evidenceRow {
+  grid-column: 1 / -1;
+  width: 100%;
+  overflow: visible;
 }
 
 .drawerSummary {
   list-style: none;
   cursor: pointer;
+  min-height: 44px;
   padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   background: var(--panel);
+  border-radius: var(--radius-panel);
+}
+
+.drawerSummary:focus-visible {
+  outline: 3px solid var(--marker);
+  outline-offset: 2px;
 }
 
 .drawerSummary::-webkit-details-marker {
@@ -843,6 +865,7 @@ kbd {
 
 .evidenceDrawer[open] .drawerSummary {
   border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
 }
 
 .evidenceDrawer[open] .drawerSummary::after {
@@ -1615,6 +1638,13 @@ kbd {
   display: none;
 }
 
+/* Split view stacks vertically below 1100px so panes are never cramped */
+@media (max-width: 1099px) {
+  .stageViewport.view-split {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Tablet: 768px - 1023px */
 @media (max-width: 1023px) {
   .roomGrid {
@@ -1624,12 +1654,6 @@ kbd {
 
   .stageCol {
     position: static;
-    max-height: none;
-    overflow-y: visible;
-  }
-
-  .stageViewport.view-split {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -1715,6 +1739,13 @@ kbd {
     max-height: none;
   }
 
+  .evidenceDrawer,
+  .evidenceRow {
+    order: 4;
+    width: 100%;
+    overflow: visible;
+  }
+
   .railFilters {
     order: 3;
     width: 100%;
@@ -1741,10 +1772,10 @@ kbd {
   }
 
   .scorebugMain {
-    font-size: 15px;
+    font-size: 14px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1756,6 +1787,8 @@ kbd {
   .scorebugMain > .sbBadge {
     flex-shrink: 0;
     white-space: nowrap;
+    font-size: 9px;
+    padding: 2px 5px;
   }
 
   .scorebugMeta {

@@ -260,7 +260,7 @@
         maxAbsY = Math.max(maxAbsY, Math.min(Math.abs(py), FIELD_HALF_W - 1));
       }
     }
-    const yHalf = clamp(Math.max(20, maxAbsY + 4), 20, FIELD_HALF_W);
+    const yHalf = clamp(Math.max(22, maxAbsY + 2), 22, FIELD_HALF_W);
 
     return {
       xMin,
@@ -326,7 +326,7 @@
     return Number.isFinite(n) && n > 0 && n <= 40 ? n : null;
   }
 
-  function renderZones(layer, mapX, mapY, losX, win, covKey, isOutlier) {
+  function renderZones(layer, mapX, mapY, losX, win, covKey, isOutlier, fdX, defMarkers) {
     const yTop = win.yMin + 1.2;
     const yBot = win.yMax - 1.2;
     const ySpan = yBot - yTop;
@@ -336,7 +336,7 @@
     const deepFill = "#3b82f6";
     const underFill = "#38bdf8";
 
-    function zoneRect(x0, x1, y0, y1, label, fill) {
+    function zoneRect(x0, x1, y0, y1, label, fill, labelOpts) {
       const rx0 = mapX(x0);
       const rx1 = mapX(x1);
       const ry0 = mapY(y0);
@@ -362,16 +362,44 @@
       }, layer);
 
       if (label) {
+        const lo = labelOpts || {};
+        let lx = x + w / 2;
+        let ly = y + h / 2 + 4 + (lo.dy || 0);
+
+        // If the label falls close to the yellow first-down line, nudge it slightly inside its zone
+        if (fdX !== null && lo.avoidFirstDown) {
+          const fdPx = mapX(fdX);
+          if (Math.abs(lx - fdPx) < 34) {
+            lx = fdPx > lx ? Math.min(lx, fdPx - 36) : Math.max(lx, fdPx + 36);
+            lx = clamp(lx, x + 22, x + w - 22);
+          }
+        }
+
+        // Keep zone labels clear of nearby defender X markers (e.g. clamped outliers)
+        if (Array.isArray(defMarkers) && defMarkers.length > 0) {
+          for (const dm of defMarkers) {
+            if (Math.abs(dm.cx - lx) < 28 && Math.abs(dm.cy - ly) < 15) {
+              const nudge = dm.cy >= ly ? -16 : 16;
+              ly = clamp(ly + nudge, y + 12, y + h - 8);
+              break;
+            }
+          }
+        }
+
         const t = svgEl("text", {
-          x: (x + w / 2).toFixed(1),
-          y: (y + h / 2 + 4).toFixed(1),
+          x: lx.toFixed(1),
+          y: ly.toFixed(1),
           "text-anchor": "middle",
           fill: isOutlier ? "#fde68a" : "#dbeafe",
           "font-family": "system-ui, -apple-system, sans-serif",
           "font-size": "10.5",
           "font-weight": "700",
           "letter-spacing": "0.06em",
-          opacity: "0.9",
+          opacity: "0.94",
+          stroke: "#0d1b14",
+          "stroke-width": "3",
+          "stroke-linejoin": "round",
+          "paint-order": "stroke",
         }, layer);
         t.textContent = label;
       }
@@ -381,34 +409,34 @@
       // Two deep halves at 12-20 yd + flat/under zones at 5-10 yd
       zoneRect(losX + 12, losX + 20, yTop, 0 - 0.6, "DEEP HALF", deepFill);
       zoneRect(losX + 12, losX + 20, 0 + 0.6, yBot, "DEEP HALF", deepFill);
-      zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.24, "FLAT", underFill);
-      zoneRect(losX + 5, losX + 10, yBot - ySpan * 0.24, yBot, "FLAT", underFill);
-      zoneRect(losX + 5, losX + 10, -ySpan * 0.16, ySpan * 0.16, "HOOK / CURL", underFill);
+      zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.24, "FLAT", underFill, { avoidFirstDown: true });
+      zoneRect(losX + 5, losX + 10, yBot - ySpan * 0.24, yBot, "FLAT", underFill, { avoidFirstDown: true });
+      zoneRect(losX + 5, losX + 10, -ySpan * 0.16, ySpan * 0.16, "HOOK / CURL", underFill, { dy: 10, avoidFirstDown: true });
     } else if (covKey === "Cover-3") {
       // Three deep thirds at 12-22 yd
       const third = ySpan / 3;
       zoneRect(losX + 12, losX + 22, yTop, yTop + third - 0.5, "DEEP 1/3", deepFill);
       zoneRect(losX + 12, losX + 22, yTop + third + 0.5, yBot - third - 0.5, "DEEP MID", deepFill);
       zoneRect(losX + 12, losX + 22, yBot - third + 0.5, yBot, "DEEP 1/3", deepFill);
-      zoneRect(losX + 4, losX + 9.5, -ySpan * 0.18, ySpan * 0.18, "HOOK", underFill);
+      zoneRect(losX + 4, losX + 9.5, -ySpan * 0.18, ySpan * 0.18, "HOOK", underFill, { dy: 10, avoidFirstDown: true });
     } else if (covKey === "Quarters") {
       // Four deep quarters at 10-20 yd
       const q = ySpan / 4;
       for (let i = 0; i < 4; i++) {
         const q0 = yTop + i * q + 0.45;
         const q1 = yTop + (i + 1) * q - 0.45;
-        zoneRect(losX + 10, losX + 20, q0, q1, "1/4 DEEP", deepFill);
+        zoneRect(losX + 10, losX + 20, q0, q1, "1/4 DEEP", deepFill, { avoidFirstDown: true });
       }
     } else if (covKey === "Cover-6") {
       // Split-field: top half = Cover-2 half (12-20 yd), bottom half = two Quarters (10-20 yd)
       zoneRect(losX + 12, losX + 20, yTop, -0.6, "DEEP HALF", deepFill);
-      zoneRect(losX + 10, losX + 20, 0.6, yBot * 0.5 - 0.4, "1/4", deepFill);
-      zoneRect(losX + 10, losX + 20, yBot * 0.5 + 0.4, yBot, "1/4", deepFill);
-      zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.22, "FLAT", underFill);
+      zoneRect(losX + 10, losX + 20, 0.6, yBot * 0.5 - 0.4, "1/4", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 10, losX + 20, yBot * 0.5 + 0.4, yBot, "1/4", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.22, "FLAT", underFill, { avoidFirstDown: true });
     } else if (covKey === "Cover-1") {
       // Single deep middle hole at 13-22 yd
       zoneRect(losX + 13, losX + 22, -ySpan * 0.26, ySpan * 0.26, "DEEP MIDDLE", deepFill);
-      zoneRect(losX + 5, losX + 10.5, -ySpan * 0.14, ySpan * 0.14, "HOLE", underFill);
+      zoneRect(losX + 5, losX + 10.5, -ySpan * 0.14, ySpan * 0.14, "HOLE", underFill, { dy: 10, avoidFirstDown: true });
     } else if (covKey === "Cover-0") {
       // No deep zones; short blitz arrows toward LOS
       const blitzOffsets = [-7, -2.5, 2.5, 7];
@@ -517,6 +545,10 @@
 
     const mapX = (x) => FIELD_PAD_L + ((x - win.xMin) / (win.xMax - win.xMin)) * PLOT_W;
     const mapY = (y) => FIELD_PAD_T + ((y - win.yMin) / (win.yMax - win.yMin)) * PLOT_H;
+    const pxPerYdX = PLOT_W / (win.xMax - win.xMin);
+    const pxPerYdY = PLOT_H / (win.yMax - win.yMin);
+    const isAnisotropic = pxPerYdX / pxPerYdY > 1.25;
+    const fdX = yardsToGo !== null ? losX + yardsToGo : null;
 
     // Defs: clipPath + arrowheads
     const defs = svgEl("defs", null, svgElTarget);
@@ -692,16 +724,27 @@
       }
     }
 
-    // Zones layer (under players & routes)
-    if (options.showZones) {
-      const zoneLayer = svgEl("g", { class: "diag-zones" }, fieldLayer);
-      renderZones(zoneLayer, mapX, mapY, losX, win, covKey, geom.outlierDepth);
-    }
-
     // Apply display-only deterministic jitter for tightly overlapping trench players
     const jittered = applyDisplayJitter([...offPts, ...defPts]);
     const jOff = jittered.filter((p) => p.side === "off");
     const jDef = jittered.filter((p) => p.side === "def");
+
+    // Precompute inset pixel coordinates for defensive markers (used by both zones & markers)
+    const DEF_EDGE_PAD_PX = 14;
+    const defMarkers = jDef.map((p) => {
+      const rawCx = mapX(p.dx);
+      const rawCy = mapY(p.dy);
+      const cx = clamp(rawCx, FIELD_PAD_L + DEF_EDGE_PAD_PX, FIELD_PAD_L + PLOT_W - DEF_EDGE_PAD_PX);
+      const cy = clamp(rawCy, FIELD_PAD_T + DEF_EDGE_PAD_PX, FIELD_PAD_T + PLOT_H - DEF_EDGE_PAD_PX);
+      const isClamped = Math.abs(cx - rawCx) > 2 || Math.abs(cy - rawCy) > 2;
+      return { p, cx, cy, isClamped };
+    });
+
+    // Zones layer (under players & routes)
+    if (options.showZones) {
+      const zoneLayer = svgEl("g", { class: "diag-zones" }, fieldLayer);
+      renderZones(zoneLayer, mapX, mapY, losX, win, covKey, geom.outlierDepth, fdX, defMarkers);
+    }
 
     // Routes layer (at most 3 curved stems for wide/slot receivers)
     if (options.showRoutes) {
@@ -709,8 +752,8 @@
       renderRoutes(routeLayer, mapX, mapY, jOff, losX);
     }
 
-    // Player markers layer
-    const markerLayer = svgEl("g", { class: "diag-players" }, svgElTarget);
+    // Player markers layer (clipped to field frame; outliers inset by 14px so they never clip)
+    const markerLayer = svgEl("g", { class: "diag-players", "clip-path": "url(#diagFieldClip)" }, svgElTarget);
 
     // Offense: yellow circle outline (r=8.5, stroke-width=2.2, dark fill) — NO digit 0 inside!
     jOff.forEach((p) => {
@@ -753,12 +796,7 @@
     });
 
     // Defense: chalk crisp X (stroke-width=2.4) inside subtle dark halo circle
-    jDef.forEach((p) => {
-      // Clamp visual marker gently to the right edge if an extreme outlier lies past window
-      const clampedX = clamp(p.dx, win.xMin + 0.6, win.xMax - 0.6);
-      const isClamped = Math.abs(clampedX - p.dx) > 0.5;
-      const cx = mapX(clampedX);
-      const cy = mapY(clamp(p.dy, win.yMin + 0.8, win.yMax - 0.8));
+    defMarkers.forEach(({ p, cx, cy, isClamped }) => {
       const g = svgEl("g", { class: "diag-player diag-def" }, markerLayer);
       const title = svgEl("title", null, g);
       title.textContent = `Defense (${p.x.toFixed(1)}, ${p.y.toFixed(1)} yd)${isClamped ? " [clamped to window]" : ""}`;
@@ -811,7 +849,7 @@
     // Subtle top-right SVG warning pill when homography outlier > 22 yd
     if (geom.outlierDepth) {
       const pillText = "Homography outlier >22 yd — zones clamped";
-      const pillW = 248;
+      const pillW = 256;
       const pillH = 20;
       const pillX = VIEW_W - FIELD_PAD_R - pillW;
       const pillY = 8;
@@ -836,6 +874,34 @@
         "font-weight": "700",
       }, svgElTarget);
       pt.textContent = pillText;
+    }
+
+    // Equal-scale honesty caption when X is stretched relative to Y
+    if (isAnisotropic) {
+      const scaleNote = "Not to 1:1 scale (X stretched for legibility)";
+      const snW = 236;
+      const snH = 17;
+      const snX = FIELD_PAD_L + PLOT_W - snW - 6;
+      const snY = FIELD_PAD_T + PLOT_H - snH - 6;
+      svgEl("rect", {
+        x: snX.toFixed(1),
+        y: snY.toFixed(1),
+        width: snW,
+        height: snH,
+        rx: 4,
+        ry: 4,
+        fill: "rgba(13, 27, 20, 0.78)",
+      }, svgElTarget);
+      const st = svgEl("text", {
+        x: (snX + snW - 6).toFixed(1),
+        y: (snY + 12).toFixed(1),
+        "text-anchor": "end",
+        fill: "rgba(244, 241, 230, 0.74)",
+        "font-family": "system-ui, -apple-system, sans-serif",
+        "font-size": "9.5",
+        "font-weight": "500",
+      }, svgElTarget);
+      st.textContent = scaleNote;
     }
 
     return {

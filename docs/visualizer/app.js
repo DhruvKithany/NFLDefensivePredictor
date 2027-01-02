@@ -193,7 +193,7 @@ function fmtClockFromSeconds(sec) {
 
 function getPlaySlug(data) {
   if (!data) return "";
-  return String(data.name || "").replace(/\.(jpg|jpeg|png)$/i, "");
+  return String(data.name || "").replace(/\.(jpg|jpeg|png|webp)$/i, "");
 }
 
 function getBaseRate(data, key) {
@@ -854,7 +854,6 @@ function renderScorebug(data) {
   const sbItems = [
     badge,
     `<span>${escapeHtml(matchup)}</span>`,
-    `<span>${escapeHtml(gameDate)}</span>`,
     `<span>${escapeHtml(downDist)}</span>`,
   ];
   if (clock) sbItems.push(`<span>${escapeHtml(clock)}</span>`);
@@ -865,6 +864,7 @@ function renderScorebug(data) {
 
   const countStatus = `${data.nOffense}v${data.nDefense}`;
   const extraParts = [countStatus];
+  if (gameDate) extraParts.push(gameDate);
   if (data.broadcast) extraParts.push(data.broadcast);
   if (data.venue) extraParts.push(data.venue);
   el.scorebugMeta.textContent = extraParts.join(" · ");
@@ -884,6 +884,16 @@ function getFilteredPlayEntries() {
   if (state.railFilter === "synthetic") return all.filter(({ p }) => p.source !== "broadcast");
   if (state.railFilter === "degraded") return all.filter(({ p }) => isDegradedPlay(p));
   return all;
+}
+
+function stepFilteredPlay(dir) {
+  const filtered = getFilteredPlayEntries();
+  if (!filtered.length) return;
+  const pos = filtered.findIndex((entry) => entry.idx === state.currentIndex);
+  const nextPos = pos === -1
+    ? (dir > 0 ? 0 : filtered.length - 1)
+    : (pos + dir + filtered.length) % filtered.length;
+  selectPlay(filtered[nextPos].idx, { hashMode: "push" });
 }
 
 function setRailFilter(filterKey) {
@@ -1517,7 +1527,9 @@ function cycleCoverage() {
 function exportCurrentPlaySnapshot() {
   const data = state.currentData;
   if (!data) return;
-  const filename = `${data.name || getPlaySlug(data) || "play"}_audit.json`;
+  const rawName = String(data.name || getPlaySlug(data) || "play").trim();
+  const baseName = rawName.replace(/\.(png|jpe?g|webp)$/i, "") || "play";
+  const filename = `${baseName}_audit.json`;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1529,8 +1541,21 @@ function exportCurrentPlaySnapshot() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function syncEvidenceDrawerAria() {
+  if (!el.evidenceDrawer) return;
+  const summary = el.evidenceDrawer.querySelector(".drawerSummary");
+  if (summary) {
+    summary.setAttribute("aria-expanded", el.evidenceDrawer.open ? "true" : "false");
+  }
+}
+
 function bindEvents() {
   window.addEventListener("hashchange", applyHashState);
+
+  if (el.evidenceDrawer) {
+    syncEvidenceDrawerAria();
+    el.evidenceDrawer.addEventListener("toggle", syncEvidenceDrawerAria);
+  }
 
   const railFilterBtns = Array.from(document.querySelectorAll(".railFilterBtn"));
   railFilterBtns.forEach((btn, idx) => {
@@ -1566,12 +1591,10 @@ function bindEvents() {
   }
 
   el.prevBtn.addEventListener("click", () => {
-    if (!state.plays.length) return;
-    selectPlay((state.currentIndex - 1 + state.plays.length) % state.plays.length, { hashMode: "push" });
+    stepFilteredPlay(-1);
   });
   el.nextBtn.addEventListener("click", () => {
-    if (!state.plays.length) return;
-    selectPlay((state.currentIndex + 1) % state.plays.length, { hashMode: "push" });
+    stepFilteredPlay(1);
   });
 
   const tabBtns = Array.from(document.querySelectorAll(".tabBtn"));
@@ -1636,6 +1659,7 @@ function bindEvents() {
   el.runLocallyLink.addEventListener("click", (e) => {
     e.preventDefault();
     el.evidenceDrawer.open = true;
+    syncEvidenceDrawerAria();
     const target = document.getElementById("run-locally");
     if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
   });
@@ -1667,10 +1691,10 @@ function bindEvents() {
     }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      if (state.plays.length) selectPlay((state.currentIndex - 1 + state.plays.length) % state.plays.length, { hashMode: "push" });
+      stepFilteredPlay(-1);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      if (state.plays.length) selectPlay((state.currentIndex + 1) % state.plays.length, { hashMode: "push" });
+      stepFilteredPlay(1);
     } else if (e.key === "f" || e.key === "F") {
       state.userExplicitView = true;
       setViewMode("frame");

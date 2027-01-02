@@ -1,6 +1,6 @@
 {
   "mode": "recorded-visualizer",
-  "buildSha": "7ded493",
+  "buildSha": "712aca0",
   "sampleCount": 11,
   "broadcastCount": 3,
   "syntheticCount": 8,
@@ -110,7 +110,12 @@
         "actualPlay": "Cam Ward sacked by Adam Butler for -7 yds",
         "actualResult": "4th & 13 at TEN 47",
         "nextPlay": "Q2 8:15 \u2014 Thomas Morstead punted 35 yds, fair catch at LV 18",
-        "coverageGroundTruth": "Not charted in public play-by-play"
+        "coverageGroundTruth": "Not charted in public play-by-play",
+        "sourceUrls": {
+          "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+          "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm"
+        },
+        "sourceAccessedDate": "2027-01-01"
       },
       "actualPlay": "Cam Ward sacked by Adam Butler for -7 yds",
       "actualResult": "4th & 13 at TEN 47",
@@ -122,6 +127,11 @@
       "finalScore": "LV 16, TEN 10",
       "formationTag": "No-huddle, shotgun",
       "possession": "TEN",
+      "sourceUrls": {
+        "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+        "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm"
+      },
+      "sourceAccessedDate": "2027-01-01",
       "fieldProvenance": {
         "down": "verified-pbp",
         "yardsToGo": "verified-pbp",
@@ -181,9 +191,10 @@
       "coverageTop5PlusOther": {
         "Cover-2": 0.4971,
         "Cover-3": 0.1679,
-        "Other": 0.1576,
         "Cover-1": 0.105,
-        "Quarters": 0.0724
+        "Quarters": 0.0723,
+        "Cover-6": 0.0159,
+        "Other": 0.1418
       },
       "rankedPlays": [
         {
@@ -538,7 +549,12 @@
         "actualPlay": "Ashton Jeanty up the middle for 12 yds",
         "actualResult": "1st & 10 at TEN 27",
         "nextPlay": "Q1 12:09 \u2014 Frame 3 (1st & 10 at TEN 27)",
-        "coverageGroundTruth": "Not applicable (run play); front not charted"
+        "coverageGroundTruth": "Not applicable (run play); front not charted",
+        "sourceUrls": {
+          "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+          "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm"
+        },
+        "sourceAccessedDate": "2027-01-01"
       },
       "actualPlay": "Ashton Jeanty up the middle for 12 yds",
       "actualResult": "1st & 10 at TEN 27",
@@ -550,6 +566,11 @@
       "finalScore": "LV 16, TEN 10",
       "formationTag": "Shotgun",
       "possession": "LV",
+      "sourceUrls": {
+        "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+        "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm"
+      },
+      "sourceAccessedDate": "2027-01-01",
       "fieldProvenance": {
         "down": "verified-pbp",
         "yardsToGo": "verified-pbp",
@@ -610,8 +631,9 @@
         "Cover-1": 0.4355,
         "Cover-3": 0.2167,
         "Cover-0": 0.1762,
-        "Other": 0.118,
-        "Cover-2": 0.0536
+        "Cover-2": 0.0536,
+        "Cover-6": 0.0096,
+        "Other": 0.1084
       },
       "rankedPlays": [
         {
@@ -966,7 +988,12 @@
         "actualPlay": "Ashton Jeanty right end for -2 yds",
         "actualResult": "2nd & 12 at TEN 29",
         "nextPlay": "Q1 11:29 \u2014 Fernando Mendoza scrambled up the middle for 2 yds",
-        "coverageGroundTruth": "Not applicable (run play); front not charted"
+        "coverageGroundTruth": "Not applicable (run play); front not charted",
+        "sourceUrls": {
+          "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+          "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm"
+        },
+        "sourceAccessedDate": "2027-01-01"
       },
       "actualPlay": "Ashton Jeanty right end for -2 yds",
       "actualResult": "2nd & 12 at TEN 29",
@@ -978,6 +1005,11 @@
       "finalScore": "LV 16, TEN 10",
       "formationTag": "Direct snap to Ashton Jeanty (wildcat-style)",
       "possession": "LV",
+      "sourceUrls": {
+        "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+        "pfr": "https://www.pro-football-reference.com/boxscores/202612270rai.htm"
+      },
+      "sourceAccessedDate": "2027-01-01",
       "fieldProvenance": {
         "down": "verified-pbp",
         "yardsToGo": "verified-pbp",
@@ -1036,10 +1068,11 @@
       },
       "coverageTop5PlusOther": {
         "Cover-1": 0.4053,
-        "Other": 0.3053,
         "Cover-2": 0.1209,
         "Cover-3": 0.0876,
-        "Cover-0": 0.0809
+        "Cover-0": 0.0809,
+        "Cover-6": 0.0192,
+        "Other": 0.2861
       },
       "rankedPlays": [
         {
@@ -1820,8 +1853,9 @@
         "Cover-3": 0.799,
         "Cover-1": 0.1367,
         "Cover-2": 0.0436,
-        "Other": 0.0156,
-        "Cover-6": 0.0051
+        "Cover-6": 0.0051,
+        "Quarters": 0.0045,
+        "Other": 0.0111
       },
       "rankedPlays": [
         {
@@ -2181,10 +2215,11 @@
       },
       "coverageTop5PlusOther": {
         "Cover-1": 0.4745,
-        "Other": 0.2842,
         "Cover-0": 0.1327,
         "Cover-3": 0.0648,
-        "Cover-2": 0.0438
+        "Cover-2": 0.0438,
+        "Quarters": 0.0128,
+        "Other": 0.2714
       },
       "rankedPlays": [
         {
@@ -2558,7 +2593,8 @@
         "Cover-1": 0.4091,
         "Cover-2": 0.0485,
         "Cover-6": 0.0148,
-        "Other": 0.0192
+        "Quarters": 0.0088,
+        "Other": 0.0104
       },
       "rankedPlays": [
         {
@@ -2888,7 +2924,8 @@
         "Cover-1": 0.3768,
         "Cover-2": 0.1476,
         "Cover-6": 0.026,
-        "Other": 0.0161
+        "Quarters": 0.0043,
+        "Other": 0.0118
       },
       "rankedPlays": [
         {
@@ -3592,8 +3629,9 @@
         "Cover-0": 0.664,
         "Cover-1": 0.1158,
         "Cover-3": 0.0936,
-        "Other": 0.1089,
-        "Cover-2": 0.0177
+        "Cover-2": 0.0177,
+        "Quarters": 0.0121,
+        "Other": 0.0968
       },
       "rankedPlays": [
         {
@@ -3942,10 +3980,11 @@
       },
       "coverageTop5PlusOther": {
         "Cover-3": 0.3593,
-        "Other": 0.3386,
         "Quarters": 0.1891,
         "Cover-0": 0.0578,
-        "Cover-1": 0.0552
+        "Cover-1": 0.0552,
+        "Cover-2": 0.0387,
+        "Other": 0.2999
       },
       "rankedPlays": [
         {
