@@ -3,8 +3,21 @@ import json
 import os
 import cv2
 from src.configLoader import loadConfig
+from src.pipeline.explain import buildCoverageTop5PlusOther
 from src.pipeline.ingest import ingestImage
 from src.predictorPipeline import DefensivePredictorPipeline
+
+
+BASE_RATES={
+  "shell": 0.5391,
+  "manZone": 0.6975,
+  "coverage": 0.3292,
+  "blitz": 0.7269,
+  "runBox": 0.5862,
+  "runFront": 0.5691,
+  "nDropbacks": 1534,
+  "nRuns": 998,
+}
 
 
 REAL_BROADCAST_EXAMPLES=[
@@ -15,7 +28,8 @@ REAL_BROADCAST_EXAMPLES=[
     "situation": {
       "down": 3,
       "yardsToGo": 6,
-      "yardline100": 47,
+      "yardline100": 46,
+      "possession": "TEN",
       "scoreDiff": -10,
       "gameSecondsRemaining": 2338,
       "posWinProb": 0.24,
@@ -25,6 +39,15 @@ REAL_BROADCAST_EXAMPLES=[
       "hasMotionAtSnap": 0,
       "hasShiftSinceLineset": 0,
       "hasMotionSinceLineset": 0,
+      "gameDate": "Sunday, December 27, 2026",
+      "venue": "Allegiant Stadium, Las Vegas, NV",
+      "broadcast": "FOX NFL",
+      "finalScore": "LV 16, TEN 10",
+      "formationTag": "No-huddle, shotgun",
+      "actualPlay": "Cam Ward sacked by Adam Butler for -7 yds",
+      "actualResult": "4th & 13 at TEN 47",
+      "nextPlay": "Q2 8:15 — Thomas Morstead punted 35 yds, fair catch at LV 18",
+      "coverageGroundTruth": "Not charted in public play-by-play",
     },
   },
   {
@@ -34,7 +57,8 @@ REAL_BROADCAST_EXAMPLES=[
     "situation": {
       "down": 3,
       "yardsToGo": 1,
-      "yardline100": 41,
+      "yardline100": 39,
+      "possession": "LV",
       "scoreDiff": 0,
       "gameSecondsRemaining": 3466,
       "posWinProb": 0.52,
@@ -44,6 +68,15 @@ REAL_BROADCAST_EXAMPLES=[
       "hasMotionAtSnap": 0,
       "hasShiftSinceLineset": 0,
       "hasMotionSinceLineset": 0,
+      "gameDate": "Sunday, December 27, 2026",
+      "venue": "Allegiant Stadium, Las Vegas, NV",
+      "broadcast": "FOX NFL",
+      "finalScore": "LV 16, TEN 10",
+      "formationTag": "Shotgun",
+      "actualPlay": "Ashton Jeanty up the middle for 12 yds",
+      "actualResult": "1st & 10 at TEN 27",
+      "nextPlay": "Q1 12:09 — Frame 3 (1st & 10 at TEN 27)",
+      "coverageGroundTruth": "Not applicable (run play); front not charted",
     },
   },
   {
@@ -54,6 +87,7 @@ REAL_BROADCAST_EXAMPLES=[
       "down": 1,
       "yardsToGo": 10,
       "yardline100": 27,
+      "possession": "LV",
       "scoreDiff": 0,
       "gameSecondsRemaining": 3429,
       "posWinProb": 0.58,
@@ -63,9 +97,55 @@ REAL_BROADCAST_EXAMPLES=[
       "hasMotionAtSnap": 0,
       "hasShiftSinceLineset": 0,
       "hasMotionSinceLineset": 0,
+      "gameDate": "Sunday, December 27, 2026",
+      "venue": "Allegiant Stadium, Las Vegas, NV",
+      "broadcast": "FOX NFL",
+      "finalScore": "LV 16, TEN 10",
+      "formationTag": "Direct snap to Ashton Jeanty (wildcat-style)",
+      "actualPlay": "Ashton Jeanty right end for -2 yds",
+      "actualResult": "2nd & 12 at TEN 29",
+      "nextPlay": "Q1 11:29 — Fernando Mendoza scrambled up the middle for 2 yds",
+      "coverageGroundTruth": "Not applicable (run play); front not charted",
     },
   },
 ]
+
+
+def saveWebp(imgBgr, outPath, maxWidth=1280, quality=80):
+  h, w=imgBgr.shape[:2]
+  if w > maxWidth:
+    newW=int(maxWidth)
+    newH=max(1, int(round(h * (newW / float(w)))))
+    imgOut=cv2.resize(imgBgr, (newW, newH), interpolation=cv2.INTER_AREA)
+  else:
+    imgOut=imgBgr
+  cv2.imwrite(outPath, imgOut, [int(cv2.IMWRITE_WEBP_QUALITY), int(quality)])
+  return os.path.getsize(outPath) if os.path.exists(outPath) else 0
+
+
+def buildFieldProvenance(source, sitOut):
+  if source == "broadcast":
+    return {
+      "down": "verified-pbp",
+      "yardsToGo": "verified-pbp",
+      "yardline100": "verified-pbp",
+      "scoreDiff": "verified-pbp",
+      "gameSecondsRemaining": "verified-pbp",
+      "possession": "verified-pbp",
+      "offenseFormation": "verified-pbp",
+      "receiverAlignment": "default",
+      "posWinProb": "default",
+    }
+  return {
+    "down": "default",
+    "yardsToGo": "default",
+    "yardline100": "auto-geometry" if sitOut.get("yardlineExtracted") else "default",
+    "scoreDiff": "default",
+    "gameSecondsRemaining": "default",
+    "posWinProb": "default",
+    "offenseFormation": "auto-geometry",
+    "receiverAlignment": "auto-geometry",
+  }
 
 
 def buildRecord(pipe, path, situation, label, source, overlayName, outDir, gameId=None, playId=None, autoExtract=True):
@@ -78,29 +158,52 @@ def buildRecord(pipe, path, situation, label, source, overlayName, outDir, gameI
     print(f"Failed pipeline on {path}: {res.get('error')}")
     return None
 
+  stem=os.path.splitext(os.path.basename(path))[0]
+  framesDir=os.path.join(outDir, "frames")
   overlaysDir=os.path.join(outDir, "overlays")
-  overlayPath=os.path.join(overlaysDir, overlayName)
-  cv2.imwrite(overlayPath, res["overlay"])
+  os.makedirs(framesDir, exist_ok=True)
+  os.makedirs(overlaysDir, exist_ok=True)
+
+  # Export WebP assets (max width 1280, quality 80) + 480w thumbnail
+  frameWebpName=f"{stem}.webp"
+  overlayWebpName=f"{stem}_overlay.webp"
+  thumbWebpName=f"{stem}_thumb.webp"
+  saveWebp(ing["imgBgr"], os.path.join(framesDir, frameWebpName), maxWidth=1280, quality=80)
+  saveWebp(res["overlay"], os.path.join(overlaysDir, overlayWebpName), maxWidth=1280, quality=80)
+  saveWebp(res["overlay"], os.path.join(overlaysDir, thumbWebpName), maxWidth=480, quality=80)
 
   sitOut=res.get("autoSituation", situation) if autoExtract else situation
+  sitRecord={
+    "down": sitOut.get("down", situation["down"]),
+    "yardsToGo": sitOut.get("yardsToGo", situation["yardsToGo"]),
+    "yardline100": sitOut.get("yardline100", situation["yardline100"]),
+    "yardlineExtracted": sitOut.get("yardlineExtracted", not autoExtract),
+    "scoreDiff": sitOut.get("scoreDiff", situation["scoreDiff"]),
+    "gameSecondsRemaining": sitOut.get("gameSecondsRemaining", situation["gameSecondsRemaining"]),
+    "posWinProb": sitOut.get("posWinProb", situation["posWinProb"]),
+    "offenseFormation": sitOut.get("offenseFormation", situation["offenseFormation"]),
+    "receiverAlignment": sitOut.get("receiverAlignment", situation["receiverAlignment"]),
+  }
+  for k in [
+    "possession", "gameDate", "venue", "broadcast", "finalScore",
+    "formationTag", "actualPlay", "actualResult", "nextPlay", "coverageGroundTruth",
+  ]:
+    if k in situation:
+      sitRecord[k]=situation[k]
+
+  covTop5PlusOther=buildCoverageTop5PlusOther(res["defensiveLook"].get("coverage", {}))
+
   return {
     "name": os.path.basename(path),
     "label": label,
     "source": source,
     "gameId": gameId,
     "playId": playId,
-    "overlayPath": f"visualizer/overlays/{overlayName}",
-    "situation": {
-      "down": sitOut.get("down", situation["down"]),
-      "yardsToGo": sitOut.get("yardsToGo", situation["yardsToGo"]),
-      "yardline100": sitOut.get("yardline100", situation["yardline100"]),
-      "yardlineExtracted": sitOut.get("yardlineExtracted", not autoExtract),
-      "scoreDiff": sitOut.get("scoreDiff", situation["scoreDiff"]),
-      "gameSecondsRemaining": sitOut.get("gameSecondsRemaining", situation["gameSecondsRemaining"]),
-      "posWinProb": sitOut.get("posWinProb", situation["posWinProb"]),
-      "offenseFormation": sitOut.get("offenseFormation", situation["offenseFormation"]),
-      "receiverAlignment": sitOut.get("receiverAlignment", situation["receiverAlignment"]),
-    },
+    "framePath": f"visualizer/frames/{frameWebpName}",
+    "overlayPath": f"visualizer/overlays/{overlayWebpName}",
+    "thumbPath": f"visualizer/overlays/{thumbWebpName}",
+    "situation": sitRecord,
+    "fieldProvenance": buildFieldProvenance(source, sitOut),
     "nPlayers": res["nPlayers"],
     "nLines": res["nLines"],
     "nOffense": res["nOffense"],
@@ -109,16 +212,20 @@ def buildRecord(pipe, path, situation, label, source, overlayName, outDir, gameI
     "countWarning": res["countWarning"],
     "runPass": res["runPass"],
     "defensiveLook": res["defensiveLook"],
+    "coverageTop5PlusOther": covTop5PlusOther,
     "rankedPlays": res["rankedPlays"],
     "rationale": res["rationale"],
     "offCoords": res["offCoords"],
     "defCoords": res["defCoords"],
+    "boxCoords": res.get("boxCoords"),
     "evidence": res["evidence"],
   }
 
 
 def exportVisualizerData(cfg, outDir="docs/visualizer"):
+  framesDir=os.path.join(outDir, "frames")
   overlaysDir=os.path.join(outDir, "overlays")
+  os.makedirs(framesDir, exist_ok=True)
   os.makedirs(overlaysDir, exist_ok=True)
   pipe=DefensivePredictorPipeline(cfg)
   records=[]
@@ -130,7 +237,7 @@ def exportVisualizerData(cfg, outDir="docs/visualizer"):
     stem=os.path.splitext(os.path.basename(item["path"]))[0]
     rec=buildRecord(
       pipe, item["path"], item["situation"], item["label"], item["source"],
-      f"{stem}_overlay.png", outDir, autoExtract=False,
+      f"{stem}_overlay.webp", outDir, autoExtract=False,
     )
     if rec:
       print(f"Broadcast {stem}: {rec['nOffense']} off / {rec['nDefense']} def, {rec['nLines']} lines, {rec['evidence']['mappingMethod']}")
@@ -167,7 +274,7 @@ def exportVisualizerData(cfg, outDir="docs/visualizer"):
     label=f"{name} · play {playId}" if playId else name
     rec=buildRecord(
       pipe, path, baseSituation, label, "synthetic",
-      f"{stem}_overlay.png", outDir, gameId=gameId, playId=playId, autoExtract=True,
+      f"{stem}_overlay.webp", outDir, gameId=gameId, playId=playId, autoExtract=True,
     )
     if rec:
       records.append(rec)
@@ -183,6 +290,7 @@ def exportVisualizerData(cfg, outDir="docs/visualizer"):
     "sampleCount": len(records),
     "broadcastCount": sum(1 for r in records if r["source"] == "broadcast"),
     "syntheticCount": sum(1 for r in records if r["source"] == "synthetic"),
+    "baseRates": BASE_RATES,
     "visionSummary": visionSummary,
     "plays": records,
   }

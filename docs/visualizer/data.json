@@ -3,6 +3,16 @@
   "sampleCount": 11,
   "broadcastCount": 3,
   "syntheticCount": 8,
+  "baseRates": {
+    "shell": 0.5391,
+    "manZone": 0.6975,
+    "coverage": 0.3292,
+    "blitz": 0.7269,
+    "runBox": 0.5862,
+    "runFront": 0.5691,
+    "nDropbacks": 1534,
+    "nRuns": 998
+  },
   "visionSummary": {
     "setA_detection": {
       "precision": 0.9399,
@@ -38,17 +48,40 @@
       "source": "broadcast",
       "gameId": null,
       "playId": null,
-      "overlayPath": "visualizer/overlays/ten_lv_3rd_and_6_overlay.png",
+      "framePath": "visualizer/frames/ten_lv_3rd_and_6.webp",
+      "overlayPath": "visualizer/overlays/ten_lv_3rd_and_6_overlay.webp",
+      "thumbPath": "visualizer/overlays/ten_lv_3rd_and_6_thumb.webp",
       "situation": {
         "down": 3,
         "yardsToGo": 6,
-        "yardline100": 47,
+        "yardline100": 46,
         "yardlineExtracted": true,
         "scoreDiff": -10,
         "gameSecondsRemaining": 2338,
         "posWinProb": 0.24,
         "offenseFormation": "SHOTGUN",
-        "receiverAlignment": "2x2"
+        "receiverAlignment": "2x2",
+        "possession": "TEN",
+        "gameDate": "Sunday, December 27, 2026",
+        "venue": "Allegiant Stadium, Las Vegas, NV",
+        "broadcast": "FOX NFL",
+        "finalScore": "LV 16, TEN 10",
+        "formationTag": "No-huddle, shotgun",
+        "actualPlay": "Cam Ward sacked by Adam Butler for -7 yds",
+        "actualResult": "4th & 13 at TEN 47",
+        "nextPlay": "Q2 8:15 \u2014 Thomas Morstead punted 35 yds, fair catch at LV 18",
+        "coverageGroundTruth": "Not charted in public play-by-play"
+      },
+      "fieldProvenance": {
+        "down": "verified-pbp",
+        "yardsToGo": "verified-pbp",
+        "yardline100": "verified-pbp",
+        "scoreDiff": "verified-pbp",
+        "gameSecondsRemaining": "verified-pbp",
+        "possession": "verified-pbp",
+        "offenseFormation": "verified-pbp",
+        "receiverAlignment": "default",
+        "posWinProb": "default"
       },
       "nPlayers": 22,
       "nLines": 5,
@@ -57,8 +90,8 @@
       "exact11v11": true,
       "countWarning": "",
       "runPass": {
-        "Run": 0.0737,
-        "Pass": 0.9263
+        "Run": 0.0803,
+        "Pass": 0.9197
       },
       "defensiveLook": {
         "shell": {
@@ -95,6 +128,13 @@
           "5-Down": 0.0437
         }
       },
+      "coverageTop5PlusOther": {
+        "Cover-2": 0.3156,
+        "Other": 0.3088,
+        "Cover-3": 0.2108,
+        "Cover-1": 0.1108,
+        "Quarters": 0.054
+      },
       "rankedPlays": [
         {
           "playType": "Deep Pass",
@@ -123,10 +163,10 @@
         }
       ],
       "rationale": [
-        "3 defenders align 8+ yards deep (max depth 34.5 yds), pointing to a Single-High shell (57.0%) and Cover-2 (31.6%).",
+        "3 defenders align 8+ yards deep (deepest mapped defender 34.5 yds; mapped depth outlier, check homography), pointing to a Single-High shell (57.0%) and Cover-2 (31.6%).",
         "4 defenders sit in the tackle box with 1 near the line, reading as Light(<=6) and 3-Down (58.5%) with 5.9% blitz probability.",
-        "Offense spans 14.6 yards wide with 3 RBs in the backfield, matching Shotgun in a 2x2 alignment.",
-        "On down 3 with 6 yards to go against a Light(<=6) box, historical tendency leans Pass (92.6%)."
+        "Offense spans 14.6 yards wide with 4 backfield players behind the LOS, matching Shotgun in a 2x2 alignment.",
+        "On down 3 with 6 yards to go against a Light(<=6) box, historical tendency leans Pass (92.0%)."
       ],
       "offCoords": [
         [
@@ -220,6 +260,168 @@
           -2.4700000286102295
         ]
       ],
+      "boxCoords": {
+        "imgW": 1024,
+        "imgH": 523,
+        "boxes": [
+          [
+            686,
+            260,
+            740,
+            359
+          ],
+          [
+            245,
+            283,
+            295,
+            372
+          ],
+          [
+            400,
+            38,
+            444,
+            123
+          ],
+          [
+            414,
+            142,
+            457,
+            197
+          ],
+          [
+            721,
+            369,
+            787,
+            480
+          ],
+          [
+            352,
+            199,
+            412,
+            279
+          ],
+          [
+            962,
+            176,
+            1023,
+            282
+          ],
+          [
+            318,
+            214,
+            355,
+            278
+          ],
+          [
+            454,
+            298,
+            507,
+            391
+          ],
+          [
+            298,
+            40,
+            358,
+            125
+          ],
+          [
+            328,
+            282,
+            406,
+            393
+          ],
+          [
+            335,
+            203,
+            364,
+            247
+          ],
+          [
+            275,
+            345,
+            341,
+            454
+          ],
+          [
+            281,
+            229,
+            344,
+            326
+          ],
+          [
+            316,
+            343,
+            347,
+            393
+          ],
+          [
+            127,
+            169,
+            196,
+            278
+          ],
+          [
+            402,
+            117,
+            447,
+            167
+          ],
+          [
+            427,
+            232,
+            495,
+            320
+          ],
+          [
+            310,
+            181,
+            360,
+            246
+          ],
+          [
+            321,
+            181,
+            360,
+            222
+          ],
+          [
+            328,
+            160,
+            364,
+            201
+          ],
+          [
+            319,
+            396,
+            348,
+            456
+          ]
+        ],
+        "isOff": [
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
       "evidence": {
         "countsText": "11 offense, 11 defense",
         "nOffense": 11,
@@ -227,6 +429,8 @@
         "exact11v11": true,
         "countWarning": "",
         "usedRecovery": false,
+        "modelIdentity": "gridiron_yolov8.pt",
+        "degraded": false,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -236,7 +440,7 @@
           "fieldMap": 0.85,
           "formation": 1.0,
           "defense": 0.6875,
-          "recommend": 0.9263
+          "recommend": 0.9197
         },
         "defenseConfidences": {
           "shell": 0.5695,
@@ -254,17 +458,40 @@
       "source": "broadcast",
       "gameId": null,
       "playId": null,
-      "overlayPath": "visualizer/overlays/ten_lv_3rd_and_1_overlay.png",
+      "framePath": "visualizer/frames/ten_lv_3rd_and_1.webp",
+      "overlayPath": "visualizer/overlays/ten_lv_3rd_and_1_overlay.webp",
+      "thumbPath": "visualizer/overlays/ten_lv_3rd_and_1_thumb.webp",
       "situation": {
         "down": 3,
         "yardsToGo": 1,
-        "yardline100": 41,
+        "yardline100": 39,
         "yardlineExtracted": true,
         "scoreDiff": 0,
         "gameSecondsRemaining": 3466,
         "posWinProb": 0.52,
         "offenseFormation": "SHOTGUN",
-        "receiverAlignment": "2x2"
+        "receiverAlignment": "2x2",
+        "possession": "LV",
+        "gameDate": "Sunday, December 27, 2026",
+        "venue": "Allegiant Stadium, Las Vegas, NV",
+        "broadcast": "FOX NFL",
+        "finalScore": "LV 16, TEN 10",
+        "formationTag": "Shotgun",
+        "actualPlay": "Ashton Jeanty up the middle for 12 yds",
+        "actualResult": "1st & 10 at TEN 27",
+        "nextPlay": "Q1 12:09 \u2014 Frame 3 (1st & 10 at TEN 27)",
+        "coverageGroundTruth": "Not applicable (run play); front not charted"
+      },
+      "fieldProvenance": {
+        "down": "verified-pbp",
+        "yardsToGo": "verified-pbp",
+        "yardline100": "verified-pbp",
+        "scoreDiff": "verified-pbp",
+        "gameSecondsRemaining": "verified-pbp",
+        "possession": "verified-pbp",
+        "offenseFormation": "verified-pbp",
+        "receiverAlignment": "default",
+        "posWinProb": "default"
       },
       "nPlayers": 22,
       "nLines": 4,
@@ -311,6 +538,13 @@
           "5-Down": 0.5142
         }
       },
+      "coverageTop5PlusOther": {
+        "Cover-1": 0.6664,
+        "Cover-3": 0.1639,
+        "Cover-2": 0.1213,
+        "Other": 0.0341,
+        "Quarters": 0.0143
+      },
       "rankedPlays": [
         {
           "playType": "Deep Pass",
@@ -340,8 +574,8 @@
       ],
       "rationale": [
         "1 defender aligns 8+ yards deep (max depth 13.7 yds), consistent with a Single-High shell (89.4%) and Cover-1 (66.6%).",
-        "8 defenders sit in the tackle box with 8 near the line, reading as Standard(7) and 5-Down (51.4%) with 62.7% blitz probability.",
-        "Offense spans 14.5 yards wide with 8 RBs in the backfield, matching Shotgun in a 2x2 alignment.",
+        "Near the box (~8 mapped) with 8 near the line, while model reads Standard(7) and 5-Down (51.4%) with 62.7% blitz probability.",
+        "Offense spans 14.5 yards wide with 9 backfield players behind the LOS, matching Shotgun in a 2x2 alignment.",
         "On down 3 with 1 yards to go against a Standard(7) box, historical tendency leans Run (65.4%)."
       ],
       "offCoords": [
@@ -436,6 +670,168 @@
           -0.9300000071525574
         ]
       ],
+      "boxCoords": {
+        "imgW": 1024,
+        "imgH": 531,
+        "boxes": [
+          [
+            234,
+            143,
+            287,
+            240
+          ],
+          [
+            752,
+            245,
+            816,
+            354
+          ],
+          [
+            594,
+            119,
+            655,
+            223
+          ],
+          [
+            399,
+            125,
+            447,
+            195
+          ],
+          [
+            608,
+            207,
+            659,
+            306
+          ],
+          [
+            334,
+            258,
+            395,
+            342
+          ],
+          [
+            441,
+            229,
+            491,
+            297
+          ],
+          [
+            114,
+            238,
+            149,
+            340
+          ],
+          [
+            392,
+            39,
+            453,
+            125
+          ],
+          [
+            204,
+            43,
+            268,
+            138
+          ],
+          [
+            296,
+            161,
+            363,
+            256
+          ],
+          [
+            958,
+            90,
+            1019,
+            194
+          ],
+          [
+            273,
+            67,
+            340,
+            163
+          ],
+          [
+            397,
+            174,
+            440,
+            232
+          ],
+          [
+            420,
+            181,
+            481,
+            251
+          ],
+          [
+            475,
+            266,
+            554,
+            371
+          ],
+          [
+            463,
+            70,
+            505,
+            162
+          ],
+          [
+            598,
+            197,
+            637,
+            266
+          ],
+          [
+            540,
+            335,
+            603,
+            432
+          ],
+          [
+            395,
+            107,
+            443,
+            165
+          ],
+          [
+            376,
+            232,
+            410,
+            272
+          ],
+          [
+            356,
+            224,
+            386,
+            265
+          ]
+        ],
+        "isOff": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
       "evidence": {
         "countsText": "11 offense, 11 defense",
         "nOffense": 11,
@@ -443,6 +839,8 @@
         "exact11v11": true,
         "countWarning": "",
         "usedRecovery": false,
+        "modelIdentity": "gridiron_yolov8.pt",
+        "degraded": false,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -470,7 +868,9 @@
       "source": "broadcast",
       "gameId": null,
       "playId": null,
-      "overlayPath": "visualizer/overlays/ten_lv_1st_and_10_overlay.png",
+      "framePath": "visualizer/frames/ten_lv_1st_and_10.webp",
+      "overlayPath": "visualizer/overlays/ten_lv_1st_and_10_overlay.webp",
+      "thumbPath": "visualizer/overlays/ten_lv_1st_and_10_thumb.webp",
       "situation": {
         "down": 1,
         "yardsToGo": 10,
@@ -480,7 +880,28 @@
         "gameSecondsRemaining": 3429,
         "posWinProb": 0.58,
         "offenseFormation": "SHOTGUN",
-        "receiverAlignment": "2x2"
+        "receiverAlignment": "2x2",
+        "possession": "LV",
+        "gameDate": "Sunday, December 27, 2026",
+        "venue": "Allegiant Stadium, Las Vegas, NV",
+        "broadcast": "FOX NFL",
+        "finalScore": "LV 16, TEN 10",
+        "formationTag": "Direct snap to Ashton Jeanty (wildcat-style)",
+        "actualPlay": "Ashton Jeanty right end for -2 yds",
+        "actualResult": "2nd & 12 at TEN 29",
+        "nextPlay": "Q1 11:29 \u2014 Fernando Mendoza scrambled up the middle for 2 yds",
+        "coverageGroundTruth": "Not applicable (run play); front not charted"
+      },
+      "fieldProvenance": {
+        "down": "verified-pbp",
+        "yardsToGo": "verified-pbp",
+        "yardline100": "verified-pbp",
+        "scoreDiff": "verified-pbp",
+        "gameSecondsRemaining": "verified-pbp",
+        "possession": "verified-pbp",
+        "offenseFormation": "verified-pbp",
+        "receiverAlignment": "default",
+        "posWinProb": "default"
       },
       "nPlayers": 22,
       "nLines": 6,
@@ -527,6 +948,13 @@
           "5-Down": 0.816
         }
       },
+      "coverageTop5PlusOther": {
+        "Cover-1": 0.4053,
+        "Other": 0.3053,
+        "Cover-2": 0.1209,
+        "Cover-3": 0.0876,
+        "Cover-0": 0.0809
+      },
       "rankedPlays": [
         {
           "playType": "Deep Pass",
@@ -557,7 +985,7 @@
       "rationale": [
         "No defenders align beyond 8 yards (max depth 5.2 yds), indicating Other pressure or tight coverage (Cover-1 40.5%).",
         "9 defenders sit in the tackle box with 8 near the line, reading as Heavy(8+) and 5-Down (81.6%) with 87.1% blitz probability.",
-        "Offense spans 14.9 yards wide with 7 RBs in the backfield, matching Shotgun in a 2x2 alignment.",
+        "Offense spans 14.9 yards wide with 8 backfield players behind the LOS, matching Shotgun in a 2x2 alignment.",
         "On down 1 with 10 yards to go against a Heavy(8+) box, historical tendency leans Pass (53.5%)."
       ],
       "offCoords": [
@@ -652,6 +1080,168 @@
           -1.649999976158142
         ]
       ],
+      "boxCoords": {
+        "imgW": 1024,
+        "imgH": 572,
+        "boxes": [
+          [
+            485,
+            121,
+            530,
+            197
+          ],
+          [
+            575,
+            170,
+            621,
+            260
+          ],
+          [
+            388,
+            107,
+            423,
+            158
+          ],
+          [
+            762,
+            222,
+            806,
+            311
+          ],
+          [
+            544,
+            224,
+            594,
+            313
+          ],
+          [
+            386,
+            249,
+            461,
+            336
+          ],
+          [
+            324,
+            144,
+            367,
+            210
+          ],
+          [
+            277,
+            329,
+            341,
+            440
+          ],
+          [
+            393,
+            176,
+            428,
+            222
+          ],
+          [
+            174,
+            175,
+            232,
+            282
+          ],
+          [
+            644,
+            80,
+            671,
+            148
+          ],
+          [
+            404,
+            212,
+            480,
+            295
+          ],
+          [
+            790,
+            119,
+            832,
+            202
+          ],
+          [
+            433,
+            179,
+            492,
+            245
+          ],
+          [
+            424,
+            145,
+            475,
+            195
+          ],
+          [
+            372,
+            197,
+            412,
+            254
+          ],
+          [
+            344,
+            203,
+            390,
+            265
+          ],
+          [
+            345,
+            186,
+            387,
+            234
+          ],
+          [
+            645,
+            333,
+            687,
+            433
+          ],
+          [
+            357,
+            164,
+            388,
+            201
+          ],
+          [
+            421,
+            177,
+            451,
+            214
+          ],
+          [
+            402,
+            214,
+            439,
+            264
+          ]
+        ],
+        "isOff": [
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false
+        ]
+      },
       "evidence": {
         "countsText": "11 offense, 11 defense",
         "nOffense": 11,
@@ -659,6 +1249,8 @@
         "exact11v11": true,
         "countWarning": "",
         "usedRecovery": false,
+        "modelIdentity": "gridiron_yolov8.pt",
+        "degraded": false,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -686,7 +1278,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 65,
-      "overlayPath": "visualizer/overlays/play_01_overlay.png",
+      "framePath": "visualizer/frames/play_01.webp",
+      "overlayPath": "visualizer/overlays/play_01_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_01_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -697,6 +1291,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "SHOTGUN",
         "receiverAlignment": "2x2"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 19,
       "nLines": 9,
@@ -743,6 +1347,14 @@
           "5-Down": 0.2278
         }
       },
+      "coverageTop5PlusOther": {
+        "Cover-3": 0.5733,
+        "Cover-2": 0.1356,
+        "Cover-6": 0.1341,
+        "Quarters": 0.0851,
+        "Cover-1": 0.0617,
+        "Other": 0.0102
+      },
       "rankedPlays": [
         {
           "playType": "Deep Pass",
@@ -773,7 +1385,7 @@
       "rationale": [
         "2 defenders align 8+ yards deep (max depth 16.4 yds), pointing to a Single-High shell (73.4%) and Cover-3 (57.3%).",
         "7 defenders sit in the tackle box with 4 near the line, reading as Standard(7) and 4-Down (62.0%) with 62.9% blitz probability.",
-        "Offense spans 12.8 yards wide with 2 RBs in the backfield, matching Shotgun in a 2x2 alignment.",
+        "Offense spans 12.8 yards wide with 3 backfield players behind the LOS, matching Shotgun in a 2x2 alignment.",
         "On down 2 with 7 yards to go against a Standard(7) box, historical tendency leans Pass (76.5%)."
       ],
       "offCoords": [
@@ -856,6 +1468,147 @@
           9.970000267028809
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            700,
+            444,
+            713,
+            472
+          ],
+          [
+            610,
+            406,
+            623,
+            434
+          ],
+          [
+            566,
+            391,
+            579,
+            419
+          ],
+          [
+            767,
+            386,
+            780,
+            414
+          ],
+          [
+            473,
+            376,
+            486,
+            404
+          ],
+          [
+            615,
+            364,
+            628,
+            392
+          ],
+          [
+            701,
+            350,
+            714,
+            378
+          ],
+          [
+            442,
+            348,
+            455,
+            376
+          ],
+          [
+            473,
+            343,
+            486,
+            371
+          ],
+          [
+            605,
+            331,
+            618,
+            359
+          ],
+          [
+            998,
+            322,
+            1011,
+            350
+          ],
+          [
+            552,
+            311,
+            569,
+            402
+          ],
+          [
+            569,
+            311,
+            587,
+            402
+          ],
+          [
+            698,
+            295,
+            711,
+            323
+          ],
+          [
+            611,
+            279,
+            624,
+            307
+          ],
+          [
+            574,
+            209,
+            587,
+            237
+          ],
+          [
+            641,
+            207,
+            654,
+            235
+          ],
+          [
+            842,
+            137,
+            855,
+            165
+          ],
+          [
+            562,
+            103,
+            575,
+            131
+          ]
+        ],
+        "isOff": [
+          false,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true
+        ]
+      },
       "evidence": {
         "countsText": "8 offense, 11 defense",
         "nOffense": 8,
@@ -863,6 +1616,8 @@
         "exact11v11": false,
         "countWarning": "Detected 8 offense and 11 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -890,7 +1645,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 110,
-      "overlayPath": "visualizer/overlays/play_02_overlay.png",
+      "framePath": "visualizer/frames/play_02.webp",
+      "overlayPath": "visualizer/overlays/play_02_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_02_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -901,6 +1658,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "SHOTGUN",
         "receiverAlignment": "2x2"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 18,
       "nLines": 9,
@@ -946,6 +1713,13 @@
           "4-Down": 0.3056,
           "5-Down": 0.6407
         }
+      },
+      "coverageTop5PlusOther": {
+        "Cover-3": 0.799,
+        "Cover-1": 0.1367,
+        "Cover-2": 0.0436,
+        "Other": 0.0156,
+        "Cover-6": 0.0051
       },
       "rankedPlays": [
         {
@@ -1056,6 +1830,140 @@
           8.59000015258789
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            701,
+            454,
+            714,
+            482
+          ],
+          [
+            500,
+            449,
+            513,
+            477
+          ],
+          [
+            529,
+            393,
+            542,
+            421
+          ],
+          [
+            615,
+            385,
+            628,
+            413
+          ],
+          [
+            534,
+            353,
+            547,
+            381
+          ],
+          [
+            338,
+            344,
+            351,
+            372
+          ],
+          [
+            621,
+            335,
+            634,
+            363
+          ],
+          [
+            524,
+            324,
+            537,
+            352
+          ],
+          [
+            479,
+            313,
+            496,
+            403
+          ],
+          [
+            496,
+            313,
+            513,
+            403
+          ],
+          [
+            620,
+            305,
+            633,
+            333
+          ],
+          [
+            457,
+            299,
+            470,
+            327
+          ],
+          [
+            987,
+            285,
+            1000,
+            313
+          ],
+          [
+            523,
+            285,
+            536,
+            313
+          ],
+          [
+            494,
+            275,
+            507,
+            303
+          ],
+          [
+            548,
+            250,
+            561,
+            278
+          ],
+          [
+            721,
+            151,
+            734,
+            179
+          ],
+          [
+            482,
+            140,
+            495,
+            168
+          ]
+        ],
+        "isOff": [
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true
+        ]
+      },
       "evidence": {
         "countsText": "7 offense, 11 defense",
         "nOffense": 7,
@@ -1063,6 +1971,8 @@
         "exact11v11": false,
         "countWarning": "Detected 7 offense and 11 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -1090,7 +2000,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 179,
-      "overlayPath": "visualizer/overlays/play_03_overlay.png",
+      "framePath": "visualizer/frames/play_03.webp",
+      "overlayPath": "visualizer/overlays/play_03_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_03_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -1101,6 +2013,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "I_FORM",
         "receiverAlignment": "2x2"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 19,
       "nLines": 9,
@@ -1147,6 +2069,13 @@
           "5-Down": 0.9791
         }
       },
+      "coverageTop5PlusOther": {
+        "Cover-1": 0.4745,
+        "Other": 0.2842,
+        "Cover-0": 0.1327,
+        "Cover-3": 0.0648,
+        "Cover-2": 0.0438
+      },
       "rankedPlays": [
         {
           "playType": "Deep Pass",
@@ -1176,8 +2105,8 @@
       ],
       "rationale": [
         "No defenders align beyond 8 yards (max depth 7.3 yds), indicating Other pressure or tight coverage (Cover-1 47.4%).",
-        "6 defenders sit in the tackle box with 6 near the line, reading as Heavy(8+) and 5-Down (97.9%) with 92.4% blitz probability.",
-        "Offense spans 13.8 yards wide with 5 RBs in the backfield, matching I Form in a 2x2 alignment.",
+        "Near the box (~6 mapped) with 6 near the line, while model reads Heavy(8+) and 5-Down (97.9%) with 92.4% blitz probability.",
+        "Offense spans 13.8 yards wide with 6 backfield players behind the LOS, matching I Form in a 2x2 alignment.",
         "On down 2 with 7 yards to go against a Heavy(8+) box, historical tendency leans Pass (83.6%)."
       ],
       "offCoords": [
@@ -1260,6 +2189,147 @@
           -2.940000057220459
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            495,
+            543,
+            508,
+            571
+          ],
+          [
+            671,
+            537,
+            684,
+            565
+          ],
+          [
+            609,
+            436,
+            622,
+            464
+          ],
+          [
+            531,
+            399,
+            544,
+            427
+          ],
+          [
+            538,
+            362,
+            551,
+            390
+          ],
+          [
+            338,
+            344,
+            351,
+            372
+          ],
+          [
+            598,
+            341,
+            611,
+            369
+          ],
+          [
+            711,
+            325,
+            724,
+            353
+          ],
+          [
+            527,
+            320,
+            540,
+            348
+          ],
+          [
+            476,
+            310,
+            488,
+            404
+          ],
+          [
+            488,
+            310,
+            500,
+            404
+          ],
+          [
+            500,
+            310,
+            513,
+            404
+          ],
+          [
+            595,
+            303,
+            608,
+            331
+          ],
+          [
+            543,
+            294,
+            556,
+            322
+          ],
+          [
+            463,
+            292,
+            476,
+            320
+          ],
+          [
+            614,
+            291,
+            627,
+            319
+          ],
+          [
+            497,
+            283,
+            510,
+            311
+          ],
+          [
+            481,
+            259,
+            494,
+            287
+          ],
+          [
+            656,
+            226,
+            669,
+            254
+          ]
+        ],
+        "isOff": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true
+        ]
+      },
       "evidence": {
         "countsText": "11 offense, 8 defense",
         "nOffense": 11,
@@ -1267,6 +2337,8 @@
         "exact11v11": false,
         "countWarning": "Detected 11 offense and 8 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -1294,7 +2366,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 200,
-      "overlayPath": "visualizer/overlays/play_04_overlay.png",
+      "framePath": "visualizer/frames/play_04.webp",
+      "overlayPath": "visualizer/overlays/play_04_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_04_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -1305,6 +2379,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "SHOTGUN",
         "receiverAlignment": "2x2"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 15,
       "nLines": 9,
@@ -1351,6 +2435,13 @@
           "5-Down": 0.5515
         }
       },
+      "coverageTop5PlusOther": {
+        "Cover-3": 0.5084,
+        "Cover-1": 0.4091,
+        "Cover-2": 0.0485,
+        "Cover-6": 0.0148,
+        "Other": 0.0192
+      },
       "rankedPlays": [
         {
           "playType": "Deep Pass",
@@ -1380,7 +2471,7 @@
       ],
       "rationale": [
         "1 defender aligns 8+ yards deep (max depth 17.3 yds), consistent with a Single-High shell (94.0%) and Cover-3 (50.8%).",
-        "7 defenders sit in the tackle box with 5 near the line, reading as Heavy(8+) and 5-Down (55.1%) with 73.1% blitz probability.",
+        "Near the box (~7 mapped) with 5 near the line, while model reads Heavy(8+) and 5-Down (55.1%) with 73.1% blitz probability.",
         "Offense spans 10.2 yards wide with only the QB in the backfield, matching Shotgun in a 2x2 alignment.",
         "On down 2 with 7 yards to go against a Heavy(8+) box, historical tendency leans Pass (76.5%)."
       ],
@@ -1448,6 +2539,119 @@
           6.099999904632568
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            497,
+            570,
+            510,
+            598
+          ],
+          [
+            553,
+            568,
+            566,
+            596
+          ],
+          [
+            560,
+            449,
+            573,
+            477
+          ],
+          [
+            460,
+            449,
+            473,
+            477
+          ],
+          [
+            549,
+            399,
+            562,
+            427
+          ],
+          [
+            946,
+            391,
+            959,
+            419
+          ],
+          [
+            636,
+            342,
+            649,
+            370
+          ],
+          [
+            347,
+            341,
+            360,
+            369
+          ],
+          [
+            543,
+            318,
+            562,
+            392
+          ],
+          [
+            630,
+            303,
+            643,
+            331
+          ],
+          [
+            542,
+            282,
+            555,
+            310
+          ],
+          [
+            483,
+            279,
+            497,
+            401
+          ],
+          [
+            497,
+            279,
+            512,
+            401
+          ],
+          [
+            512,
+            279,
+            527,
+            401
+          ],
+          [
+            653,
+            236,
+            666,
+            264
+          ]
+        ],
+        "isOff": [
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
       "evidence": {
         "countsText": "5 offense, 10 defense",
         "nOffense": 5,
@@ -1455,6 +2659,8 @@
         "exact11v11": false,
         "countWarning": "Detected 5 offense and 10 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -1482,7 +2688,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 224,
-      "overlayPath": "visualizer/overlays/play_05_overlay.png",
+      "framePath": "visualizer/frames/play_05.webp",
+      "overlayPath": "visualizer/overlays/play_05_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_05_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -1493,6 +2701,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "SHOTGUN",
         "receiverAlignment": "2x1"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 18,
       "nLines": 9,
@@ -1539,6 +2757,13 @@
           "5-Down": 0.3693
         }
       },
+      "coverageTop5PlusOther": {
+        "Cover-3": 0.4335,
+        "Cover-1": 0.3768,
+        "Cover-2": 0.1476,
+        "Cover-6": 0.026,
+        "Other": 0.0161
+      },
       "rankedPlays": [
         {
           "playType": "Deep Pass",
@@ -1568,7 +2793,7 @@
       ],
       "rationale": [
         "1 defender aligns 8+ yards deep (max depth 20.0 yds), consistent with a Single-High shell (89.3%) and Cover-3 (43.4%).",
-        "4 defenders sit in the tackle box with 4 near the line, reading as Standard(7) and 4-Down (51.0%) with 46.9% blitz probability.",
+        "Near the box (~4 mapped) with 4 near the line, while model reads Standard(7) and 4-Down (51.0%) with 46.9% blitz probability.",
         "Offense spans 18.5 yards wide with only the QB in the backfield, matching Shotgun in a 2x1 alignment.",
         "On down 2 with 7 yards to go against a Standard(7) box, historical tendency leans Pass (60.9%)."
       ],
@@ -1648,6 +2873,140 @@
           7.389999866485596
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            494,
+            585,
+            507,
+            613
+          ],
+          [
+            561,
+            584,
+            574,
+            612
+          ],
+          [
+            477,
+            485,
+            490,
+            513
+          ],
+          [
+            651,
+            482,
+            664,
+            510
+          ],
+          [
+            496,
+            421,
+            509,
+            449
+          ],
+          [
+            639,
+            411,
+            652,
+            439
+          ],
+          [
+            541,
+            380,
+            557,
+            430
+          ],
+          [
+            1013,
+            373,
+            1026,
+            401
+          ],
+          [
+            488,
+            359,
+            503,
+            403
+          ],
+          [
+            529,
+            354,
+            542,
+            382
+          ],
+          [
+            407,
+            340,
+            420,
+            368
+          ],
+          [
+            534,
+            313,
+            547,
+            341
+          ],
+          [
+            488,
+            309,
+            502,
+            371
+          ],
+          [
+            502,
+            309,
+            517,
+            371
+          ],
+          [
+            487,
+            244,
+            500,
+            272
+          ],
+          [
+            533,
+            243,
+            553,
+            296
+          ],
+          [
+            649,
+            177,
+            662,
+            205
+          ],
+          [
+            473,
+            169,
+            486,
+            197
+          ]
+        ],
+        "isOff": [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+          false,
+          true
+        ]
+      },
       "evidence": {
         "countsText": "9 offense, 9 defense",
         "nOffense": 9,
@@ -1655,6 +3014,8 @@
         "exact11v11": false,
         "countWarning": "Detected 9 offense and 9 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -1682,7 +3043,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 267,
-      "overlayPath": "visualizer/overlays/play_06_overlay.png",
+      "framePath": "visualizer/frames/play_06.webp",
+      "overlayPath": "visualizer/overlays/play_06_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_06_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -1693,6 +3056,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "I_FORM",
         "receiverAlignment": "1x1"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 16,
       "nLines": 9,
@@ -1738,6 +3111,14 @@
           "4-Down": 0.5515,
           "5-Down": 0.3254
         }
+      },
+      "coverageTop5PlusOther": {
+        "Cover-3": 0.4584,
+        "Quarters": 0.1506,
+        "Cover-2": 0.1247,
+        "Cover-6": 0.0882,
+        "Cover-1": 0.0875,
+        "Other": 0.0906
       },
       "rankedPlays": [
         {
@@ -1840,6 +3221,126 @@
           7.389999866485596
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            715,
+            504,
+            728,
+            532
+          ],
+          [
+            471,
+            471,
+            484,
+            499
+          ],
+          [
+            567,
+            441,
+            580,
+            469
+          ],
+          [
+            489,
+            437,
+            502,
+            465
+          ],
+          [
+            782,
+            421,
+            795,
+            449
+          ],
+          [
+            423,
+            382,
+            436,
+            410
+          ],
+          [
+            470,
+            361,
+            487,
+            406
+          ],
+          [
+            492,
+            344,
+            505,
+            372
+          ],
+          [
+            389,
+            342,
+            402,
+            370
+          ],
+          [
+            435,
+            332,
+            448,
+            360
+          ],
+          [
+            524,
+            316,
+            542,
+            423
+          ],
+          [
+            472,
+            311,
+            486,
+            354
+          ],
+          [
+            803,
+            308,
+            816,
+            336
+          ],
+          [
+            520,
+            281,
+            533,
+            309
+          ],
+          [
+            491,
+            182,
+            504,
+            210
+          ],
+          [
+            527,
+            178,
+            540,
+            206
+          ]
+        ],
+        "isOff": [
+          false,
+          true,
+          false,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false
+        ]
+      },
       "evidence": {
         "countsText": "9 offense, 7 defense",
         "nOffense": 9,
@@ -1847,6 +3348,8 @@
         "exact11v11": false,
         "countWarning": "Detected 9 offense and 7 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -1874,7 +3377,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 291,
-      "overlayPath": "visualizer/overlays/play_07_overlay.png",
+      "framePath": "visualizer/frames/play_07.webp",
+      "overlayPath": "visualizer/overlays/play_07_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_07_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -1885,6 +3390,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "SHOTGUN",
         "receiverAlignment": "2x1"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 17,
       "nLines": 9,
@@ -1930,6 +3445,13 @@
           "4-Down": 0.1126,
           "5-Down": 0.8671
         }
+      },
+      "coverageTop5PlusOther": {
+        "Cover-0": 0.664,
+        "Cover-1": 0.1158,
+        "Cover-3": 0.0936,
+        "Other": 0.1089,
+        "Cover-2": 0.0177
       },
       "rankedPlays": [
         {
@@ -2036,6 +3558,133 @@
           8.699999809265137
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            493,
+            518,
+            506,
+            546
+          ],
+          [
+            552,
+            517,
+            565,
+            545
+          ],
+          [
+            625,
+            415,
+            638,
+            443
+          ],
+          [
+            521,
+            398,
+            534,
+            426
+          ],
+          [
+            529,
+            354,
+            542,
+            382
+          ],
+          [
+            586,
+            345,
+            599,
+            373
+          ],
+          [
+            371,
+            343,
+            384,
+            371
+          ],
+          [
+            516,
+            320,
+            529,
+            348
+          ],
+          [
+            389,
+            308,
+            402,
+            336
+          ],
+          [
+            472,
+            294,
+            488,
+            409
+          ],
+          [
+            488,
+            294,
+            504,
+            409
+          ],
+          [
+            530,
+            288,
+            543,
+            316
+          ],
+          [
+            601,
+            276,
+            623,
+            330
+          ],
+          [
+            524,
+            168,
+            537,
+            196
+          ],
+          [
+            465,
+            163,
+            478,
+            191
+          ],
+          [
+            699,
+            130,
+            712,
+            158
+          ],
+          [
+            470,
+            110,
+            483,
+            138
+          ]
+        ],
+        "isOff": [
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          true
+        ]
+      },
       "evidence": {
         "countsText": "6 offense, 11 defense",
         "nOffense": 6,
@@ -2043,6 +3692,8 @@
         "exact11v11": false,
         "countWarning": "Detected 6 offense and 11 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,
@@ -2070,7 +3721,9 @@
       "source": "synthetic",
       "gameId": 2022091113,
       "playId": 334,
-      "overlayPath": "visualizer/overlays/play_08_overlay.png",
+      "framePath": "visualizer/frames/play_08.webp",
+      "overlayPath": "visualizer/overlays/play_08_overlay.webp",
+      "thumbPath": "visualizer/overlays/play_08_thumb.webp",
       "situation": {
         "down": 2,
         "yardsToGo": 7,
@@ -2081,6 +3734,16 @@
         "posWinProb": 0.48,
         "offenseFormation": "SHOTGUN",
         "receiverAlignment": "2x2"
+      },
+      "fieldProvenance": {
+        "down": "default",
+        "yardsToGo": "default",
+        "yardline100": "default",
+        "scoreDiff": "default",
+        "gameSecondsRemaining": "default",
+        "posWinProb": "default",
+        "offenseFormation": "auto-geometry",
+        "receiverAlignment": "auto-geometry"
       },
       "nPlayers": 20,
       "nLines": 9,
@@ -2126,6 +3789,13 @@
           "4-Down": 0.0615,
           "5-Down": 0.9345
         }
+      },
+      "coverageTop5PlusOther": {
+        "Cover-3": 0.3593,
+        "Other": 0.3386,
+        "Quarters": 0.1891,
+        "Cover-0": 0.0578,
+        "Cover-1": 0.0552
       },
       "rankedPlays": [
         {
@@ -2244,6 +3914,154 @@
           3.559999942779541
         ]
       ],
+      "boxCoords": {
+        "imgW": 1280,
+        "imgH": 720,
+        "boxes": [
+          [
+            716,
+            515,
+            729,
+            543
+          ],
+          [
+            460,
+            493,
+            473,
+            521
+          ],
+          [
+            493,
+            467,
+            506,
+            495
+          ],
+          [
+            533,
+            465,
+            546,
+            493
+          ],
+          [
+            764,
+            420,
+            777,
+            448
+          ],
+          [
+            514,
+            403,
+            527,
+            431
+          ],
+          [
+            520,
+            372,
+            533,
+            400
+          ],
+          [
+            381,
+            371,
+            394,
+            399
+          ],
+          [
+            582,
+            364,
+            595,
+            392
+          ],
+          [
+            464,
+            361,
+            483,
+            407
+          ],
+          [
+            484,
+            344,
+            497,
+            372
+          ],
+          [
+            382,
+            342,
+            395,
+            370
+          ],
+          [
+            515,
+            315,
+            528,
+            343
+          ],
+          [
+            465,
+            312,
+            481,
+            355
+          ],
+          [
+            779,
+            285,
+            792,
+            313
+          ],
+          [
+            512,
+            280,
+            525,
+            308
+          ],
+          [
+            442,
+            269,
+            455,
+            297
+          ],
+          [
+            489,
+            268,
+            502,
+            296
+          ],
+          [
+            588,
+            245,
+            600,
+            292
+          ],
+          [
+            600,
+            245,
+            613,
+            292
+          ]
+        ],
+        "isOff": [
+          false,
+          true,
+          true,
+          false,
+          false,
+          false,
+          false,
+          true,
+          false,
+          true,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
       "evidence": {
         "countsText": "9 offense, 11 defense",
         "nOffense": 9,
@@ -2251,6 +4069,8 @@
         "exact11v11": false,
         "countWarning": "Detected 9 offense and 11 defense (expected 11 and 11).",
         "usedRecovery": true,
+        "modelIdentity": "color-contour-fallback",
+        "degraded": true,
         "mappingMethod": "hough-lines",
         "mappingErrEstYards": 2.877,
         "mappingErrP90Yards": 6.312,

@@ -60,6 +60,8 @@ class DefensivePredictorPipeline:
       "exact11v11": fmap["exact11v11"],
       "countWarning": fmap["countWarning"],
       "usedRecovery": det.get("usedRecovery", False),
+      "modelIdentity": det.get("modelIdentity"),
+      "degraded": bool(det.get("degraded", False)),
       "mappingMethod": fmap["mappingMethod"],
       "mappingErrEstYards": fmap["mappingErrEstYards"],
       "mappingErrP90Yards": fmap.get("mappingErrP90Yards"),
@@ -89,6 +91,12 @@ class DefensivePredictorPipeline:
       "rationale": rationale,
       "offCoords": fmap["offCoords"].round(2).tolist(),
       "defCoords": fmap["defCoords"].round(2).tolist(),
+      "boxCoords": {
+        "imgW": fmap.get("imgW"),
+        "imgH": fmap.get("imgH"),
+        "boxes": fmap.get("boxes", []),
+        "isOff": fmap.get("isOff", []),
+      },
       "evidence": evidence,
     }
     if autoExtract and form["autoSituation"] is not None:

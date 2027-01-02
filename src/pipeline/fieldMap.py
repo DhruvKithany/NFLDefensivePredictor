@@ -193,4 +193,8 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
     "mappingErrLabel": errLabel,
     "overlay": overlay,
     "confidence": mapConf,
+    "boxes": [[int(x1), int(y1), int(x2), int(y2)] for (x1, y1, x2, y2) in boxes],
+    "isOff": [bool(v) for v in isOff],
+    "imgW": int(imgBgr.shape[1]),
+    "imgH": int(imgBgr.shape[0]),
   }

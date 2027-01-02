@@ -122,6 +122,8 @@ def detectPlayersStage(imgBgr, cfgP3):
           "usedRecovery": usedRec,
           "warning": warn,
           "confidence": round(confMean, 4),
+          "modelIdentity": os.path.basename(setAPath),
+          "degraded": False,
         }
 
   # Fallback to broadcast gridiron detector or color contour fallback
@@ -140,6 +142,8 @@ def detectPlayersStage(imgBgr, cfgP3):
         "usedRecovery": usedRec,
         "warning": "",
         "confidence": round(float(np.mean(scores)) if scores else 0.65, 4),
+        "modelIdentity": os.path.basename(gridPath),
+        "degraded": not os.path.exists(setAPath),
       }
 
   fbBoxes=detectPlayersColorFallback(imgBgr)
@@ -149,6 +153,8 @@ def detectPlayersStage(imgBgr, cfgP3):
       "error": f"Too few players detected ({len(fbBoxes)} < {cfgP3['minPlayers']}).",
       "boxes": fbBoxes,
       "confidence": 0.0,
+      "modelIdentity": "color-contour-fallback",
+      "degraded": True,
     }
   return {
     "ok": True,
@@ -159,6 +165,8 @@ def detectPlayersStage(imgBgr, cfgP3):
     "nDefense": 0,
     "exact11v11": False,
     "usedRecovery": True,
-    "warning": "",
+    "warning": "Detector weights unavailable or insufficient detections; using color-contour fallback.",
     "confidence": 0.55,
+    "modelIdentity": "color-contour-fallback",
+    "degraded": True,
   }

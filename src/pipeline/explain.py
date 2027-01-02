@@ -1,3 +1,32 @@
+def buildCoverageTop5PlusOther(covProbs):
+  if not covProbs:
+    return {"Other": 1.0}
+  items=sorted(covProbs.items(), key=lambda x: -float(x[1]))
+  top=dict((k, float(v)) for k, v in items[:5])
+  rest=sum(float(v) for _, v in items[5:])
+  if rest > 0.0:
+    top["Other"]=top.get("Other", 0.0) + rest
+  total=sum(top.values())
+  if total > 0.0:
+    top={k: round(v / total, 4) for k, v in top.items()}
+  # Absorb tiny rounding drift into the last bucket so sum == 1.0
+  drift=round(1.0 - sum(top.values()), 4)
+  if abs(drift) > 0.0 and top:
+    lastKey=list(top.keys())[-1]
+    top[lastKey]=round(max(0.0, top[lastKey] + drift), 4)
+  return top
+
+
+def _boxCountMatchesClass(boxCnt, boxLabel):
+  if boxLabel == "Light(<=6)":
+    return boxCnt <= 6
+  if boxLabel == "Standard(7)":
+    return boxCnt == 7
+  if boxLabel == "Heavy(8+)":
+    return boxCnt >= 8
+  return True
+
+
 def generateRationaleBullets(posFeats, defProbs, runPass, situation):
   bullets=[]
 
@@ -5,19 +34,23 @@ def generateRationaleBullets(posFeats, defProbs, runPass, situation):
   maxDepth=float(posFeats.get("safetyDepthMax", 0.0))
   topShell=max(defProbs.get("shell", {"Other": 1.0}).items(), key=lambda x: x[1])
   topCov=max(defProbs.get("coverage", {"Other": 1.0}).items(), key=lambda x: x[1])
+  if maxDepth > 22.0:
+    depthNote=f"deepest mapped defender {maxDepth:.1f} yds; mapped depth outlier, check homography"
+  else:
+    depthNote=f"max depth {maxDepth:.1f} yds"
   if deep8 >= 2:
     bullets.append(
-      f"{deep8} defenders align 8+ yards deep (max depth {maxDepth:.1f} yds), "
+      f"{deep8} defenders align 8+ yards deep ({depthNote}), "
       f"pointing to a {topShell[0]} shell ({topShell[1]*100:.1f}%) and {topCov[0]} ({topCov[1]*100:.1f}%)."
     )
   elif deep8 == 1:
     bullets.append(
-      f"1 defender aligns 8+ yards deep (max depth {maxDepth:.1f} yds), "
+      f"1 defender aligns 8+ yards deep ({depthNote}), "
       f"consistent with a {topShell[0]} shell ({topShell[1]*100:.1f}%) and {topCov[0]} ({topCov[1]*100:.1f}%)."
     )
   else:
     bullets.append(
-      f"No defenders align beyond 8 yards (max depth {maxDepth:.1f} yds), "
+      f"No defenders align beyond 8 yards ({depthNote}), "
       f"indicating {topShell[0]} pressure or tight coverage ({topCov[0]} {topCov[1]*100:.1f}%)."
     )
 
@@ -26,10 +59,16 @@ def generateRationaleBullets(posFeats, defProbs, runPass, situation):
   topBox=max(defProbs.get("runBox", {"Standard(7)": 1.0}).items(), key=lambda x: x[1])
   topFront=max(defProbs.get("runFront", {"4-Down": 1.0}).items(), key=lambda x: x[1])
   blitzP=float(defProbs.get("blitz", {}).get("Blitz", 0.0)) * 100.0
-  bullets.append(
-    f"{boxCnt} defenders sit in the tackle box with {dlCnt} near the line, "
-    f"reading as {topBox[0]} and {topFront[0]} ({topFront[1]*100:.1f}%) with {blitzP:.1f}% blitz probability."
-  )
+  if _boxCountMatchesClass(boxCnt, topBox[0]):
+    bullets.append(
+      f"{boxCnt} defenders sit in the tackle box with {dlCnt} near the line, "
+      f"reading as {topBox[0]} and {topFront[0]} ({topFront[1]*100:.1f}%) with {blitzP:.1f}% blitz probability."
+    )
+  else:
+    bullets.append(
+      f"Near the box (~{boxCnt} mapped) with {dlCnt} near the line, "
+      f"while model reads {topBox[0]} and {topFront[0]} ({topFront[1]*100:.1f}%) with {blitzP:.1f}% blitz probability."
+    )
 
   spreadW=float(posFeats.get("offSpreadWidth", 0.0))
   backCnt=int(round(posFeats.get("offBackfieldCount", 0)))
@@ -42,7 +81,7 @@ def generateRationaleBullets(posFeats, defProbs, runPass, situation):
   elif backCnt == 2:
     backDesc="1 RB in the backfield"
   else:
-    backDesc=f"{backCnt - 1} RBs in the backfield"
+    backDesc=f"{backCnt} backfield players behind the LOS"
   bullets.append(
     f"Offense spans {spreadW:.1f} yards wide with {backDesc}, "
     f"matching {formName} in a {alignName} alignment."
