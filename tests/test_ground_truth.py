@@ -23,6 +23,11 @@ FORBIDDEN_STRINGS = (
   "Crosby",
   "Chinn",
   "Ridley",
+  "D. White",
+  "D White",
+  "fumble",
+  "LV 40",
+  "4th & 12",
 )
 ESPN_GAME_ID = "401873152"
 PFR_GAME_ID = "202612270rai"
