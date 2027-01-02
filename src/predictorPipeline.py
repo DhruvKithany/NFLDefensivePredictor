@@ -9,7 +9,7 @@ from src.pipeline.detect import detectPlayersStage
 from src.pipeline.explain import generateRationaleBullets
 from src.pipeline.fieldMap import mapFieldStage
 from src.pipeline.formation import extractFormationStage
-from src.pipeline.ingest import ingestImage
+from src.pipeline.ingest import ingestImage, maskBroadcastOverlays
 from src.pipeline.recommend import recommendPlaysStage
 
 
@@ -24,7 +24,13 @@ class DefensivePredictorPipeline:
     if imgBgr is None or imgBgr.size == 0:
       return {"ok": False, "error": "Empty image."}
 
-    det=detectPlayersStage(imgBgr, self.cfg["phase3"])
+    if not autoExtract:
+      bottomFrac=float(self.cfg["phase3"].get("broadcastBottomMaskFrac", 0.15))
+      detectImg, _maskMeta=maskBroadcastOverlays(imgBgr, bottomFrac=bottomFrac)
+    else:
+      detectImg=imgBgr
+
+    det=detectPlayersStage(detectImg, self.cfg["phase3"])
     if not det["ok"]:
       return {"ok": False, "error": det["error"]}
 
@@ -61,7 +67,15 @@ class DefensivePredictorPipeline:
       "countWarning": fmap["countWarning"],
       "usedRecovery": det.get("usedRecovery", False),
       "modelIdentity": det.get("modelIdentity"),
+      "stageUsed": det.get("stageUsed"),
+      "qualityGate": det.get("qualityGate"),
+      "meanConf": det.get("meanConf"),
+      "minConf": det.get("minConf"),
+      "rejectReason": det.get("rejectReason", ""),
       "degraded": bool(det.get("degraded", False)),
+      "teamMarginMean": fmap.get("teamMarginMean"),
+      "teamLowMarginCount": fmap.get("teamLowMarginCount"),
+      "teamUnknownCount": fmap.get("teamUnknownCount"),
       "mappingMethod": fmap["mappingMethod"],
       "mappingErrEstYards": fmap["mappingErrEstYards"],
       "mappingErrP90Yards": fmap.get("mappingErrP90Yards"),

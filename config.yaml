@@ -44,6 +44,20 @@ phase3:
   minLines: 4
   fieldLengthYards: 120.0
   fieldWidthYards: 53.333
+  setAConf: 0.25
+  setAImgsz: 480
+  setAMeanConfMin: 0.72
+  gridironConf: 0.16
+  gridironImgsz: 1280
+  gridironIou: 0.62
+  tileTriggerBoxes: 19
+  tileConf: 0.14
+  tileOverlap: 0.25
+  nmsIou: 0.55
+  minAcceptedBoxes: 18
+  maxAcceptedBoxes: 24
+  lopsidedMaxDiff: 4
+  broadcastBottomMaskFrac: 0.15
 
 phase4:
   topKPlays: 5

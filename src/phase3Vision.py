@@ -150,7 +150,11 @@ def estimateHomographyFromLines(imgBgr, minLines=4):
   return H, None, vertLines, horizLines
 
 
-def clusterJerseyTeams(imgBgr, boxes, fieldPts):
+def clusterJerseyTeamsWithMargins(imgBgr, boxes, fieldPts, lowMarginThresh=0.12):
+  if len(boxes) < 2:
+    n=len(boxes)
+    return np.ones(n, dtype=bool), np.zeros(n, dtype=np.float32), np.ones(n, dtype=bool)
+
   hsvImg=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2HSV)
   labImg=cv2.cvtColor(imgBgr, cv2.COLOR_BGR2LAB)
   greenMask=cv2.inRange(hsvImg, np.array([28, 30, 30]), np.array([95, 255, 255]))
@@ -159,17 +163,17 @@ def clusterJerseyTeams(imgBgr, boxes, fieldPts):
   for (x1, y1, x2, y2) in boxes:
     bh=max(1, y2 - y1)
     bw=max(1, x2 - x1)
-    cy1=max(0, int(y1 + 0.18*bh))
+    cy1=max(0, int(y1 + 0.22*bh))
     cy2=min(imgBgr.shape[0], int(y1 + 0.52*bh))
-    cx1=max(0, int(x1 + 0.25*bw))
-    cx2=min(imgBgr.shape[1], int(x1 + 0.75*bw))
+    cx1=max(0, int(x1 + 0.28*bw))
+    cx2=min(imgBgr.shape[1], int(x1 + 0.72*bw))
     cropLab=labImg[cy1:cy2, cx1:cx2]
     cropGreen=greenMask[cy1:cy2, cx1:cx2]
     if cropLab.size == 0:
       colors.append([128.0, 128.0, 128.0])
     else:
       fgMask=(cropGreen == 0)
-      if np.sum(fgMask) >= 8:
+      if np.sum(fgMask) >= 6:
         fgPixels=cropLab[fgMask][:, 0:3]
       else:
         fgPixels=cropLab.reshape(-1, 3)[:, 0:3]
@@ -180,16 +184,20 @@ def clusterJerseyTeams(imgBgr, boxes, fieldPts):
   labels=km.fit_predict(colorsArr)
   c0, c1=km.cluster_centers_[0], km.cluster_centers_[1]
 
-  # Only rebalance if a cluster exceeds 11 players
+  # Full 3-channel Lab Euclidean distance separates white vs black cleanly
   d0=np.linalg.norm(colorsArr - c0, axis=1)
   d1=np.linalg.norm(colorsArr - c1, axis=1)
-  margin=d1 - d0
+  rawMargin=d1 - d0
+  margins=(np.abs(d1 - d0) / (d1 + d0 + 1e-6)).astype(np.float32)
+  isLowMargin=(margins < float(lowMarginThresh))
+
+  # Only rebalance if a cluster exceeds 11 players
   if np.sum(labels == 0) > 11:
-    order=np.argsort(-margin)
+    order=np.argsort(-rawMargin)
     labels=np.ones(len(boxes), dtype=int)
     labels[order[:11]]=0
   elif np.sum(labels == 1) > 11:
-    order=np.argsort(margin)
+    order=np.argsort(rawMargin)
     labels=np.zeros(len(boxes), dtype=int)
     labels[order[:11]]=1
 
@@ -199,6 +207,11 @@ def clusterJerseyTeams(imgBgr, boxes, fieldPts):
   maxDist1=float(np.max(np.abs(fieldPts[labels == 1, 0] - medX))) if np.any(labels == 1) else 0.0
   defCluster=0 if maxDist0 >= maxDist1 else 1
   isOff=(labels != defCluster)
+  return isOff, margins, isLowMargin
+
+
+def clusterJerseyTeams(imgBgr, boxes, fieldPts):
+  isOff, _, _=clusterJerseyTeamsWithMargins(imgBgr, boxes, fieldPts)
   return isOff
 
 

@@ -60,6 +60,43 @@ Re-evaluated against the current `78dd6b7` `models/phase2Bundle.joblib` and late
 - Kaggle Set B competitions (`nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`) returned HTTP 403 Forbidden (rules not accepted), so real-footage fine-tuning and 10 Hz video tracking evaluation are blocked.
 - Practice real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`): detected `11` offense and `11` defense (`exact11v11 = True`, improved from `8` offense / `9` defense in the superseded pre-`78dd6b7` evaluation).
 
+## Part 2 Detection Limitations & Planned Ablation Protocol
+
+### Why Set A `0.9624` mAP@0.5 Is a Sanity Check Only
+The `0.9624` mAP@0.5 reported for `models/setA_detector.pt` measures localization and binary classification on **synthetic rendered frames** only and does **not** reflect real broadcast detection quality:
+- Players are rendered as flat geometric rectangles with uniform silhouettes and crisp contrast against clean synthetic turf.
+- Ground-truth bounding boxes are amodal and free of realistic limb overlap, linemen pileups, or camera motion blur.
+- Frames omit stadium crowds, sideline personnel, referees, broadcast scorebugs/chyrons, shadows, and harsh lighting gradients.
+
+See [docs/MODEL_CARD.md](docs/MODEL_CARD.md) for artifact provenance and licensing, and [docs/samples_real/rights.csv](docs/samples_real/rights.csv) for real-frame usage status.
+
+### Planned Ablation Matrix (*planned — not yet run*)
+
+All rows below are **planned — not yet run**. Benchmark metrics will be measured on a labeled real-broadcast evaluation set (once rights and annotations are locked).
+
+| Run ID | Variant | Detector / Method | Real mAP@0.5 | Real mAP@0.5:0.95 | Exact 11v11 Rate | Team Assignment Acc | Field Error Mean / p90 (yd) | Latency (ms/frame) | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `A0` | Current baseline | `gridiron_yolov8.pt` + Lab clustering + `maskBroadcastOverlays()` | — | — | — | — | — | — | *planned — not yet run* |
+| `A1` | `imgsz` sweep | Test `imgsz` ∈ `{960, 1280, 1600}` on `A0` | — | — | — | — | — | — | *planned — not yet run* |
+| `A2` | SAHI tiling | Sliced inference with overlap and class-aware NMS | — | — | — | — | — | — | *planned — not yet run* |
+| `A3` | TTA | Multi-scale + horizontal-flip test-time augmentation | — | — | — | — | — | — | *planned — not yet run* |
+| `A4` | Model size / permissive swap | Compare larger YOLOv8 vs `RF-DETR` / `RT-DETR` / `YOLOX` | — | — | — | — | — | — | *planned — not yet run* |
+| `B1` | Real fine-tune (small) | Fine-tune on initial real broadcast annotated split | — | — | — | — | — | — | *planned — not yet run* |
+| `B2` | Real fine-tune (expanded) | Add multi-stadium / lighting / camera-angle diversity | — | — | — | — | — | — | *planned — not yet run* |
+| `B3` | Real fine-tune + hard negatives | Add referee, sideline, and scorebug hard-negative crops | — | — | — | — | — | — | *planned — not yet run* |
+| `C1` | Temporal tracking | ByteTrack / BoT-SORT across pre-snap frames | — | — | — | — | — | — | *planned — not yet run* |
+| `C2` | Jersey embeddings | Metric-learned visual embeddings replacing Lab k-means | — | — | — | — | — | — | *planned — not yet run* |
+| `C3` | Constrained role assignment | Cardinality / formation-aware 11v11 assignment solver | — | — | — | — | — | — | *planned — not yet run* |
+
+### Target Acceptance Gates (*targets, not current claims*)
+
+The metrics below are engineering **targets, not current claims**, to gate promotion of a real-broadcast detector into production:
+- Real-broadcast player **mAP@0.5** ≥ `0.90` across held-out games/stadiums.
+- Real-broadcast **exact 11v11 count rate** ≥ `0.85` (zero fabricated players; honest uncertainty flag otherwise).
+- **Team assignment accuracy** ≥ `0.95` on true-positive player boxes.
+- **Field mapping error**: mean ≤ `1.5` yd and p90 ≤ `3.0` yd on broadcast test clips.
+- **Downstream Phase 2 drop** vs true tracking positions: ≤ `3.0` pp on Shell, Man/Zone, and Blitz accuracy.
+
 ## Resume Bullets
 
 - Built an end-to-end NFL pre-snap prediction pipeline on 16,124 plays (136 games) from Big Data Bowl 2025, improving run/pass accuracy to 76.74% (0.4770 log loss vs 0.6706 baseline, 0.0081 ECE) using LightGBM with game-level splits, clock-pressure features, and empirical Bayes team shrinkage.

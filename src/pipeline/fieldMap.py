@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import torch
 from src.phase3Vision import (
-  clusterJerseyTeams,
+  clusterJerseyTeamsWithMargins,
   computeFieldHomography,
   drawDebugOverlay,
   estimateHomographyFromLines,
@@ -138,7 +138,7 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
   fieldPts=projectPointsToField(feetPts, H)
 
   isOff=detectRes.get("isOff")
-  colorIsOff=clusterJerseyTeams(imgBgr, boxes, fieldPts)
+  colorIsOff, jerseyMargins, jerseyLowMargin=clusterJerseyTeamsWithMargins(imgBgr, boxes, fieldPts)
   if isOff is None:
     isOff=colorIsOff
   else:
@@ -157,6 +157,11 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
   boxes=[boxes[int(i)] for i in keptIdx]
   fieldPts=fieldPts[keptIdx]
   isOff=isOff[keptIdx]
+  keptMargins=jerseyMargins[keptIdx]
+  keptLowMargin=jerseyLowMargin[keptIdx]
+  teamMarginMean=round(float(np.mean(keptMargins)), 4) if len(keptMargins) > 0 else 0.0
+  teamLowMarginCount=int(np.sum(keptLowMargin))
+  teamUnknownCount=teamLowMarginCount
 
   offRaw=fieldPts[isOff]
   defRaw=fieldPts[~isOff]
@@ -191,6 +196,9 @@ def mapFieldStage(imgBgr, detectRes, cfgP3, quietStyle=True, calibPts=None):
     "mappingErrEstYards": errEst,
     "mappingErrP90Yards": errP90,
     "mappingErrLabel": errLabel,
+    "teamMarginMean": teamMarginMean,
+    "teamLowMarginCount": teamLowMarginCount,
+    "teamUnknownCount": teamUnknownCount,
     "overlay": overlay,
     "confidence": mapConf,
     "boxes": [[int(x1), int(y1), int(x2), int(y2)] for (x1, y1, x2, y2) in boxes],
