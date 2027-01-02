@@ -356,6 +356,17 @@ function applyHashState() {
 
   const nextIdx = h.play ? findPlayIndex(h.play) : state.currentIndex;
   const invalidPlayHash = Boolean(h.play && nextIdx < 0);
+  const hasValidPlay = Boolean(h.play && nextIdx >= 0);
+  let reconciledFilter = false;
+  if (
+    hasValidPlay &&
+    VALID_FILTERS.includes(h.filter) &&
+    h.filter !== "all" &&
+    !playMatchesFilter(state.plays[nextIdx], state.railFilter)
+  ) {
+    state.railFilter = "all";
+    reconciledFilter = true;
+  }
   const resolvedIdx = invalidPlayHash ? 0 : (nextIdx >= 0 ? nextIdx : state.currentIndex);
   const validCall = h.call && PLAY_OPTIONS.includes(h.call) ? h.call : "";
   const validCov = h.cov && COVERAGE_OPTIONS.includes(h.cov) ? h.cov : "";
@@ -364,7 +375,7 @@ function applyHashState() {
     renderPlay(resolvedIdx, {
       call: validCall,
       cov: validCov,
-      skipHash: !invalidPlayHash,
+      skipHash: !invalidPlayHash && !reconciledFilter,
       hashMode: "replace",
     });
   } else {
@@ -381,7 +392,7 @@ function applyHashState() {
     }
     renderPlayRail();
     renderSvgDiagram();
-    if (invalidPlayHash) {
+    if (invalidPlayHash || reconciledFilter) {
       writeHashState("replace");
     }
   }
@@ -480,6 +491,7 @@ function syncLayerControlsForView() {
 function setViewMode(mode, syncHash = true) {
   const next = VALID_VIEWS.includes(mode) ? mode : "diagram";
   state.viewMode = next;
+  if (syncHash) clearTransientNotice();
   el.stageCanvasWrap.classList.remove("view-frame", "view-diagram", "view-split");
   el.stageCanvasWrap.classList.add(`view-${next}`);
   document.querySelectorAll(".tabBtn").forEach((btn) => {
@@ -997,12 +1009,18 @@ function isDegradedPlay(p) {
   return !hasExactFlag || !exactCount || p.degraded === true || p.stageUsed === "degraded";
 }
 
+function playMatchesFilter(p, filterKey) {
+  if (!p) return false;
+  if (filterKey === "real") return p.source === "broadcast";
+  if (filterKey === "synthetic") return p.source !== "broadcast";
+  if (filterKey === "degraded") return isDegradedPlay(p);
+  return true;
+}
+
 function getFilteredPlayEntries() {
-  const all = state.plays.map((p, idx) => ({ p, idx }));
-  if (state.railFilter === "real") return all.filter(({ p }) => p.source === "broadcast");
-  if (state.railFilter === "synthetic") return all.filter(({ p }) => p.source !== "broadcast");
-  if (state.railFilter === "degraded") return all.filter(({ p }) => isDegradedPlay(p));
-  return all;
+  return state.plays
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => playMatchesFilter(p, state.railFilter));
 }
 
 function stepFilteredPlay(dir) {
@@ -1016,6 +1034,7 @@ function stepFilteredPlay(dir) {
 }
 
 function setRailFilter(filterKey) {
+  clearTransientNotice();
   state.railFilter = VALID_FILTERS.includes(filterKey) ? filterKey : "all";
   const filtered = getFilteredPlayEntries();
   const currentInFiltered = filtered.some(({ idx }) => idx === state.currentIndex);
@@ -1502,6 +1521,7 @@ function renderCoverageChips() {
 
   el.covChips.querySelectorAll('input[type="radio"]').forEach((input) => {
     input.addEventListener("change", () => {
+      clearTransientNotice();
       state.selectedCov = input.value;
       ensureDiagramViewForOverlay();
       updateCoverageChipClasses();
@@ -1868,11 +1888,16 @@ function bindEvents() {
       target.type === "radio" &&
       typeof target.closest === "function" &&
       Boolean(target.closest("#covChips"));
+    const isLayerCheckbox =
+      tag === "input" &&
+      target.type === "checkbox" &&
+      typeof target.closest === "function" &&
+      Boolean(target.closest(".layerGroup"));
     const isCycleCovKey = e.key === "c" || e.key === "C";
     if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
     }
-    if ((tag === "input" && !(isCovRadio && isCycleCovKey)) || tag === "textarea" || tag === "select") {
+    if ((tag === "input" && !((isCovRadio || isLayerCheckbox) && isCycleCovKey)) || tag === "textarea" || tag === "select") {
       return;
     }
     if (target && typeof target.closest === "function" && (target.closest(".railFilters") || target.closest(".tabGroup"))) {
@@ -1923,7 +1948,7 @@ async function init() {
   }
 
   try {
-    const resp = await fetch("visualizer/data.json?v=15");
+    const resp = await fetch("visualizer/data.json?v=16");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const payload = await resp.json();
     state.plays = payload.plays || [];
@@ -1947,11 +1972,20 @@ async function init() {
 
     let startIdx = 0;
     let invalidInitialPlay = false;
+    let reconciledInitialFilter = false;
     const filteredInitial = getFilteredPlayEntries();
     if (initialHash.play) {
       const found = findPlayIndex(initialHash.play);
       if (found >= 0) {
         startIdx = found;
+        if (
+          VALID_FILTERS.includes(initialHash.filter) &&
+          initialHash.filter !== "all" &&
+          !playMatchesFilter(state.plays[found], state.railFilter)
+        ) {
+          state.railFilter = "all";
+          reconciledInitialFilter = true;
+        }
       } else {
         invalidInitialPlay = true;
       }
@@ -1963,7 +1997,7 @@ async function init() {
       call: initialHash.call,
       cov: initialHash.cov,
       skipScroll: true,
-      skipHash: !initialHash.play && !invalidInitialPlay && !malformedInitialHash && state.railFilter === "all",
+      skipHash: !initialHash.play && !invalidInitialPlay && !malformedInitialHash && !reconciledInitialFilter && state.railFilter === "all",
       hashMode: "replace",
     });
 

@@ -379,31 +379,38 @@
 
       if (label && showLabels !== false) {
         const lo = labelOpts || {};
-        const estHalfW = Math.max(20, label.length * 3.6);
-        const padX = Math.min(estHalfW + 4, w / 2);
-        let lx = x + w / 2;
+        const labelHalfW = Math.max(20, label.length * 3.9);
+        const visX = Math.max(x, FIELD_PAD_L);
+        const visRight = Math.min(x + w, FIELD_PAD_L + PLOT_W);
+        const visW = Math.max(0, visRight - visX);
+        const minLabelX = visX + labelHalfW + 4;
+        const maxLabelX = visRight - labelHalfW - 4;
+        const boxCenterX = visX + visW / 2;
+        const clampLabelX = (val) => (minLabelX <= maxLabelX ? clamp(val, minLabelX, maxLabelX) : boxCenterX);
+
+        let lx = clampLabelX(x + w / 2);
         let ly = y + h / 2 + 4 + (lo.dy || 0);
 
         // Keep zone labels clear of the yellow first-down line
         if (fdX !== null && lo.avoidFirstDown !== false) {
           const fdPx = mapX(fdX);
-          const minGap = estHalfW + 8;
+          const minGap = labelHalfW + 8;
           if (Math.abs(lx - fdPx) < minGap) {
-            const leftSpace = fdPx - x;
-            const rightSpace = (x + w) - fdPx;
+            const leftSpace = fdPx - visX;
+            const rightSpace = visRight - fdPx;
             if (rightSpace >= leftSpace) {
               lx = Math.max(lx, fdPx + minGap);
             } else {
               lx = Math.min(lx, fdPx - minGap);
             }
-            lx = clamp(lx, x + padX, x + w - padX);
+            lx = clampLabelX(lx);
           }
         }
 
         // Keep zone labels clear of nearby player markers (offense & clamped outliers)
         if (Array.isArray(playerMarkers) && playerMarkers.length > 0) {
           const hitTest = (tx, ty) => playerMarkers.some(
-            (pm) => Math.abs(pm.cx - tx) < estHalfW + 10 && Math.abs(pm.cy - ty) < 16
+            (pm) => Math.abs(pm.cx - tx) < labelHalfW + 10 && Math.abs(pm.cy - ty) < 16
           );
           if (hitTest(lx, ly)) {
             const offsets = [-18, 18, -32, 32, -46, 46];
@@ -416,6 +423,9 @@
             }
           }
         }
+
+        // Final clamp so label never escapes its box or the visible field border
+        lx = clampLabelX(lx);
 
         const t = svgEl("text", {
           x: lx.toFixed(1),

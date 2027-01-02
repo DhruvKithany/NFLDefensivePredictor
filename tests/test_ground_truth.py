@@ -33,7 +33,7 @@ PINNED_GROUND_TRUTH = {
     "formationTag": "No-huddle, shotgun",
     "actualPlay": "Cam Ward sacked by Adam Butler for -7 yds",
     "actualResult": "4th & 13 at TEN 47",
-    "nextPlayContains": ("Morstead", "punt"),
+    "nextPlayContains": ("Morstead", "35", "punt", "fair catch at LV 18"),
     "coverageContains": "not charted",
   },
   "ten_lv_3rd_and_1.jpg": {
