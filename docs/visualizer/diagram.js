@@ -218,11 +218,16 @@
    */
   function computeFieldWindow(offPts, defPts, losX = 0) {
     const los = Number.isFinite(Number(losX)) ? Number(losX) : 0;
-    const xMin = clamp(los - 12, -15, los - 8);
-
     const allDef = Array.isArray(defPts) ? defPts : [];
     const allOff = Array.isArray(offPts) ? offPts : [];
     const all = [...allOff, ...allDef];
+
+    let minOffX = los - 5;
+    for (const p of allOff) {
+      const px = Array.isArray(p) ? Number(p[0]) : Number(p && p.x);
+      if (Number.isFinite(px) && px < minOffX) minOffX = px;
+    }
+    const xMin = Math.max(los - 10, Math.min(los - 7, minOffX - 1.5));
 
     let maxPlayerDepth = 0;
     const nonOutlierDepths = [];
@@ -337,7 +342,7 @@
     return Number.isFinite(n) && n > 0 && n <= 40 ? n : null;
   }
 
-  function renderZones(layer, mapX, mapY, losX, win, covKey, isOutlier, fdX, playerMarkers) {
+  function renderZones(layer, mapX, mapY, losX, win, covKey, isOutlier, fdX, playerMarkers, showLabels) {
     const yTop = win.yMin + 1.2;
     const yBot = win.yMax - 1.2;
     const ySpan = yBot - yTop;
@@ -372,7 +377,7 @@
         "stroke-dasharray": dash,
       }, layer);
 
-      if (label) {
+      if (label && showLabels !== false) {
         const lo = labelOpts || {};
         const estHalfW = Math.max(20, label.length * 3.6);
         const padX = Math.min(estHalfW + 4, w / 2);
@@ -781,7 +786,7 @@
     // Zones layer (under players & routes)
     if (options.showZones) {
       const zoneLayer = svgEl("g", { class: "diag-zones" }, fieldLayer);
-      renderZones(zoneLayer, mapX, mapY, losX, win, covKey, geom.outlierDepth, fdX, [...offMarkers, ...defMarkers]);
+      renderZones(zoneLayer, mapX, mapY, losX, win, covKey, geom.outlierDepth, fdX, [...offMarkers, ...defMarkers], options.showLabels);
     }
 
     // Routes layer (at most 3 curved stems for wide/slot receivers)

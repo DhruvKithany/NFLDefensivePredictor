@@ -59,7 +59,8 @@ const OUTCOME_SOURCE_LINKS = {
   pfr: "https://www.pro-football-reference.com/boxscores/202612270rai.htm",
 };
 
-const RESERVED_HASHES = new Set(["", "top", "main", "main-content", "run-locally"]);
+const RESERVED_HASHES = new Set(["", "top", "main", "main-content", "run-locally", "stagePanel"]);
+const VALID_HASH_KEYS = new Set(["play", "call", "cov", "view", "filter"]);
 
 /* Fallback metadata for the 3 FOX TEN @ LV frames if data.json is mid-export */
 const BROADCAST_FALLBACK = {
@@ -263,9 +264,23 @@ function getTopEntry(probs) {
   return entries[0] || ["—", 0];
 }
 
+function isMalformedHash(raw) {
+  if (!raw || RESERVED_HASHES.has(raw)) return false;
+  if (!raw.includes("=")) return true;
+  try {
+    const params = new URLSearchParams(raw);
+    for (const key of params.keys()) {
+      if (VALID_HASH_KEYS.has(key)) return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 function readHashState() {
   const raw = window.location.hash.replace(/^#/, "");
-  if (RESERVED_HASHES.has(raw)) return {};
+  if (RESERVED_HASHES.has(raw) || isMalformedHash(raw)) return {};
   try {
     const params = new URLSearchParams(raw);
     return {
@@ -321,6 +336,14 @@ function applyHashState() {
     return;
   }
   if (RESERVED_HASHES.has(raw)) return;
+  if (isMalformedHash(raw)) {
+    state.userExplicitView = false;
+    state.railFilter = "all";
+    renderPlay(0, { skipHash: true });
+    writeHashState("replace");
+    showTransientNotice("Unrecognized link hash — showing default play.");
+    return;
+  }
   const h = readHashState();
   state.railFilter = VALID_FILTERS.includes(h.filter) ? h.filter : "all";
   const hasExplicitView = VALID_VIEWS.includes(h.view);
@@ -367,6 +390,15 @@ function applyHashState() {
   }
 }
 
+function clearTransientNotice() {
+  state.transientNotice = "";
+  if (state.transientNoticeTimer) {
+    clearTimeout(state.transientNoticeTimer);
+    state.transientNoticeTimer = null;
+  }
+  syncLayerControlsForView();
+}
+
 function showTransientNotice(message, durationMs = 4500) {
   state.transientNotice = message;
   if (state.transientNoticeTimer) {
@@ -386,7 +418,7 @@ function showTransientNotice(message, durationMs = 4500) {
 
 function syncLegendSwatches() {
   const isFrameOnly = state.viewMode === "frame";
-  const showZones = !isFrameOnly && state.layers.zones;
+  const showZones = !isFrameOnly && state.layers.zones && state.selectedCov !== "Cover-0";
   const showRoutes = !isFrameOnly && state.layers.routes;
   document.querySelectorAll(".swatchZone").forEach((swatch) => {
     const item = swatch.closest(".legendItem") || swatch;
@@ -1486,6 +1518,7 @@ function updateCoverageChipClasses() {
     if (input) input.checked = active;
     lbl.classList.toggle("isSelected", Boolean(active));
   });
+  syncLegendSwatches();
 }
 
 /* Evidence Drawer */
@@ -1533,6 +1566,7 @@ function selectPlay(idx, opts = {}) {
 function renderPlay(idx, opts = {}) {
   const data = state.plays[idx];
   if (!data) return;
+  clearTransientNotice();
   if (!opts.preserveOutcome) {
     state.outcomeRevealed = false;
   }
@@ -1622,6 +1656,7 @@ function renderPlay(idx, opts = {}) {
 function cycleCoverage() {
   const idx = COVERAGE_OPTIONS.indexOf(state.selectedCov);
   state.selectedCov = COVERAGE_OPTIONS[(idx + 1) % COVERAGE_OPTIONS.length];
+  clearTransientNotice();
   const switched = ensureDiagramViewForOverlay();
   updateCoverageChipClasses();
   renderSvgDiagram();
@@ -1828,7 +1863,16 @@ function bindEvents() {
   document.addEventListener("keydown", (e) => {
     const target = e.target;
     const tag = (target && target.tagName) ? target.tagName.toLowerCase() : "";
-    if (tag === "input" || tag === "textarea" || tag === "select" || e.ctrlKey || e.metaKey || e.altKey) {
+    const isCovRadio =
+      tag === "input" &&
+      target.type === "radio" &&
+      typeof target.closest === "function" &&
+      Boolean(target.closest("#covChips"));
+    const isCycleCovKey = e.key === "c" || e.key === "C";
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+    if ((tag === "input" && !(isCovRadio && isCycleCovKey)) || tag === "textarea" || tag === "select") {
       return;
     }
     if (target && typeof target.closest === "function" && (target.closest(".railFilters") || target.closest(".tabGroup"))) {
@@ -1867,6 +1911,8 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  const rawInitialHash = window.location.hash.replace(/^#/, "");
+  const malformedInitialHash = isMalformedHash(rawInitialHash);
   const initialHash = readHashState();
   state.railFilter = VALID_FILTERS.includes(initialHash.filter) ? initialHash.filter : "all";
   if (VALID_VIEWS.includes(initialHash.view)) {
@@ -1877,7 +1923,7 @@ async function init() {
   }
 
   try {
-    const resp = await fetch("visualizer/data.json?v=14");
+    const resp = await fetch("visualizer/data.json?v=15");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const payload = await resp.json();
     state.plays = payload.plays || [];
@@ -1917,11 +1963,13 @@ async function init() {
       call: initialHash.call,
       cov: initialHash.cov,
       skipScroll: true,
-      skipHash: !initialHash.play && !invalidInitialPlay && state.railFilter === "all",
+      skipHash: !initialHash.play && !invalidInitialPlay && !malformedInitialHash && state.railFilter === "all",
       hashMode: "replace",
     });
 
-    if (invalidInitialPlay) {
+    if (malformedInitialHash) {
+      showTransientNotice("Unrecognized link hash — showing default play.");
+    } else if (invalidInitialPlay) {
       showTransientNotice(`Unrecognized play "${initialHash.play}" in link — showing default play.`);
     }
   } catch (err) {

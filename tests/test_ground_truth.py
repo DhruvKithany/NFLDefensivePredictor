@@ -8,6 +8,7 @@ SCANNED_PATHS = (
   DATA_JSON_PATH,
   os.path.join("docs", "visualizer", "app.js"),
   os.path.join("docs", "visualizer", "diagram.js"),
+  os.path.join("docs", "visualizer", "style.css"),
   os.path.join("docs", "index.html"),
   os.path.join("src", "exportStaticVisualizer.py"),
   "README.md",
@@ -16,33 +17,43 @@ FORBIDDEN_NAMES = ("Ayomanor", "Pollard", "Crosby", "Chinn", "Ridley")
 ESPN_GAME_ID = "401873152"
 PFR_GAME_ID = "202612270rai"
 SOURCE_ACCESSED_DATE = "2027-01-01"
+PARITY_KEYS = (
+  "actualPlay",
+  "actualResult",
+  "nextPlay",
+  "coverageGroundTruth",
+  "formationTag",
+)
 
 PINNED_GROUND_TRUTH = {
   "ten_lv_3rd_and_6.jpg": {
     "down": 3,
     "yardsToGo": 6,
     "yardline100": 46,
+    "formationTag": "No-huddle, shotgun",
     "actualPlay": "Cam Ward sacked by Adam Butler for -7 yds",
     "actualResult": "4th & 13 at TEN 47",
-    "nextPlayContains": "punt",
+    "nextPlayContains": ("Morstead", "punt"),
     "coverageContains": "not charted",
   },
   "ten_lv_3rd_and_1.jpg": {
     "down": 3,
     "yardsToGo": 1,
     "yardline100": 39,
+    "formationTag": "Shotgun",
     "actualPlay": "Ashton Jeanty up the middle for 12 yds",
     "actualResult": "1st & 10 at TEN 27",
-    "nextPlayContains": None,
+    "nextPlayContains": ("12:09", "Frame 3"),
     "coverageContains": "not charted",
   },
   "ten_lv_1st_and_10.jpg": {
     "down": 1,
     "yardsToGo": 10,
     "yardline100": 27,
+    "formationTag": "Wildcat / off-ball",
     "actualPlay": "Ashton Jeanty right end for -2 yds",
     "actualResult": "2nd & 12 at TEN 29",
-    "nextPlayContains": None,
+    "nextPlayContains": ("Mendoza",),
     "coverageContains": "not charted",
   },
 }
@@ -79,15 +90,29 @@ def test_broadcast_plays_match_pinned_ground_truth():
     assert sit["down"] == expected["down"], name
     assert sit["yardsToGo"] == expected["yardsToGo"], name
     assert sit["yardline100"] == expected["yardline100"], name
+    assert play["formationTag"] == expected["formationTag"], name
+    assert sit["formationTag"] == expected["formationTag"], name
     assert play["actualPlay"] == expected["actualPlay"], name
     assert sit["actualPlay"] == expected["actualPlay"], name
     assert play["actualResult"] == expected["actualResult"], name
     assert sit["actualResult"] == expected["actualResult"], name
-    if expected["nextPlayContains"] is not None:
-      assert expected["nextPlayContains"] in play["nextPlay"].lower(), name
-      assert expected["nextPlayContains"] in sit["nextPlay"].lower(), name
+    for token in expected["nextPlayContains"]:
+      assert token.lower() in play["nextPlay"].lower(), f"{name} nextPlay missing {token!r}"
+      assert token.lower() in sit["nextPlay"].lower(), f"{name} situation.nextPlay missing {token!r}"
     assert expected["coverageContains"] in play["coverageGroundTruth"].lower(), name
     assert expected["coverageContains"] in sit["coverageGroundTruth"].lower(), name
+
+
+def test_top_level_and_situation_parity():
+  _, broadcast_plays, _ = _load_broadcast_plays()
+  for play in broadcast_plays:
+    name = play["name"]
+    sit = play.get("situation", {})
+    for key in PARITY_KEYS:
+      if key in play and key in sit:
+        assert play[key] == sit[key], (
+          f"{name} mismatch for {key}: top-level {play[key]!r} != situation {sit[key]!r}"
+        )
 
 
 def test_play_3_formation_tag_no_spoiler():
