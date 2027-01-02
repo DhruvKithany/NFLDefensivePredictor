@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="visualizer/style.css?v=7" />
+  <link rel="stylesheet" href="visualizer/style.css?v=8" />
 </head>
 <body>
   <a class="skipLink" href="#stagePanel">Skip to film stage</a>
@@ -55,7 +55,16 @@
     <!-- Top Horizontal Play Filmstrip -->
     <aside class="playRail panel" aria-label="Recorded plays filmstrip">
       <div class="railHeader">
-        <h2 class="panelHeading">Filmstrip</h2>
+        <div class="railTitleGroup">
+          <h2 class="panelHeading">Filmstrip</h2>
+          <span class="monoTag railFilterCount" id="railFilterCount"></span>
+        </div>
+        <div class="railFilters" role="tablist" aria-label="Filter recorded plays">
+          <button type="button" class="ctrlBtn railFilterBtn" role="tab" data-filter="all" aria-selected="true">All</button>
+          <button type="button" class="ctrlBtn railFilterBtn" role="tab" data-filter="real" aria-selected="false" tabindex="-1">Real</button>
+          <button type="button" class="ctrlBtn railFilterBtn" role="tab" data-filter="synthetic" aria-selected="false" tabindex="-1">Synthetic</button>
+          <button type="button" class="ctrlBtn railFilterBtn" role="tab" data-filter="degraded" aria-selected="false" tabindex="-1">Degraded</button>
+        </div>
         <div class="pagerGroup">
           <button type="button" class="ctrlBtn pagerBtn" id="prevBtn" aria-label="Previous play (Arrow Left)">Prev</button>
           <button type="button" class="ctrlBtn pagerBtn" id="nextBtn" aria-label="Next play (Arrow Right)">Next</button>
@@ -177,6 +186,10 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
           <span class="monoTag" id="callCardSource">—</span>
         </div>
         <div class="callHero" id="callHero"></div>
+        <div class="verdictRow" id="verdictRow" aria-live="polite">
+          <span class="verdictPill" id="verdictPill">—</span>
+          <span class="verdictNote" id="verdictNote"></span>
+        </div>
         <div class="callMiniGrid" id="callMiniGrid"></div>
       </section>
 
@@ -238,6 +251,11 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
         </div>
         <div class="covChips" id="covChips" role="radiogroup" aria-label="Coverage shell overlay"></div>
       </section>
+
+      <div class="inspectorFooter">
+        <span class="monoTag">Recorded snapshot</span>
+        <button type="button" class="ctrlBtn exportBtn" id="exportPlayBtn">Export Snapshot JSON</button>
+      </div>
     </aside>
   </main>
 
@@ -251,6 +269,6 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
     </div>
   </footer>
 
-  <script src="visualizer/app.js?v=7"></script>
+  <script src="visualizer/app.js?v=8"></script>
 </body>
 </html>

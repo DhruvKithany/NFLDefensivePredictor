@@ -99,6 +99,7 @@ const state = {
   selectedCov: "Cover-3",
   predictedCov: "Cover-3",
   viewMode: "diagram",
+  railFilter: "all",
   outcomeRevealed: false,
   layers: {
     zones: true,
@@ -110,6 +111,7 @@ const state = {
 
 const el = {
   playRailList: document.getElementById("playRailList"),
+  railFilterCount: document.getElementById("railFilterCount"),
   prevBtn: document.getElementById("prevBtn"),
   nextBtn: document.getElementById("nextBtn"),
   errorState: document.getElementById("errorState"),
@@ -127,6 +129,9 @@ const el = {
   frameNote: document.getElementById("frameNote"),
   callCardSource: document.getElementById("callCardSource"),
   callHero: document.getElementById("callHero"),
+  verdictRow: document.getElementById("verdictRow"),
+  verdictPill: document.getElementById("verdictPill"),
+  verdictNote: document.getElementById("verdictNote"),
   callMiniGrid: document.getElementById("callMiniGrid"),
   actualOutcomeCard: document.getElementById("actualOutcomeCard"),
   actualOutcomeBody: document.getElementById("actualOutcomeBody"),
@@ -141,6 +146,7 @@ const el = {
   probBarsWrap: document.getElementById("probBarsWrap"),
   rankedPlaysList: document.getElementById("rankedPlaysList"),
   covChips: document.getElementById("covChips"),
+  exportPlayBtn: document.getElementById("exportPlayBtn"),
   evidenceDrawer: document.getElementById("evidenceDrawer"),
   evidenceList: document.getElementById("evidenceList"),
   visionGapList: document.getElementById("visionGapList"),
@@ -829,9 +835,43 @@ function renderScorebug(data) {
 }
 
 /* Play Rail Filmstrip */
+function isDegradedPlay(p) {
+  if (!p) return false;
+  const exactCount = p.nOffense === 11 && p.nDefense === 11;
+  const hasExactFlag = typeof p.exact11v11 === "boolean" ? p.exact11v11 : exactCount;
+  return !hasExactFlag || !exactCount || p.degraded === true || p.stageUsed === "degraded";
+}
+
+function getFilteredPlayEntries() {
+  const all = state.plays.map((p, idx) => ({ p, idx }));
+  if (state.railFilter === "real") return all.filter(({ p }) => p.source === "broadcast");
+  if (state.railFilter === "synthetic") return all.filter(({ p }) => p.source !== "broadcast");
+  if (state.railFilter === "degraded") return all.filter(({ p }) => isDegradedPlay(p));
+  return all;
+}
+
+function setRailFilter(filterKey) {
+  const valid = ["all", "real", "synthetic", "degraded"];
+  state.railFilter = valid.includes(filterKey) ? filterKey : "all";
+  renderPlayRail();
+}
+
 function renderPlayRail() {
-  const realPlays = state.plays.map((p, idx) => ({ p, idx })).filter(({ p }) => p.source === "broadcast");
-  const synthPlays = state.plays.map((p, idx) => ({ p, idx })).filter(({ p }) => p.source !== "broadcast");
+  const filtered = getFilteredPlayEntries();
+  const realPlays = filtered.filter(({ p }) => p.source === "broadcast");
+  const synthPlays = filtered.filter(({ p }) => p.source !== "broadcast");
+
+  if (el.railFilterCount) {
+    el.railFilterCount.textContent = state.railFilter === "all"
+      ? `${state.plays.length}`
+      : `${filtered.length}/${state.plays.length}`;
+  }
+
+  document.querySelectorAll(".railFilterBtn").forEach((btn) => {
+    const active = btn.dataset.filter === state.railFilter;
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+    btn.tabIndex = active ? 0 : -1;
+  });
 
   const buildGroup = (title, items) => {
     if (!items.length) return "";
@@ -863,6 +903,11 @@ function renderPlayRail() {
       </div>
     `;
   };
+
+  if (!filtered.length) {
+    el.playRailList.innerHTML = `<div class="railEmpty monoTag">No plays match the "${escapeHtml(state.railFilter)}" filter.</div>`;
+    return;
+  }
 
   el.playRailList.innerHTML =
     buildGroup("REAL", realPlays) +
@@ -904,6 +949,27 @@ function renderCallCard(data) {
       <div class="callHeroDelta ${covDelta < 0 ? "neg" : ""}">${escapeHtml(covDeltaStr)}</div>
     </div>
   `;
+
+  if (el.verdictPill && el.verdictNote) {
+    const exact11v11 = data.nOffense === 11 && data.nDefense === 11;
+    const isDegraded = data.degraded === true || data.stageUsed === "degraded" || !exact11v11;
+    el.verdictPill.className = "verdictPill";
+    if (isDegraded) {
+      el.verdictPill.classList.add("isAbstain");
+      el.verdictPill.textContent = "ABSTAIN";
+      el.verdictNote.textContent = !exact11v11
+        ? `Incomplete frame (${data.nOffense}v${data.nDefense}) — not 11v11`
+        : "Degraded frame — review film directly";
+    } else if (Number(covProb) < 0.45) {
+      el.verdictPill.classList.add("isAmbiguous");
+      el.verdictPill.textContent = "AMBIGUOUS";
+      el.verdictNote.textContent = `Exact 11v11 · top coverage < 45% (${fmtPct(covProb)})`;
+    } else {
+      el.verdictPill.classList.add("isLean");
+      el.verdictPill.textContent = "LEAN";
+      el.verdictNote.textContent = `Exact 11v11 · top coverage ≥ 45% (${fmtPct(covProb)})`;
+    }
+  }
 
   const miniRows = [
     ["Shell", shellName, shellProb, getClassBaseRate(data, "shell", shellName)],
@@ -1357,8 +1423,56 @@ function cycleCoverage() {
   writeHashState("replace");
 }
 
+function exportCurrentPlaySnapshot() {
+  const data = state.currentData;
+  if (!data) return;
+  const filename = `${data.name || getPlaySlug(data) || "play"}_audit.json`;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function bindEvents() {
   window.addEventListener("hashchange", applyHashState);
+
+  const railFilterBtns = Array.from(document.querySelectorAll(".railFilterBtn"));
+  railFilterBtns.forEach((btn, idx) => {
+    btn.addEventListener("click", () => setRailFilter(btn.dataset.filter));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const nextBtn = railFilterBtns[(idx + dir + railFilterBtns.length) % railFilterBtns.length];
+        if (nextBtn) {
+          setRailFilter(nextBtn.dataset.filter);
+          nextBtn.focus();
+        }
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        if (railFilterBtns[0]) {
+          setRailFilter(railFilterBtns[0].dataset.filter);
+          railFilterBtns[0].focus();
+        }
+      } else if (e.key === "End") {
+        e.preventDefault();
+        const lastBtn = railFilterBtns[railFilterBtns.length - 1];
+        if (lastBtn) {
+          setRailFilter(lastBtn.dataset.filter);
+          lastBtn.focus();
+        }
+      }
+    });
+  });
+
+  if (el.exportPlayBtn) {
+    el.exportPlayBtn.addEventListener("click", exportCurrentPlaySnapshot);
+  }
 
   el.prevBtn.addEventListener("click", () => {
     if (!state.plays.length) return;
@@ -1410,9 +1524,13 @@ function bindEvents() {
   });
 
   document.addEventListener("keydown", (e) => {
-    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    const target = e.target;
+    const tag = (target && target.tagName) ? target.tagName.toLowerCase() : "";
     if (tag === "input" || tag === "textarea" || tag === "select" || e.ctrlKey || e.metaKey || e.altKey) {
       return;
+    }
+    if (target && typeof target.closest === "function" && target.closest(".railFilters")) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") return;
     }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
