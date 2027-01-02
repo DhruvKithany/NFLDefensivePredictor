@@ -18,8 +18,9 @@ For exact on-disk artifact sizes, training splits, limitations, and license obli
    - Fallback trigger: Used when fewer than `4` Hough yard lines are detected.
    - Mapping Error (37 evaluated Set A test plays, post-`78dd6b7`): mean `2.877` yards, 90th percentile `6.312` yards (superseded pre-`78dd6b7` baseline on 38 plays: mean `8.525` yards, p90 `19.471` yards).
 
-3. **Real Footage (Set B) Status**:
-   - `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` returned HTTP 403 Forbidden from Kaggle (competition rules not accepted).
+3. **Real Footage (Set B) Status (updated 2027-01-02)**:
+   - Historical note: Set B was blocked by HTTP 403 before 2027-01-02 because Kaggle competition rules had not been accepted. Owner accepted both rules pages on 2027-01-02, after which Kaggle CLI access succeeded. Access does not grant redistribution rights; raw Set B data and weights remain local and gitignored.
+   - Set B provides **helmet bounding boxes only (Track H)**, not full-body player boxes or coverage labels. See [SET_B_DATA_CARD.md](SET_B_DATA_CARD.md) and [DATA_RIGHTS_SET_B.md](DATA_RIGHTS_SET_B.md).
    - On `docs/samples_real/real_broadcast_practice.jpg` (`1024x574`), `gridiron_yolov8.pt` fallback + jersey clustering detected `11 offense, 11 defense` (`exact11v11 = True`, improved from superseded pre-`78dd6b7` `8 offense, 9 defense`).
    - Additional owner-provided FOX NFL `TEN @ LV` (`2026-12-27`) frames are cataloged in [samples_real/rights.csv](samples_real/rights.csv).
 

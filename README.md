@@ -4,7 +4,7 @@ Pre-snap NFL defensive predictor combining YOLOv8 player detection and homograph
 
 > **Live Recorded Visualizer:** [https://dhruvkithany.github.io/NFLDefensivePredictor/](https://dhruvkithany.github.io/NFLDefensivePredictor/) — static recorded visualizer live on GitHub Pages (no live backend; local Docker/FastAPI for custom uploads).
 >
-> **Status: paused (portfolio-ready research prototype).** Not a live production backend; active development is paused here as a resume-ready snapshot with two distinct evaluation regimes:
+> **Status: recorded Film Room visualizer and research prototype (Part 17 Set B Track H pilot benchmark complete, benchmark-only / no-ship).** Not a live production backend; active development is paused at a defensible snapshot with distinct evaluation regimes:
 > tabular models evaluated on held-out Big Data Bowl 2025 games, and a vision front end evaluated
 > separately on rendered synthetic Set A frames plus 3 real FOX NFL broadcast spot-check frames.
 > End-to-end accuracy drops when vision-mapped coordinates replace true tracking; both numbers are reported below.
@@ -84,7 +84,7 @@ uvicorn app.server:app --host 0.0.0.0 --port 8000
 Tests & visualizer release verification:
 
 ```bash
-python -m pytest -q                              # 94 passed across 16 pytest modules
+python -m pytest -q                              # 150 passed across 23 pytest modules
 node --test tests/js/state.test.mjs              # 26/26 visualizer state & hash tests
 node --test tests/js/diagramGeometry.test.mjs    # 8/8 diagram geometry tests
 python -m src.exportStaticVisualizer             # regenerate docs/visualizer/data.json
@@ -96,7 +96,7 @@ python scripts/build_visualizer_release.py --check  # fail-closed validation (us
 
 ### Model weights & fresh-clone note
 
-- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 94 passed across 16 pytest modules run from a fresh clone.
+- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 150 passed across 23 pytest modules run from a fresh clone.
 - **Not included in repo (`*.pt` is gitignored):**
   - `models/setA_detector.pt` (`6.16 MiB`) — retrain locally with `python -m src.renderSetA` followed by `python -m src.trainSetADetector` (requires Big Data Bowl 2025 data).
   - `models/fieldKeypoints.pt` (`1.02 MiB`) — retrain locally with `python -m src.trainKeypointModel` (requires rendered Set A keypoints).
@@ -120,7 +120,7 @@ in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852
   - `ten_lv_3rd_and_1.jpg`: Q1 12:46, LV ball, 3rd & 1 at **TEN 39** (TEN 0, LV 0), Ashton Jeanty rush up the middle for 12 yds (`1st & 10 at TEN 27`). Run play; front not charted.
   - `ten_lv_1st_and_10.jpg`: Q1 12:09, LV ball, 1st & 10 at **TEN 27** (TEN 0, LV 0), Ashton Jeanty wildcat direct snap right end for -2 yds (`2nd & 12 at TEN 29`). Run play; front not charted.
 - **Vision evaluation scope:** Downstream vision-mapped evaluation covers 22 dropbacks only (**Vision pilot 13/22 (59.09%, Wilson CI 39–77%)** vision-mapped pilot accuracy for Shell and Man/Zone; Blitz `50.00%`). Coverage (7-class) is not yet evaluated downstream on vision-mapped plays. The 8 synthetic plays in the live recorded visualizer are **recorded stress examples** (incomplete counts `5v10`–`11v8`), not clean held-out proof.
-- **Set B blocker & video tracking:** Kaggle competitions `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` return HTTP 403 until competition rules are accepted on Kaggle.com. Real-footage fine-tuning and 10 Hz video tracking are not implemented.
+- **Set B Track H pilot benchmark (unblocked 2027-01-02; no-ship):** Kaggle competitions `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` were unblocked on 2027-01-02 under **Competition-Use Only / no redistribution** terms (raw files and weights stay local and gitignored; see [docs/DATA_RIGHTS_SET_B.md](docs/DATA_RIGHTS_SET_B.md) and [docs/SET_B_DATA_CARD.md](docs/SET_B_DATA_CARD.md)). Both share byte-identical `image_labels.csv` (helmet boxes only, NOT full-body player boxes or coverage labels). On a play-grouped, leakage-checked locked `test_gold` pilot (`100` imgs, `1,976` helmet boxes, `83` groups; seed `20270102`, touched once per arm), synthetic `setA_detector.pt` flooded real frames (`8,654` preds, `66.78` count MAE), incumbent `gridiron_yolov8.pt` beat COCO `yolov8n` (`83.76%` vs `70.34%` center-inside-body-box rate; `177` refs excluded), and a CPU-limited 8-epoch 1-class YOLOv8n helmet detector reached `P 0.7260`, `R 0.5982`, `mAP@0.5 0.5501`, `mAP@0.5:0.95 0.2285` (`4.46` FP/img, `exact22_helmets 3.03%`, **benchmark-only / no-ship**; weights local only). Real-broadcast downstream coverage accuracy remains unmeasurable; the `13/22` pilot stands unchanged. See [docs/SETB_DETECTOR.md](docs/SETB_DETECTOR.md) and [docs/SETB_DOWNSTREAM.md](docs/SETB_DOWNSTREAM.md).
 - **Tautological clean Run Box / Run Front scores:** Clean accuracy near 100% is expected because those labels are deterministic functions of input features (`boxCount`, `dlCount`). Only the noisy-test robustness metrics (`Run Front` LogLoss `9.2983 → 0.8765`, `Run Box` `6.1498 → 0.7910`) are meaningful.
 - **Observational EPA rankings:** Model C (`RMSE 1.3689` vs `1.3793` mean baseline) fits observational play-calling data without propensity weighting, so rankings reflect historical coach tendencies rather than causal treatment effects.
 - **Scorebug OCR limitations:** The default placeholder `yardline = 45` (`yardline100: 45`, `yardlineExtracted: false`) only applies when scorebug/yardline is not extracted; the 3 real FOX frames use verified `LV 46`, `TEN 39`, and `TEN 27`. Static images cannot observe pre-snap motion or shifts.
@@ -140,7 +140,7 @@ src/               Part 4 standalone experimental utilities (not yet wired into 
                    src/pipeline/disguiseMotion.py, src/pipeline/roleConstraints.py, src/syntheticManifest.py, src/uncertaintyTools.py
 models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt weights gitignored)
 samples/           8 synthetic test-play PNG/JSON pairs (visualizer uses them as recorded stress examples, incomplete counts 5v10–11v8; overlays/ gitignored)
-tests/             94 passed across 16 pytest modules + 34 Node tests (state 26, diagram 8)
+tests/             150 passed across 23 pytest modules + 34 Node tests (state 26, diagram 8)
 docs/              Cropped UI screenshots, failure overlays (docs/failures/), and design notes
 docs/visualizer/   Static recorded visualizer assets (state.js, diagram.js, app.js, style.css, data.json, release.json)
 scripts/           Release stamping & fail-closed validation (build_visualizer_release.py)
@@ -159,6 +159,11 @@ scripts/           Release stamping & fail-closed validation (build_visualizer_r
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architectural decision log
 - [docs/EPA_AND_MODELING_PLAN.md](docs/EPA_AND_MODELING_PLAN.md) — Roadmap for propensity-weighted/causal EPA modeling and evaluation
 - [docs/DETECTION_BENCHMARK_PROTOCOL.md](docs/DETECTION_BENCHMARK_PROTOCOL.md) — Real-broadcast detection and homography benchmark protocol
+- [docs/DATA_RIGHTS_SET_B.md](docs/DATA_RIGHTS_SET_B.md) - Kaggle Set B rights ledger and containment rules
+- [docs/SET_B_DATA_CARD.md](docs/SET_B_DATA_CARD.md) - Aggregate-only Set B Track H pilot data card
+- [docs/SETB_DETECTOR.md](docs/SETB_DETECTOR.md) - Locked Set B Track H baseline and CPU fine-tune report
+- [docs/SETB_DOWNSTREAM.md](docs/SETB_DOWNSTREAM.md) - Set B downstream Layer A-D status and 13/22 pilot decision
+- [docs/COVERAGE_LABEL_ONTOLOGY.md](docs/COVERAGE_LABEL_ONTOLOGY.md) - Pinned Phase 2 bundle label orders and ontology
 
 ## Licenses and Credits
 

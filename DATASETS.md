@@ -13,9 +13,16 @@ No repository license has been granted yet. Public visibility does not grant reu
 - License: Open-source MIT / CC-BY-4.0 (nflverse).
 - Usage: Downloaded to `data/processed/nflversePlays.parquet` for cross-season situation reference.
 
-## 3. NFL Health and Safety Helmet Assignment and NFL Impact Detection (Set B, Blocked)
+## 3. NFL Health and Safety Helmet Assignment and NFL Impact Detection (Set B, Local Only)
 - Slugs: `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`.
-- Status: Blocked with HTTP 403 Forbidden (competition rules must be accepted on Kaggle.com). Not downloaded.
+- Rules pages:
+  - https://www.kaggle.com/competitions/nfl-health-and-safety-helmet-assignment/rules
+  - https://www.kaggle.com/c/nfl-impact-detection/rules
+- Status (updated 2027-01-02): Historical HTTP 403 blocker resolved. Owner accepted competition rules for both on 2027-01-02 and Kaggle CLI access was verified. Both datasets remain **strictly local and gitignored** (`data/raw/kaggle/`, `data/processed/kaggle_set_b/`, `data/manifests/kaggle_set_b/`, `artifacts/kaggle_set_b/`).
+- Terms and redistribution: **Competition-Use Only / no redistribution.** No raw Set B images, videos, labels, crops, overlays, or trained weights are committed to this repository or published to GitHub Pages or PersonalSite. See [docs/DATA_RIGHTS_SET_B.md](docs/DATA_RIGHTS_SET_B.md) and [docs/SET_B_DATA_CARD.md](docs/SET_B_DATA_CARD.md).
+- Label scope: **Helmet bounding boxes only (Track H)**, not full-body player boxes, not team labels in `image_labels.csv`, and not defensive coverage or blitz labels. `image_labels.csv` (`11,328,908 B`, `193,736` rows, `9,947` images) is byte-for-byte identical across both competitions (SHA-256 `31e5cccfe03dde8ba71addd4ce414449a2a10e07a149b6ef89b0044a95918c42`).
+- Impact oversampling warning: Both competitions oversample impact plays and must not be used to infer helmet impact incidence.
+- Current local pilot conversion (`set_b_helmet_v1`, `group_hash_sha256_v1`, seed `20270102`): 586 downloaded stills, 11,530 kept on-field boxes (`train`: 413 imgs / 8,110 boxes, `val`: 73 imgs / 1,444 boxes, `test_gold` pilot: 100 imgs / 1,976 boxes), zero group/SHA-256/filename/duplicate leakage.
 
 ## 4. Real FOX NFL Broadcast Spot-Check Frames (TEN @ LV, Dec 27, 2026)
 - Game: **Tennessee Titans at Las Vegas Raiders**, Sunday, December 27, 2026, Allegiant Stadium. Final: **LV 16, TEN 10**.

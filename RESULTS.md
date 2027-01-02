@@ -56,8 +56,20 @@ Re-evaluated against the current `78dd6b7` `models/phase2Bundle.joblib` and late
 - Man/Zone accuracy: `0.5909` (vision-mapped) vs `0.6364` (true tracking positions)
 - Blitz accuracy: `0.5000` (vision-mapped) vs `0.6364` (true tracking positions)
 
-### Real Data (Set B and Practice Broadcast Frame)
-- Kaggle Set B competitions (`nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`) returned HTTP 403 Forbidden (rules not accepted), so real-footage fine-tuning and 10 Hz video tracking evaluation are blocked.
+### Real Data (Set B Track H Pilot and Practice Broadcast Frame)
+- Historical note: before 2027-01-02, Kaggle Set B competitions (`nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection`) returned HTTP 403 Forbidden. Owner accepted both rules pages on 2027-01-02, unblocking local access (Competition-Use Only, no redistribution).
+- Set B labels are **helmet boxes only (Track H)** with zero coverage, blitz, shell, or pre-snap formation labels. `image_labels.csv` (`11,328,908 B`, `193,736` rows, `9,947` images) is byte-for-byte identical across both competitions (SHA-256 `31e5cccfe03dde8ba71addd4ce414449a2a10e07a149b6ef89b0044a95918c42`).
+- Local pilot split (`set_b_helmet_v1`, `group_hash_sha256_v1`, seed `20270102`, play-grouped, zero leakage): `train` `413` imgs / `8,110` boxes, `val` `73` imgs / `1,444` boxes, `test_gold` pilot `100` imgs / `1,976` boxes (manifest SHA-256 prefix `1ea9b55ae08256a7`; below 500 image / 5,000 box full-gold minimum due to Kaggle API rate limiting).
+- Locked `test_gold` pilot results (`n=100` images, `1,976` helmet boxes, `83` disjoint play groups, touched once per arm; source: [models/setBDetectorMetrics.json](models/setBDetectorMetrics.json), [docs/SETB_DETECTOR.md](docs/SETB_DETECTOR.md)):
+
+| Arm | Geometry | `P` | `R` | `F1` | `mAP@0.5` | `mAP@0.5:0.95` | Center-Inside (1-to-1) | `FP/img` | Count MAE / Bias | Latency Mean (CPU) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- | ---: |
+| `gridiron_b0` (`1280`, `0.16`, `0.62`) | Body vs Helmet (mismatch) | 0.0017 | 0.0020 | 0.0019 | 0.0000 | 0.0046 | **83.76%** (`76.47%`) | 23.33 | 5.83 / +3.61 (`177` ref excl.) | 1,122.8 ms |
+| `coco_b4` (`yolov8n`, `640`, `0.25`) | Body vs Helmet (mismatch) | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0038 | 70.34% (`60.68%`) | 24.90 | 11.44 / +5.14 | 238.0 ms |
+| `setA_b3` (synthetic, `480`, `0.25`) | Body vs Helmet (mismatch) | 0.0092 | 0.0405 | 0.0151 | 0.0028 | 0.0392 | 59.92% (`56.83%`) | 85.74 | 66.78 / +66.78 (`8,654` preds) | 61.8 ms |
+| `helmet_setb` F1 (YOLOv8n, `640`, `0.25`, 8 ep CPU) | Helmet vs Helmet | **0.7260** | **0.5982** | **0.6559** | **0.5501** | **0.2285** | 70.60% (`69.69%`) | **4.46** | **4.86 / -3.48** | **84.1 ms** |
+
+- Verdict: **BENCHMARK-ONLY / NO-SHIP.** Synthetic `setA_b3` flooded real frames (`8,654` detections), while `gridiron_b0` decisively outperformed COCO `yolov8n` person (`83.76%` vs `70.34%` center-inside). Auxiliary `F1` helmet detector failed Track H ship gates (`R 0.5982 < 0.95`, `FP/img 4.46 > 1.0`, `exact22_helmets 3.03% < 80%`) and remains local only. Downstream Layer D coverage accuracy remains unmeasurable on Set B, so the `13/22` (`59.09%`, Wilson 95% CI `39% to 77%`) synthetic-render pilot is retained unchanged.
 - Practice real broadcast image (`docs/samples_real/real_broadcast_practice.jpg`): detected `11` offense and `11` defense (`exact11v11 = True`, improved from `8` offense / `9` defense in the superseded pre-`78dd6b7` evaluation).
 
 ## Part 2 Detection Limitations & Planned Ablation Protocol

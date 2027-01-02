@@ -54,6 +54,7 @@ This document inventories every trained or external model artifact used by Defen
 - **On-disk size:** `3,150,774 B` (`3.00 MiB`), tracked in Git.
 - **Training data:** `15,959` non-kneel NFL Big Data Bowl 2025 plays across `136` games (`95 / 20 / 21` train / val / test game-level split, seed `42`).
 - **Intended use:** Pre-snap situational baselines and play-value ranking using game state, clock pressure, and empirical Bayes team-shrunk tendencies.
+- **Set B note (Part 17):** Neither `phase1Bundle.joblib` nor `phase2Bundle.joblib` was retrained on Kaggle Set B. Set B provides helmet localization boxes only, with zero coverage, blitz, or shell labels. See [COVERAGE_LABEL_ONTOLOGY.md](COVERAGE_LABEL_ONTOLOGY.md) and [SET_B_DATA_CARD.md](SET_B_DATA_CARD.md).
 
 ### 5. `models/phase2Bundle.joblib`
 - **Architecture:** LightGBM spatial defense models covering 6 targets: Shell (3-class), Man/Zone (3-class), Coverage (7-class), Blitz (2-class), Run Box (3-class), and Run Front (3-class).

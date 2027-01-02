@@ -36,3 +36,5 @@ jobs:
         run: python scripts/build_visualizer_release.py --check
       - name: Verify README test counts
         run: python scripts/check_readme_counts.py
+      - name: Audit Set B data containment
+        run: python scripts/kaggle_set_b_audit.py
