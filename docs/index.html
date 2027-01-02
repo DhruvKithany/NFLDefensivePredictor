@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="visualizer/style.css?v=12" />
+  <link rel="stylesheet" href="visualizer/style.css?v=13" />
 </head>
 <body>
   <a class="skipLink" href="#stagePanel">Skip to film stage</a>
@@ -111,7 +111,9 @@
 
         <div class="stageViewport view-diagram" id="stageCanvasWrap">
           <figure class="stagePane framePane" id="framePane">
-            <img class="stageFrameImg" id="overlayImg" alt="Pre-snap broadcast frame with player detection overlay" />
+            <div class="stageFrameWrap">
+              <img class="stageFrameImg" id="overlayImg" alt="Pre-snap broadcast frame with player detection overlay" />
+            </div>
             <figcaption class="stageCaption">
               <span id="visionCaption">—</span>
               <span class="captionLegend">
@@ -222,7 +224,10 @@
 
       <div class="inspectorFooter">
         <span class="monoTag">Recorded snapshot</span>
-        <button type="button" class="ctrlBtn exportBtn" id="exportPlayBtn">Export Snapshot JSON</button>
+        <div class="inspectorFooterActions">
+          <button type="button" class="ctrlBtn evidenceJumpBtn" id="viewEvidenceBtn">View Evidence ↓</button>
+          <button type="button" class="ctrlBtn exportBtn" id="exportPlayBtn">Export Snapshot JSON</button>
+        </div>
       </div>
     </aside>
   </main>
@@ -232,7 +237,7 @@
     <details class="evidenceDrawer panel evidenceRow" id="evidenceDrawer">
       <summary class="drawerSummary">
         <span class="panelHeading">Evidence &amp; Pipeline Telemetry</span>
-        <span class="drawerMeta" id="drawerSummaryMeta">Set A error · Vision pilot · Docker</span>
+        <span class="drawerMeta" id="drawerSummaryMeta">3 sections · Set A error · Vision pilot · Docker</span>
       </summary>
       <div class="drawerBody">
         <div class="evidenceGrid" id="evidenceList"></div>
@@ -271,7 +276,7 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
     </div>
   </footer>
 
-  <script src="visualizer/diagram.js?v=10"></script>
-  <script src="visualizer/app.js?v=10"></script>
+  <script src="visualizer/diagram.js?v=11"></script>
+  <script src="visualizer/app.js?v=11"></script>
 </body>
 </html>

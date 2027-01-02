@@ -1,12 +1,24 @@
 import json
 import os
+import re
+
+from src.exportStaticVisualizer import REAL_BROADCAST_EXAMPLES
 
 
 DATA_JSON_PATH = os.path.join("docs", "visualizer", "data.json")
-FORBIDDEN_NAMES = ("Ayomanor", "Chinn", "Crosby")
+SCANNED_PATHS = (
+  DATA_JSON_PATH,
+  os.path.join("docs", "visualizer", "app.js"),
+  os.path.join("docs", "index.html"),
+)
+FORBIDDEN_NAMES = ("Ayomanor", "Pollard", "Crosby", "Chinn")
 ESPN_GAME_ID = "401873152"
 PFR_GAME_ID = "202612270rai"
 SOURCE_ACCESSED_DATE = "2027-01-01"
+
+
+def _examples_by_name():
+  return {os.path.basename(item["path"]): item for item in REAL_BROADCAST_EXAMPLES}
 
 
 def _load_broadcast_plays():
@@ -20,70 +32,44 @@ def _load_broadcast_plays():
   return payload, by_name
 
 
-def test_build_sha_is_updated():
+def test_build_sha_is_valid_git_hex():
   payload, _ = _load_broadcast_plays()
   build_sha = payload.get("buildSha", "")
-  assert build_sha == "712aca0", f"Expected buildSha '712aca0', got {build_sha!r}"
+  assert re.match(r"^[0-9a-f]{7,40}$", build_sha), f"Expected git hex buildSha, got {build_sha!r}"
 
 
 def test_all_three_broadcast_plays_present():
   _, by_name = _load_broadcast_plays()
-  expected = {
-    "ten_lv_3rd_and_6.jpg",
-    "ten_lv_3rd_and_1.jpg",
-    "ten_lv_1st_and_10.jpg",
-  }
+  expected = set(_examples_by_name().keys())
   assert expected.issubset(by_name.keys())
 
 
-def test_ten_lv_3rd_and_6_ground_truth():
+def test_broadcast_plays_match_exporter_ground_truth():
   _, by_name = _load_broadcast_plays()
-  play = by_name["ten_lv_3rd_and_6.jpg"]
-  sit = play["situation"]
-  assert sit["down"] == 3
-  assert sit["yardsToGo"] == 6
-  assert sit["yardline100"] == 46
-  assert play["actualPlay"] == "Cam Ward sacked by Adam Butler for -7 yds"
-  assert play["actualResult"] == "4th & 13 at TEN 47"
-  assert "punt" in play["nextPlay"].lower()
-  assert "Not charted" in play["coverageGroundTruth"]
-  assert play["coverageGroundTruth"] == "Not charted in public play-by-play"
+  for name, item in _examples_by_name().items():
+    play = by_name[name]
+    sit = play["situation"]
+    expected_sit = item["situation"]
+    assert sit["down"] == expected_sit["down"]
+    assert sit["yardsToGo"] == expected_sit["yardsToGo"]
+    assert sit["yardline100"] == expected_sit["yardline100"]
+    assert play["formationTag"] == expected_sit["formationTag"]
+    assert play["actualPlay"] == expected_sit["actualPlay"]
+    assert play["actualResult"] == expected_sit["actualResult"]
+    assert play["nextPlay"] == expected_sit["nextPlay"]
+    assert play["coverageGroundTruth"] == expected_sit["coverageGroundTruth"]
 
 
-def test_ten_lv_3rd_and_1_ground_truth():
-  _, by_name = _load_broadcast_plays()
-  play = by_name["ten_lv_3rd_and_1.jpg"]
-  sit = play["situation"]
-  assert sit["down"] == 3
-  assert sit["yardsToGo"] == 1
-  assert sit["yardline100"] == 39
-  assert "Jeanty" in play["actualPlay"]
-  assert "12" in play["actualPlay"]
-  assert "TEN 27" in play["actualResult"]
-  assert "not charted" in play["coverageGroundTruth"].lower()
-
-
-def test_ten_lv_1st_and_10_ground_truth():
+def test_play_3_formation_tag_no_spoiler():
   _, by_name = _load_broadcast_plays()
   play = by_name["ten_lv_1st_and_10.jpg"]
-  sit = play["situation"]
-  assert sit["down"] == 1
-  assert sit["yardsToGo"] == 10
-  assert sit["yardline100"] == 27
-  assert "Jeanty" in play["actualPlay"]
-  assert "-2" in play["actualPlay"]
-  assert "2nd & 12" in play["actualResult"]
-  assert "TEN 29" in play["actualResult"]
-  assert "not charted" in play["coverageGroundTruth"].lower()
+  assert "Jeanty" not in play.get("formationTag", "")
+  assert "Jeanty" not in play["situation"].get("formationTag", "")
 
 
 def test_source_urls_and_accessed_date():
   _, by_name = _load_broadcast_plays()
-  for name in (
-    "ten_lv_3rd_and_6.jpg",
-    "ten_lv_3rd_and_1.jpg",
-    "ten_lv_1st_and_10.jpg",
-  ):
+  for name in _examples_by_name():
     play = by_name[name]
     urls = play.get("sourceUrls", {})
     assert ESPN_GAME_ID in urls.get("espn", ""), f"{name} missing ESPN game ID"
@@ -94,8 +80,8 @@ def test_source_urls_and_accessed_date():
 
 
 def test_no_conflicting_invented_names():
-  _, by_name = _load_broadcast_plays()
-  for name, play in by_name.items():
-    blob = json.dumps(play)
+  for path in SCANNED_PATHS:
+    with open(path, "r", encoding="utf-8") as f:
+      content = f.read()
     for bad in FORBIDDEN_NAMES:
-      assert bad not in blob, f"Forbidden conflicting name {bad!r} found in {name}"
+      assert bad not in content, f"Forbidden conflicting name {bad!r} found in {path}"

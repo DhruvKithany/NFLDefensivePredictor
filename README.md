@@ -83,12 +83,12 @@ uvicorn app.server:app --host 0.0.0.0 --port 8000
 Tests:
 
 ```bash
-python -m pytest -q           # 78+ passed across 14+ modules
+python -m pytest -q           # 84 passed across 15 pytest modules
 ```
 
 ### Model weights & fresh-clone note
 
-- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 78+ tests run from a fresh clone.
+- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 84 passed across 15 pytest modules run from a fresh clone.
 - **Not included in repo (`*.pt` is gitignored):**
   - `models/setA_detector.pt` (`6.16 MiB`) — retrain locally with `python -m src.renderSetA` followed by `python -m src.trainSetADetector` (requires Big Data Bowl 2025 data).
   - `models/fieldKeypoints.pt` (`1.02 MiB`) — retrain locally with `python -m src.trainKeypointModel` (requires rendered Set A keypoints).
@@ -115,7 +115,7 @@ in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852
 - **Set B blocker & video tracking:** Kaggle competitions `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` return HTTP 403 until competition rules are accepted on Kaggle.com. Real-footage fine-tuning and 10 Hz video tracking are not implemented.
 - **Tautological clean Run Box / Run Front scores:** Clean accuracy near 100% is expected because those labels are deterministic functions of input features (`boxCount`, `dlCount`). Only the noisy-test robustness metrics (`Run Front` LogLoss `9.2983 → 0.8765`, `Run Box` `6.1498 → 0.7910`) are meaningful.
 - **Observational EPA rankings:** Model C (`RMSE 1.3689` vs `1.3793` mean baseline) fits observational play-calling data without propensity weighting, so rankings reflect historical coach tendencies rather than causal treatment effects.
-- **Scorebug OCR limitations:** `yardline100` is not extracted from broadcast scorebugs and defaults explicitly to `45` (`yardlineExtracted: false`). Static images cannot observe pre-snap motion or shifts.
+- **Scorebug OCR limitations:** The default placeholder `yardline = 45` (`yardline100: 45`, `yardlineExtracted: false`) only applies when scorebug/yardline is not extracted; the 3 real FOX frames use verified `LV 46`, `TEN 39`, and `TEN 27`. Static images cannot observe pre-snap motion or shifts.
 - **Preserved failure cases (`docs/failures/`):**
   - `setA_count_mismatch_1.png`, `setA_count_mismatch_2.png`, `setA_count_mismatch_3.png`: Rendered Set A frames where homography/recovery produced non-11v11 counts (crowded linemen overlap, edge crops, or yard-line/hash artifacts).
   - `setA_fail_1.png`, `setA_fail_3.png`: Oblique/end-zone rendered Set A plays with fewer than 10 players detected or homography failure.
@@ -132,7 +132,7 @@ src/               Part 4 standalone experimental utilities (not yet wired into 
                    src/pipeline/disguiseMotion.py, src/pipeline/roleConstraints.py, src/syntheticManifest.py, src/uncertaintyTools.py
 models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt weights gitignored)
 samples/           8 synthetic test-play PNG/JSON pairs (visualizer uses them as recorded stress examples, incomplete counts 5v10–11v8; overlays/ gitignored)
-tests/             14+ pytest modules (78+ passing tests)
+tests/             84 passed across 15 pytest modules
 docs/              Cropped UI screenshots, failure overlays (docs/failures/), and design notes
 docs/visualizer/   Static recorded visualizer assets (app.js, diagram.js, style.css, data.json)
 ```

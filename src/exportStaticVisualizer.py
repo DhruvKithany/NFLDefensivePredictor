@@ -143,7 +143,7 @@ REAL_BROADCAST_EXAMPLES=[
       "venue": "Allegiant Stadium, Las Vegas, NV",
       "broadcast": "FOX NFL",
       "finalScore": "LV 16, TEN 10",
-      "formationTag": "Direct snap to Ashton Jeanty (wildcat-style)",
+      "formationTag": "Wildcat / off-ball",
       "actualPlay": "Ashton Jeanty right end for -2 yds",
       "actualResult": "2nd & 12 at TEN 29",
       "nextPlay": "Q1 11:29 — Fernando Mendoza scrambled up the middle for 2 yds",
@@ -291,7 +291,7 @@ def exportVisualizerData(cfg, outDir="docs/visualizer"):
   # Put the 3 real broadcast game examples first so visitors see real film immediately
   for item in REAL_BROADCAST_EXAMPLES:
     if not os.path.exists(item["path"]):
-      continue
+      raise FileNotFoundError(f"Missing real broadcast example: {item['path']}")
     stem=os.path.splitext(os.path.basename(item["path"]))[0]
     rec=buildRecord(
       pipe, item["path"], item["situation"], item["label"], item["source"],

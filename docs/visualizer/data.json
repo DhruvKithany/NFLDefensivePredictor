@@ -1,6 +1,6 @@
 {
   "mode": "recorded-visualizer",
-  "buildSha": "712aca0",
+  "buildSha": "fe2f011",
   "sampleCount": 11,
   "broadcastCount": 3,
   "syntheticCount": 8,
@@ -984,7 +984,7 @@
         "venue": "Allegiant Stadium, Las Vegas, NV",
         "broadcast": "FOX NFL",
         "finalScore": "LV 16, TEN 10",
-        "formationTag": "Direct snap to Ashton Jeanty (wildcat-style)",
+        "formationTag": "Wildcat / off-ball",
         "actualPlay": "Ashton Jeanty right end for -2 yds",
         "actualResult": "2nd & 12 at TEN 29",
         "nextPlay": "Q1 11:29 \u2014 Fernando Mendoza scrambled up the middle for 2 yds",
@@ -1003,7 +1003,7 @@
       "venue": "Allegiant Stadium, Las Vegas, NV",
       "broadcast": "FOX NFL",
       "finalScore": "LV 16, TEN 10",
-      "formationTag": "Direct snap to Ashton Jeanty (wildcat-style)",
+      "formationTag": "Wildcat / off-ball",
       "possession": "LV",
       "sourceUrls": {
         "espn": "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",

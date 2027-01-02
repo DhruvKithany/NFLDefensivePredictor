@@ -102,6 +102,8 @@ const state = {
   userExplicitView: false,
   railFilter: "all",
   outcomeRevealed: false,
+  transientNotice: "",
+  transientNoticeTimer: null,
   layers: {
     zones: true,
     routes: true,
@@ -148,6 +150,8 @@ const el = {
   rankedPlaysList: document.getElementById("rankedPlaysList"),
   covChips: document.getElementById("covChips"),
   exportPlayBtn: document.getElementById("exportPlayBtn"),
+  viewEvidenceBtn: document.getElementById("viewEvidenceBtn"),
+  stageCaption: document.getElementById("stageCaption"),
   evidenceDrawer: document.getElementById("evidenceDrawer"),
   evidenceList: document.getElementById("evidenceList"),
   visionGapList: document.getElementById("visionGapList"),
@@ -319,7 +323,8 @@ function applyHashState() {
   }
 
   const nextIdx = h.play ? findPlayIndex(h.play) : state.currentIndex;
-  const resolvedIdx = nextIdx >= 0 ? nextIdx : state.currentIndex;
+  const invalidPlayHash = Boolean(h.play && nextIdx < 0);
+  const resolvedIdx = invalidPlayHash ? 0 : (nextIdx >= 0 ? nextIdx : state.currentIndex);
   const validCall = h.call && PLAY_OPTIONS.includes(h.call) ? h.call : "";
   const validCov = h.cov && COVERAGE_OPTIONS.includes(h.cov) ? h.cov : "";
 
@@ -327,7 +332,8 @@ function applyHashState() {
     renderPlay(resolvedIdx, {
       call: validCall,
       cov: validCov,
-      skipHash: true,
+      skipHash: !invalidPlayHash,
+      hashMode: "replace",
     });
   } else {
     if (!hasExplicitView && state.currentData) {
@@ -342,7 +348,70 @@ function applyHashState() {
       updateCoverageChipClasses();
     }
     renderSvgDiagram();
+    if (invalidPlayHash) {
+      writeHashState("replace");
+    }
   }
+  if (invalidPlayHash) {
+    showTransientNotice(`Unrecognized play "${h.play}" in link — showing default play.`);
+  }
+}
+
+function showTransientNotice(message, durationMs = 4500) {
+  state.transientNotice = message;
+  if (state.transientNoticeTimer) {
+    clearTimeout(state.transientNoticeTimer);
+    state.transientNoticeTimer = null;
+  }
+  if (el.frameNote) {
+    el.frameNote.textContent = message;
+    el.frameNote.hidden = false;
+  }
+  state.transientNoticeTimer = setTimeout(() => {
+    state.transientNotice = "";
+    state.transientNoticeTimer = null;
+    syncLayerControlsForView();
+  }, durationMs);
+}
+
+function syncLegendSwatches() {
+  const isFrameOnly = state.viewMode === "frame";
+  const showZones = !isFrameOnly && state.layers.zones;
+  const showRoutes = !isFrameOnly && state.layers.routes;
+  document.querySelectorAll(".swatchZone").forEach((swatch) => {
+    const item = swatch.closest(".legendItem") || swatch;
+    item.hidden = !showZones;
+  });
+  document.querySelectorAll(".swatchRoute").forEach((swatch) => {
+    const item = swatch.closest(".legendItem") || swatch;
+    item.hidden = !showRoutes;
+  });
+}
+
+function ensureDiagramViewForOverlay() {
+  if (state.viewMode !== "frame") return false;
+  state.userExplicitView = true;
+  setViewMode("diagram", false);
+  const stagePanel = document.querySelector(".stagePanel");
+  if (stagePanel && typeof stagePanel.getBoundingClientRect === "function") {
+    const rect = stagePanel.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      stagePanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+  return true;
+}
+
+function getCoverageOverlayCaption() {
+  const cov = state.selectedCov;
+  const predCov = state.predictedCov;
+  const covProbs = (state.currentData && state.currentData.defensiveLook && state.currentData.defensiveLook.coverage) || {};
+  const predProb = covProbs[predCov];
+  if (cov && predCov && cov !== predCov) {
+    const probText = Number.isFinite(Number(predProb)) ? ` ${fmtPct(predProb)}` : "";
+    return `Viewing ${cov} overlay (model predicted: ${predCov}${probText})`;
+  }
+  return `${state.selectedPlay} vs ${cov}`;
 }
 
 function syncLayerControlsForView() {
@@ -353,9 +422,10 @@ function syncLayerControlsForView() {
     const lbl = input.closest("label");
     if (lbl) lbl.classList.toggle("isDisabled", isFrameOnly);
   });
-  if (el.frameNote) {
+  syncLegendSwatches();
+  if (el.frameNote && !state.transientNotice) {
     if (isFrameOnly) {
-      el.frameNote.textContent = "Layers & coverage cycling (C) apply to Diagram / Split views";
+      el.frameNote.textContent = "Click a coverage chip or press C to switch to Diagram";
       el.frameNote.hidden = false;
     } else {
       el.frameNote.textContent = "";
@@ -412,8 +482,12 @@ function renderSvgDiagram() {
 
   const cov = state.selectedCov;
   const play = state.selectedPlay;
+  const captionText = getCoverageOverlayCaption();
   if (el.diagramLabel) {
-    el.diagramLabel.textContent = `${play} vs ${cov}`;
+    el.diagramLabel.textContent = captionText;
+  }
+  if (el.stageCaption) {
+    el.stageCaption.textContent = captionText;
   }
 
   if (window.DiagramRenderer && typeof window.DiagramRenderer.render === "function") {
@@ -840,7 +914,10 @@ function renderScorebug(data) {
   const yardlineText = hasYardline
     ? (data.yardlineLabel || fb.yardlineDisplay || `${s.yardline100} TO EZ`)
     : "";
-  const formText = data.formationTag || fb.formationTag || `${s.offenseFormation || "SHOTGUN"} ${s.receiverAlignment || "2×2"}`.trim();
+  let formText = data.formationTag || fb.formationTag || `${s.offenseFormation || "SHOTGUN"} ${s.receiverAlignment || "2×2"}`.trim();
+  if (/jeanty/i.test(formText)) {
+    formText = "Wildcat / off-ball";
+  }
   const formIsDefault = !isReal && !data.formationTag;
 
   const formSpan = formIsDefault
@@ -899,6 +976,12 @@ function stepFilteredPlay(dir) {
 function setRailFilter(filterKey) {
   const valid = ["all", "real", "synthetic", "degraded"];
   state.railFilter = valid.includes(filterKey) ? filterKey : "all";
+  const filtered = getFilteredPlayEntries();
+  const currentInFiltered = filtered.some(({ idx }) => idx === state.currentIndex);
+  if (filtered.length && !currentInFiltered) {
+    selectPlay(filtered[0].idx, { hashMode: "replace" });
+    return;
+  }
   renderPlayRail();
 }
 
@@ -1342,6 +1425,7 @@ function renderRankedPlays(data) {
   el.rankedPlaysList.querySelectorAll(".rankedBtn").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.selectedPlay = btn.dataset.play;
+      ensureDiagramViewForOverlay();
       updateRankedSelection();
       renderSvgDiagram();
       writeHashState("replace");
@@ -1357,14 +1441,19 @@ function updateRankedSelection() {
 
 /* Coverage Radio Chips */
 function renderCoverageChips() {
+  const covProbs = (state.currentData && state.currentData.defensiveLook && state.currentData.defensiveLook.coverage) || {};
   el.covChips.innerHTML = COVERAGE_OPTIONS.map((cov) => {
     const isSel = cov === state.selectedCov;
     const isPred = cov === state.predictedCov;
-    const dot = isPred ? `<span class="covChipDot" title="Model top predicted coverage"></span>` : "";
+    const prob = covProbs[cov];
+    const probSpan = Number.isFinite(Number(prob))
+      ? ` <span class="covChipProb">${fmtPct(prob)}</span>`
+      : "";
+    const dot = isPred ? `<span class="covChipDot" title="Predicted by model"></span>` : "";
     return `
       <label class="covChip ${isSel ? "isSelected" : ""}">
         <input type="radio" name="coverageOverlay" value="${escapeHtml(cov)}" ${isSel ? "checked" : ""} />
-        ${dot}<span>${escapeHtml(cov)}</span>
+        ${dot}<span>${escapeHtml(cov)}${probSpan}</span>
       </label>
     `;
   }).join("");
@@ -1372,6 +1461,7 @@ function renderCoverageChips() {
   el.covChips.querySelectorAll('input[type="radio"]').forEach((input) => {
     input.addEventListener("change", () => {
       state.selectedCov = input.value;
+      ensureDiagramViewForOverlay();
       updateCoverageChipClasses();
       renderSvgDiagram();
       writeHashState("replace");
@@ -1519,9 +1609,13 @@ function renderPlay(idx, opts = {}) {
 function cycleCoverage() {
   const idx = COVERAGE_OPTIONS.indexOf(state.selectedCov);
   state.selectedCov = COVERAGE_OPTIONS[(idx + 1) % COVERAGE_OPTIONS.length];
+  const switched = ensureDiagramViewForOverlay();
   updateCoverageChipClasses();
   renderSvgDiagram();
   writeHashState("replace");
+  if (switched) {
+    showTransientNotice(`Switched to Diagram — ${getCoverageOverlayCaption()}`, 3200);
+  }
 }
 
 function exportCurrentPlaySnapshot() {
@@ -1590,6 +1684,16 @@ function bindEvents() {
     el.exportPlayBtn.addEventListener("click", exportCurrentPlaySnapshot);
   }
 
+  if (el.viewEvidenceBtn) {
+    el.viewEvidenceBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (!el.evidenceDrawer) return;
+      el.evidenceDrawer.open = true;
+      syncEvidenceDrawerAria();
+      el.evidenceDrawer.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   el.prevBtn.addEventListener("click", () => {
     stepFilteredPlay(-1);
   });
@@ -1637,10 +1741,12 @@ function bindEvents() {
 
   el.toggleZones.addEventListener("change", () => {
     state.layers.zones = el.toggleZones.checked;
+    syncLegendSwatches();
     renderSvgDiagram();
   });
   el.toggleRoutes.addEventListener("change", () => {
     state.layers.routes = el.toggleRoutes.checked;
+    syncLegendSwatches();
     renderSvgDiagram();
   });
   el.toggleLabels.addEventListener("change", () => {
@@ -1705,17 +1811,13 @@ function bindEvents() {
       state.userExplicitView = true;
       setViewMode("split");
     } else if (e.key === "c" || e.key === "C") {
-      if (state.viewMode !== "frame") {
-        cycleCoverage();
-      } else if (el.frameNote) {
-        el.frameNote.textContent = "Coverage cycling (C) disabled on Frame view — switch to Diagram / Split";
-        el.frameNote.hidden = false;
-      }
+      cycleCoverage();
     } else if (["1", "2", "3", "4", "5"].includes(e.key)) {
       const rankIdx = Number(e.key) - 1;
       const ranked = state.currentData?.rankedPlays || [];
       if (ranked[rankIdx]) {
         state.selectedPlay = ranked[rankIdx].playType;
+        ensureDiagramViewForOverlay();
         updateRankedSelection();
         renderSvgDiagram();
         writeHashState("replace");
@@ -1735,7 +1837,7 @@ async function init() {
   }
 
   try {
-    const resp = await fetch("visualizer/data.json");
+    const resp = await fetch("visualizer/data.json?v=13");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const payload = await resp.json();
     state.plays = payload.plays || [];
@@ -1758,18 +1860,27 @@ async function init() {
     }
 
     let startIdx = 0;
+    let invalidInitialPlay = false;
     if (initialHash.play) {
       const found = findPlayIndex(initialHash.play);
-      if (found >= 0) startIdx = found;
+      if (found >= 0) {
+        startIdx = found;
+      } else {
+        invalidInitialPlay = true;
+      }
     }
 
     selectPlay(startIdx, {
       call: initialHash.call,
       cov: initialHash.cov,
       skipScroll: true,
-      skipHash: !initialHash.play,
+      skipHash: !initialHash.play && !invalidInitialPlay,
       hashMode: "replace",
     });
+
+    if (invalidInitialPlay) {
+      showTransientNotice(`Unrecognized play "${initialHash.play}" in link — showing default play.`);
+    }
   } catch (err) {
     el.errorState.hidden = false;
     el.errorState.textContent = `Failed to load visualizer/data.json (${err.message}).`;

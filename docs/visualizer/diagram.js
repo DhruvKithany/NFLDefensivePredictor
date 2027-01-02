@@ -239,7 +239,9 @@
     const maxRelevant = Math.min(maxPlayerDepth, OUTLIER_DEPTH_YD);
     let xMax = clamp(Math.max(los + 18, los + maxRelevant + 6), los + 16, los + 30);
 
-    // If multiple players (>1) legitimately sit deeper than 22 yd, allow gentle expansion up to +32
+    // If multiple players (3+) legitimately sit deeper than 22 yd, allow gentle expansion up to +32.
+    // If only a single outlier defender (>22 yd) exists, crop tightly to the second-deepest defender
+    // so there isn't a large empty right-side turf band.
     const deepCluster = allDef.filter((p) => {
       const px = Array.isArray(p) ? Number(p[0]) : Number(p && p.x);
       return Number.isFinite(px) && px - los > OUTLIER_DEPTH_YD;
@@ -250,6 +252,15 @@
         28
       );
       xMax = Math.max(xMax, clamp(los + clusterMax + 4, los + 26, los + 32));
+    } else if (deepCluster.length === 1) {
+      const defDepths = allDef
+        .map((p) => (Array.isArray(p) ? Number(p[0]) : Number(p && p.x)) - los)
+        .filter(Number.isFinite)
+        .sort((a, b) => b - a);
+      const secondDeepest = defDepths.length >= 2
+        ? defDepths[1]
+        : (nonOutlierDepths.length > 0 ? Math.max(...nonOutlierDepths) : 0);
+      xMax = Math.min(los + 24, los + Math.max(18, secondDeepest + 6));
     }
 
     // Compute symmetric lateral window that fits all visible players comfortably
@@ -326,7 +337,7 @@
     return Number.isFinite(n) && n > 0 && n <= 40 ? n : null;
   }
 
-  function renderZones(layer, mapX, mapY, losX, win, covKey, isOutlier, fdX, defMarkers) {
+  function renderZones(layer, mapX, mapY, losX, win, covKey, isOutlier, fdX, playerMarkers) {
     const yTop = win.yMin + 1.2;
     const yBot = win.yMax - 1.2;
     const ySpan = yBot - yTop;
@@ -363,25 +374,40 @@
 
       if (label) {
         const lo = labelOpts || {};
+        const estHalfW = Math.max(20, label.length * 3.6);
+        const padX = Math.min(estHalfW + 4, w / 2);
         let lx = x + w / 2;
         let ly = y + h / 2 + 4 + (lo.dy || 0);
 
-        // If the label falls close to the yellow first-down line, nudge it slightly inside its zone
-        if (fdX !== null && lo.avoidFirstDown) {
+        // Keep zone labels clear of the yellow first-down line
+        if (fdX !== null && lo.avoidFirstDown !== false) {
           const fdPx = mapX(fdX);
-          if (Math.abs(lx - fdPx) < 34) {
-            lx = fdPx > lx ? Math.min(lx, fdPx - 36) : Math.max(lx, fdPx + 36);
-            lx = clamp(lx, x + 22, x + w - 22);
+          const minGap = estHalfW + 8;
+          if (Math.abs(lx - fdPx) < minGap) {
+            const leftSpace = fdPx - x;
+            const rightSpace = (x + w) - fdPx;
+            if (rightSpace >= leftSpace) {
+              lx = Math.max(lx, fdPx + minGap);
+            } else {
+              lx = Math.min(lx, fdPx - minGap);
+            }
+            lx = clamp(lx, x + padX, x + w - padX);
           }
         }
 
-        // Keep zone labels clear of nearby defender X markers (e.g. clamped outliers)
-        if (Array.isArray(defMarkers) && defMarkers.length > 0) {
-          for (const dm of defMarkers) {
-            if (Math.abs(dm.cx - lx) < 28 && Math.abs(dm.cy - ly) < 15) {
-              const nudge = dm.cy >= ly ? -16 : 16;
-              ly = clamp(ly + nudge, y + 12, y + h - 8);
-              break;
+        // Keep zone labels clear of nearby player markers (offense & clamped outliers)
+        if (Array.isArray(playerMarkers) && playerMarkers.length > 0) {
+          const hitTest = (tx, ty) => playerMarkers.some(
+            (pm) => Math.abs(pm.cx - tx) < estHalfW + 10 && Math.abs(pm.cy - ty) < 16
+          );
+          if (hitTest(lx, ly)) {
+            const offsets = [-18, 18, -32, 32, -46, 46];
+            for (const dy of offsets) {
+              const candY = clamp(ly + dy, y + 13, y + h - 8);
+              if (!hitTest(lx, candY)) {
+                ly = candY;
+                break;
+              }
             }
           }
         }
@@ -395,9 +421,9 @@
           "font-size": "10.5",
           "font-weight": "700",
           "letter-spacing": "0.06em",
-          opacity: "0.94",
+          opacity: "0.96",
           stroke: "#0d1b14",
-          "stroke-width": "3",
+          "stroke-width": "3.2",
           "stroke-linejoin": "round",
           "paint-order": "stroke",
         }, layer);
@@ -407,35 +433,35 @@
 
     if (covKey === "Cover-2") {
       // Two deep halves at 12-20 yd + flat/under zones at 5-10 yd
-      zoneRect(losX + 12, losX + 20, yTop, 0 - 0.6, "DEEP HALF", deepFill);
-      zoneRect(losX + 12, losX + 20, 0 + 0.6, yBot, "DEEP HALF", deepFill);
+      zoneRect(losX + 12, losX + 20, yTop, 0 - 0.6, "DEEP HALF", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 12, losX + 20, 0 + 0.6, yBot, "DEEP HALF", deepFill, { avoidFirstDown: true });
       zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.24, "FLAT", underFill, { avoidFirstDown: true });
       zoneRect(losX + 5, losX + 10, yBot - ySpan * 0.24, yBot, "FLAT", underFill, { avoidFirstDown: true });
       zoneRect(losX + 5, losX + 10, -ySpan * 0.16, ySpan * 0.16, "HOOK / CURL", underFill, { dy: 10, avoidFirstDown: true });
     } else if (covKey === "Cover-3") {
       // Three deep thirds at 12-22 yd
       const third = ySpan / 3;
-      zoneRect(losX + 12, losX + 22, yTop, yTop + third - 0.5, "DEEP 1/3", deepFill);
-      zoneRect(losX + 12, losX + 22, yTop + third + 0.5, yBot - third - 0.5, "DEEP MID", deepFill);
-      zoneRect(losX + 12, losX + 22, yBot - third + 0.5, yBot, "DEEP 1/3", deepFill);
-      zoneRect(losX + 4, losX + 9.5, -ySpan * 0.18, ySpan * 0.18, "HOOK", underFill, { dy: 10, avoidFirstDown: true });
+      zoneRect(losX + 12, losX + 22, yTop, yTop + third - 0.5, "DEEP THIRD", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 12, losX + 22, yTop + third + 0.5, yBot - third - 0.5, "DEEP THIRD", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 12, losX + 22, yBot - third + 0.5, yBot, "DEEP THIRD", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 4, losX + 9.5, -ySpan * 0.18, ySpan * 0.18, "HOOK / CURL", underFill, { dy: 10, avoidFirstDown: true });
     } else if (covKey === "Quarters") {
       // Four deep quarters at 10-20 yd
       const q = ySpan / 4;
       for (let i = 0; i < 4; i++) {
         const q0 = yTop + i * q + 0.45;
         const q1 = yTop + (i + 1) * q - 0.45;
-        zoneRect(losX + 10, losX + 20, q0, q1, "1/4 DEEP", deepFill, { avoidFirstDown: true });
+        zoneRect(losX + 10, losX + 20, q0, q1, "QUARTER", deepFill, { avoidFirstDown: true });
       }
     } else if (covKey === "Cover-6") {
       // Split-field: top half = Cover-2 half (12-20 yd), bottom half = two Quarters (10-20 yd)
-      zoneRect(losX + 12, losX + 20, yTop, -0.6, "DEEP HALF", deepFill);
-      zoneRect(losX + 10, losX + 20, 0.6, yBot * 0.5 - 0.4, "1/4", deepFill, { avoidFirstDown: true });
-      zoneRect(losX + 10, losX + 20, yBot * 0.5 + 0.4, yBot, "1/4", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 12, losX + 20, yTop, -0.6, "DEEP HALF", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 10, losX + 20, 0.6, yBot * 0.5 - 0.4, "QUARTER", deepFill, { avoidFirstDown: true });
+      zoneRect(losX + 10, losX + 20, yBot * 0.5 + 0.4, yBot, "QUARTER", deepFill, { avoidFirstDown: true });
       zoneRect(losX + 5, losX + 10, yTop, yTop + ySpan * 0.22, "FLAT", underFill, { avoidFirstDown: true });
     } else if (covKey === "Cover-1") {
       // Single deep middle hole at 13-22 yd
-      zoneRect(losX + 13, losX + 22, -ySpan * 0.26, ySpan * 0.26, "DEEP MIDDLE", deepFill);
+      zoneRect(losX + 13, losX + 22, -ySpan * 0.26, ySpan * 0.26, "DEEP MIDDLE", deepFill, { avoidFirstDown: true });
       zoneRect(losX + 5, losX + 10.5, -ySpan * 0.14, ySpan * 0.14, "HOLE", underFill, { dy: 10, avoidFirstDown: true });
     } else if (covKey === "Cover-0") {
       // No deep zones; short blitz arrows toward LOS
@@ -581,6 +607,17 @@
       orient: "auto-start-reverse",
     }, defs);
     svgEl("path", { d: "M 0 1 L 8.5 5 L 0 9 z", fill: "#f87171", opacity: "0.9" }, blitzMarker);
+
+    const outlierMarker = svgEl("marker", {
+      id: "diagOutlierArrow",
+      viewBox: "0 0 10 10",
+      refX: "7",
+      refY: "5",
+      markerWidth: "5.5",
+      markerHeight: "5.5",
+      orient: "auto",
+    }, defs);
+    svgEl("path", { d: "M 0 1.5 L 8 5 L 0 8.5 z", fill: "#f59e0b", opacity: "0.82" }, outlierMarker);
 
     // Outer frame background (dark film room surround)
     svgEl("rect", {
@@ -729,8 +766,9 @@
     const jOff = jittered.filter((p) => p.side === "off");
     const jDef = jittered.filter((p) => p.side === "def");
 
-    // Precompute inset pixel coordinates for defensive markers (used by both zones & markers)
+    // Precompute pixel coordinates for offensive & inset defensive markers (used by both zones & markers)
     const DEF_EDGE_PAD_PX = 14;
+    const offMarkers = jOff.map((p) => ({ p, cx: mapX(p.dx), cy: mapY(p.dy) }));
     const defMarkers = jDef.map((p) => {
       const rawCx = mapX(p.dx);
       const rawCy = mapY(p.dy);
@@ -743,7 +781,7 @@
     // Zones layer (under players & routes)
     if (options.showZones) {
       const zoneLayer = svgEl("g", { class: "diag-zones" }, fieldLayer);
-      renderZones(zoneLayer, mapX, mapY, losX, win, covKey, geom.outlierDepth, fdX, defMarkers);
+      renderZones(zoneLayer, mapX, mapY, losX, win, covKey, geom.outlierDepth, fdX, [...offMarkers, ...defMarkers]);
     }
 
     // Routes layer (at most 3 curved stems for wide/slot receivers)
@@ -874,6 +912,33 @@
         "font-weight": "700",
       }, svgElTarget);
       pt.textContent = pillText;
+
+      // Subtle amber callout arrow from pill toward the clamped edge X marker
+      const outlierTarget = defMarkers
+        .filter((m) => m.isClamped)
+        .sort((a, b) => (b.p.x - losX) - (a.p.x - losX))[0]
+        || defMarkers
+          .filter((m) => m.p.x - losX > OUTLIER_DEPTH_YD)
+          .sort((a, b) => (b.p.x - losX) - (a.p.x - losX))[0];
+
+      if (outlierTarget) {
+        const startX = pillX + pillW - 18;
+        const startY = pillY + pillH;
+        const nearTop = outlierTarget.cy < FIELD_PAD_T + 36;
+        const endX = nearTop ? outlierTarget.cx - 12 : outlierTarget.cx;
+        const endY = nearTop ? outlierTarget.cy : outlierTarget.cy - 12.5;
+        const ctrlX = nearTop ? Math.min(startX, outlierTarget.cx - 28) : Math.max(startX, outlierTarget.cx);
+        const ctrlY = nearTop ? Math.max(startY + 10, outlierTarget.cy - 6) : startY + (endY - startY) * 0.45;
+        svgEl("path", {
+          d: `M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+          fill: "none",
+          stroke: "#f59e0b",
+          "stroke-width": "1.35",
+          "stroke-dasharray": "3,2.5",
+          "stroke-opacity": "0.75",
+          "marker-end": "url(#diagOutlierArrow)",
+        }, svgElTarget);
+      }
     }
 
     // Equal-scale honesty caption when X is stretched relative to Y
