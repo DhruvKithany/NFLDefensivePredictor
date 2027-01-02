@@ -83,12 +83,12 @@ uvicorn app.server:app --host 0.0.0.0 --port 8000
 Tests:
 
 ```bash
-python -m pytest -q           # 31 passed
+python -m pytest -q           # 74 passed across 14 modules
 ```
 
 ### Model weights & fresh-clone note
 
-- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 31 tests run from a fresh clone.
+- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 74 tests run from a fresh clone.
 - **Not included in repo (`*.pt` is gitignored):**
   - `models/setA_detector.pt` (`6.16 MiB`) — retrain locally with `python -m src.renderSetA` followed by `python -m src.trainSetADetector` (requires Big Data Bowl 2025 data).
   - `models/fieldKeypoints.pt` (`1.02 MiB`) — retrain locally with `python -m src.trainKeypointModel` (requires rendered Set A keypoints).
@@ -128,11 +128,14 @@ app/               FastAPI server (server.py)
 web/               Zero-dependency HTML/CSS/JS Canvas UI
 src/               Training, ETL, evaluation, and synthetic sample scripts
 src/pipeline/      Modular inference stages (ingest, detect, fieldMap, formation, defense, recommend, explain)
+src/               Also includes Part 4 utilities: disguiseMotion.py, roleConstraints.py, syntheticManifest.py, uncertaintyTools.py
 models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt weights gitignored)
 samples/           8 synthetic test-play PNG/JSON pairs (visualizer uses them as recorded stress examples, incomplete counts 5v10–11v8; overlays/ gitignored)
-tests/             10 pytest modules (31 passing tests)
+tests/             14 pytest modules (74 passing tests)
 docs/              Cropped UI screenshots, failure overlays (docs/failures/), and design notes
 ```
+
+> **Snapshot note:** `buildSha` in `docs/visualizer/data.json` reflects the parent snapshot export commit (`git rev-parse --short HEAD` prior to committing the exported artifact).
 
 ## Docs
 

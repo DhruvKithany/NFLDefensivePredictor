@@ -40,6 +40,7 @@ PER_CLASS_BASE_RATES={
 
 
 def _getBuildSha():
+  # Captures the parent snapshot commit SHA (git rev-parse HEAD before committing the export).
   try:
     sha=subprocess.check_output(
       ["git", "rev-parse", "--short", "HEAD"],
@@ -283,9 +284,9 @@ def exportVisualizerData(cfg, outDir="docs/visualizer"):
       print(f"Broadcast {stem}: {rec['nOffense']} off / {rec['nDefense']} def, {rec['nLines']} lines, {rec['evidence']['mappingMethod']}")
       records.append(rec)
 
-  # Followed by the 8 strict 11v11 synthetic held-out plays
+  # Followed by up to 8 synthetic stress/incomplete-count sample plays
   samplesDir=cfg["paths"]["samplesDir"]
-  samplePaths=sorted(glob.glob(os.path.join(samplesDir, "play_*.png")))
+  samplePaths=sorted(glob.glob(os.path.join(samplesDir, "play_*.png")))[:8]
   baseSituation={
     "down": 2,
     "yardsToGo": 7,

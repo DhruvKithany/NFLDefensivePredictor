@@ -98,7 +98,8 @@ const state = {
   selectedPlay: "Deep Pass",
   selectedCov: "Cover-3",
   predictedCov: "Cover-3",
-  viewMode: "diagram",
+  viewMode: "frame",
+  userExplicitView: false,
   railFilter: "all",
   outcomeRevealed: false,
   layers: {
@@ -271,13 +272,20 @@ function readHashState() {
   }
 }
 
+function getDefaultViewForPlay(data) {
+  return data && data.source === "broadcast" ? "frame" : "diagram";
+}
+
 function writeHashState(mode = "replace") {
   if (!state.currentData) return;
   const params = new URLSearchParams();
   params.set("play", getPlaySlug(state.currentData));
   if (state.selectedPlay) params.set("call", state.selectedPlay);
   if (state.selectedCov) params.set("cov", state.selectedCov);
-  if (state.viewMode !== "diagram") params.set("view", state.viewMode);
+  const defaultView = getDefaultViewForPlay(state.currentData);
+  if (state.userExplicitView && state.viewMode !== defaultView) {
+    params.set("view", state.viewMode);
+  }
   const nextHash = `#${params.toString()}`;
   if (window.location.hash === nextHash) return;
   if (mode === "push") {
@@ -295,10 +303,20 @@ function findPlayIndex(playKey) {
 function applyHashState() {
   if (!state.plays.length) return;
   const raw = window.location.hash.replace(/^#/, "");
+  if (raw === "") {
+    state.userExplicitView = false;
+    renderPlay(0, { skipHash: true });
+    return;
+  }
   if (RESERVED_HASHES.has(raw)) return;
   const h = readHashState();
-  const nextView = VALID_VIEWS.includes(h.view) ? h.view : "diagram";
-  setViewMode(nextView, false);
+  const hasExplicitView = VALID_VIEWS.includes(h.view);
+  if (hasExplicitView) {
+    state.userExplicitView = true;
+    setViewMode(h.view, false);
+  } else {
+    state.userExplicitView = false;
+  }
 
   const nextIdx = h.play ? findPlayIndex(h.play) : state.currentIndex;
   const resolvedIdx = nextIdx >= 0 ? nextIdx : state.currentIndex;
@@ -312,6 +330,9 @@ function applyHashState() {
       skipHash: true,
     });
   } else {
+    if (!hasExplicitView && state.currentData) {
+      setViewMode(getDefaultViewForPlay(state.currentData), false);
+    }
     if (validCall) {
       state.selectedPlay = validCall;
       updateRankedSelection();
@@ -334,7 +355,7 @@ function syncLayerControlsForView() {
   });
   if (el.frameNote) {
     if (isFrameOnly) {
-      el.frameNote.textContent = "Layers apply to Diagram / Split views";
+      el.frameNote.textContent = "Layers & coverage cycling (C) apply to Diagram / Split views";
       el.frameNote.hidden = false;
     } else {
       el.frameNote.textContent = "";
@@ -383,8 +404,32 @@ function appendArrowPath(parent, x1, y1, x2, y2, color, width, markerId) {
 function renderSvgDiagram() {
   const data = state.currentData;
   const svg = el.playDiagramSvg;
+  if (!svg) return;
+  if (!data || !data.offCoords || !data.defCoords) {
+    svg.innerHTML = "";
+    return;
+  }
+
+  const cov = state.selectedCov;
+  const play = state.selectedPlay;
+  if (el.diagramLabel) {
+    el.diagramLabel.textContent = `${play} vs ${cov}`;
+  }
+
+  if (window.DiagramRenderer && typeof window.DiagramRenderer.render === "function") {
+    window.DiagramRenderer.render(svg, data, {
+      selectedCov: cov,
+      selectedPlay: play,
+      layers: state.layers,
+    });
+    return;
+  }
+
+  renderDiagramSvgFallback(svg, data, cov, play);
+}
+
+function renderDiagramSvgFallback(svg, data, cov, play) {
   svg.innerHTML = "";
-  if (!data || !data.offCoords || !data.defCoords) return;
 
   const W = 800;
   const H = 440;
@@ -407,9 +452,6 @@ function renderSvgDiagram() {
   const pxPerX = (W - padX * 2) / Math.max(1, maxX - minX);
   const pxPerY = (H - padY * 2) / Math.max(1, maxY - minY);
 
-  const cov = state.selectedCov;
-  const play = state.selectedPlay;
-  el.diagramLabel.textContent = `${play} vs ${cov}`;
   svg.setAttribute(
     "aria-label",
     `Pre-snap telestrator diagram for ${data.label || data.name}: ${offRaw.length} offensive O markers and ${defRaw.length} defensive X markers showing ${play} versus ${cov}.`
@@ -792,15 +834,14 @@ function renderScorebug(data) {
   const rawDate = data.gameDate || fb.gameDate || (isReal ? "DEC 27, 2026" : "HELD-OUT");
   const gameDate = String(rawDate).replace(/^Sunday,\s*December\s+27,\s*2026$/i, "DEC 27, 2026");
   const downDist = `${fmtOrdinal(s.down || 1)} & ${s.yardsToGo ?? 10}`;
-  const clock = fb.clockDisplay || fmtClockFromSeconds(s.gameSecondsRemaining);
-  const yardlineText = data.yardlineLabel || fb.yardlineDisplay || (s.yardline100 != null ? `${s.yardline100} TO EZ` : "45 TO EZ");
-  const yardlineIsDefault = !s.yardlineExtracted;
+  const hasClock = Boolean(fb.clockDisplay || (s.yardlineExtracted && s.gameSecondsRemaining != null));
+  const clock = hasClock ? (fb.clockDisplay || fmtClockFromSeconds(s.gameSecondsRemaining)) : "";
+  const hasYardline = Boolean(data.yardlineLabel || fb.yardlineDisplay || (s.yardlineExtracted && s.yardline100 != null));
+  const yardlineText = hasYardline
+    ? (data.yardlineLabel || fb.yardlineDisplay || `${s.yardline100} TO EZ`)
+    : "";
   const formText = data.formationTag || fb.formationTag || `${s.offenseFormation || "SHOTGUN"} ${s.receiverAlignment || "2×2"}`.trim();
   const formIsDefault = !isReal && !data.formationTag;
-
-  const yardSpan = yardlineIsDefault
-    ? `<span class="sbDefault" title="Default placeholder yardline (not extracted from frame)">${escapeHtml(yardlineText)}</span>`
-    : `<span>${escapeHtml(yardlineText)}</span>`;
 
   const formSpan = formIsDefault
     ? `<span class="sbDefault" title="Inferred default formation metadata">${escapeHtml(formText)}</span>`
@@ -810,27 +851,22 @@ function renderScorebug(data) {
     ? `<span class="sbBadge sbBadgeReal">REAL · FOX</span>`
     : `<span class="sbBadge">SYNTHETIC</span>`;
 
-  el.scorebugContent.innerHTML = [
+  const sbItems = [
     badge,
     `<span>${escapeHtml(matchup)}</span>`,
-    `<span class="sbSep">·</span>`,
     `<span>${escapeHtml(gameDate)}</span>`,
-    `<span class="sbSep">·</span>`,
     `<span>${escapeHtml(downDist)}</span>`,
-    `<span class="sbSep">·</span>`,
-    `<span>${escapeHtml(clock)}</span>`,
-    `<span class="sbSep">·</span>`,
-    yardSpan,
-    `<span class="sbSep">·</span>`,
-    formSpan,
-  ].join(" ");
+  ];
+  if (clock) sbItems.push(`<span>${escapeHtml(clock)}</span>`);
+  if (yardlineText) sbItems.push(`<span>${escapeHtml(yardlineText)}</span>`);
+  sbItems.push(formSpan);
+
+  el.scorebugContent.innerHTML = sbItems.join(` <span class="sbSep">·</span> `);
 
   const countStatus = `${data.nOffense}v${data.nDefense}`;
   const extraParts = [countStatus];
   if (data.broadcast) extraParts.push(data.broadcast);
   if (data.venue) extraParts.push(data.venue);
-  if (data.finalScore) extraParts.push(`Final ${data.finalScore}`);
-  if (s.posWinProb != null) extraParts.push(`WP ${Math.round(s.posWinProb * 100)}%`);
   el.scorebugMeta.textContent = extraParts.join(" · ");
 }
 
@@ -856,10 +892,34 @@ function setRailFilter(filterKey) {
   renderPlayRail();
 }
 
+function formatFilmstripTitle(p, synthIndexMap) {
+  const s = p.situation || {};
+  const fb = BROADCAST_FALLBACK[p.name] || {};
+  if (p.source === "broadcast") {
+    const down = s.down ? `${fmtOrdinal(s.down).toLowerCase()} & ${s.yardsToGo ?? "?"}` : "";
+    const clock = fb.clockDisplay || (s.gameSecondsRemaining != null ? fmtClockFromSeconds(s.gameSecondsRemaining) : "");
+    if (down && clock) return `${down} · ${clock}`;
+    if (down) return down;
+    return String(p.label || p.name || "Broadcast play")
+      .replace(/^.*·\s*/, "")
+      .replace(/\s*\(([^)]+)\)\s*$/, " · $1");
+  }
+  const sIdx = synthIndexMap.has(p) ? synthIndexMap.get(p) : 0;
+  const letter = String.fromCharCode(65 + (sIdx % 26));
+  return `Synthetic ${letter} · ${p.nOffense}v${p.nDefense}`;
+}
+
 function renderPlayRail() {
   const filtered = getFilteredPlayEntries();
   const realPlays = filtered.filter(({ p }) => p.source === "broadcast");
   const synthPlays = filtered.filter(({ p }) => p.source !== "broadcast");
+  const synthIndexMap = new Map();
+  let synthCounter = 0;
+  state.plays.forEach((p) => {
+    if (p.source !== "broadcast") {
+      synthIndexMap.set(p, synthCounter++);
+    }
+  });
 
   if (el.railFilterCount) {
     el.railFilterCount.textContent = state.railFilter === "all"
@@ -882,7 +942,7 @@ function renderPlayRail() {
       const countCls = isExact ? "railCountOk" : "railCountWarn";
       const s = p.situation || {};
       const dd = `${s.down || "?"}&${s.yardsToGo ?? "?"}`;
-      const shortTitle = (p.label || p.name || "").replace("TEN @ LV · ", "");
+      const shortTitle = formatFilmstripTitle(p, synthIndexMap);
       return `
         <button type="button" class="railItem" data-idx="${idx}" aria-current="${isCur ? "true" : "false"}">
           <img class="railThumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" />
@@ -969,6 +1029,25 @@ function renderCallCard(data) {
       el.verdictPill.textContent = "LEAN";
       el.verdictNote.textContent = `Exact 11v11 · top coverage ≥ 45% (${fmtPct(covProb)})`;
     }
+
+    if (
+      window.DiagramRenderer &&
+      typeof window.DiagramRenderer.checkShellCoherence === "function" &&
+      (data.source === "broadcast" || exact11v11)
+    ) {
+      const coherence = window.DiagramRenderer.checkShellCoherence(look);
+      if (coherence && coherence.conflict) {
+        const warnText =
+          coherence.message ||
+          coherence.note ||
+          (coherence.shell && coherence.coverage
+            ? `Unresolved: ${coherence.shell} vs ${coherence.coverage}`
+            : "Unresolved: Single-High vs Cover-2");
+        el.verdictNote.textContent = el.verdictNote.textContent
+          ? `${el.verdictNote.textContent} · ${warnText}`
+          : warnText;
+      }
+    }
   }
 
   const miniRows = [
@@ -1030,6 +1109,7 @@ function renderActualOutcomeCard(data) {
     el.actualOutcomeBody.innerHTML = "";
     if (revealBtn) {
       revealBtn.hidden = true;
+      revealBtn.textContent = "Reveal actual play";
       revealBtn.setAttribute("aria-expanded", "false");
     }
     return;
@@ -1346,6 +1426,17 @@ function renderPlay(idx, opts = {}) {
   state.currentIndex = idx;
   state.currentData = data;
 
+  if (!opts.preserveView && !state.userExplicitView) {
+    setViewMode(getDefaultViewForPlay(data), false);
+  }
+
+  // Clear actual outcome immediately on every play switch to prevent leaked revealed state
+  if (el.actualOutcomeBody) el.actualOutcomeBody.innerHTML = "";
+  if (el.revealOutcomeBtn && !state.outcomeRevealed) {
+    el.revealOutcomeBtn.textContent = "Reveal actual play";
+    el.revealOutcomeBtn.setAttribute("aria-expanded", "false");
+  }
+
   const [topCovName] = getTopEntry(data.defensiveLook?.coverage);
   state.predictedCov = COVERAGE_OPTIONS.includes(topCovName) ? topCovName : "Cover-3";
 
@@ -1483,8 +1574,42 @@ function bindEvents() {
     selectPlay((state.currentIndex + 1) % state.plays.length, { hashMode: "push" });
   });
 
-  document.querySelectorAll(".tabBtn").forEach((btn) => {
-    btn.addEventListener("click", () => setViewMode(btn.dataset.view));
+  const tabBtns = Array.from(document.querySelectorAll(".tabBtn"));
+  tabBtns.forEach((btn, idx) => {
+    btn.addEventListener("click", () => {
+      state.userExplicitView = true;
+      setViewMode(btn.dataset.view);
+    });
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopPropagation();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const nextBtn = tabBtns[(idx + dir + tabBtns.length) % tabBtns.length];
+        if (nextBtn) {
+          state.userExplicitView = true;
+          setViewMode(nextBtn.dataset.view);
+          nextBtn.focus();
+        }
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (tabBtns[0]) {
+          state.userExplicitView = true;
+          setViewMode(tabBtns[0].dataset.view);
+          tabBtns[0].focus();
+        }
+      } else if (e.key === "End") {
+        e.preventDefault();
+        e.stopPropagation();
+        const lastBtn = tabBtns[tabBtns.length - 1];
+        if (lastBtn) {
+          state.userExplicitView = true;
+          setViewMode(lastBtn.dataset.view);
+          lastBtn.focus();
+        }
+      }
+    });
   });
 
   el.toggleZones.addEventListener("change", () => {
@@ -1499,6 +1624,14 @@ function bindEvents() {
     state.layers.labels = el.toggleLabels.checked;
     renderSvgDiagram();
   });
+
+  const topLink = document.getElementById("top");
+  if (topLink) {
+    topLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
 
   el.runLocallyLink.addEventListener("click", (e) => {
     e.preventDefault();
@@ -1529,7 +1662,7 @@ function bindEvents() {
     if (tag === "input" || tag === "textarea" || tag === "select" || e.ctrlKey || e.metaKey || e.altKey) {
       return;
     }
-    if (target && typeof target.closest === "function" && target.closest(".railFilters")) {
+    if (target && typeof target.closest === "function" && (target.closest(".railFilters") || target.closest(".tabGroup"))) {
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") return;
     }
     if (e.key === "ArrowLeft") {
@@ -1539,13 +1672,21 @@ function bindEvents() {
       e.preventDefault();
       if (state.plays.length) selectPlay((state.currentIndex + 1) % state.plays.length, { hashMode: "push" });
     } else if (e.key === "f" || e.key === "F") {
+      state.userExplicitView = true;
       setViewMode("frame");
     } else if (e.key === "d" || e.key === "D") {
+      state.userExplicitView = true;
       setViewMode("diagram");
     } else if (e.key === "s" || e.key === "S") {
+      state.userExplicitView = true;
       setViewMode("split");
     } else if (e.key === "c" || e.key === "C") {
-      cycleCoverage();
+      if (state.viewMode !== "frame") {
+        cycleCoverage();
+      } else if (el.frameNote) {
+        el.frameNote.textContent = "Coverage cycling (C) disabled on Frame view — switch to Diagram / Split";
+        el.frameNote.hidden = false;
+      }
     } else if (["1", "2", "3", "4", "5"].includes(e.key)) {
       const rankIdx = Number(e.key) - 1;
       const ranked = state.currentData?.rankedPlays || [];
@@ -1562,7 +1703,12 @@ function bindEvents() {
 async function init() {
   bindEvents();
   const initialHash = readHashState();
-  setViewMode(VALID_VIEWS.includes(initialHash.view) ? initialHash.view : "diagram", false);
+  if (VALID_VIEWS.includes(initialHash.view)) {
+    state.userExplicitView = true;
+    setViewMode(initialHash.view, false);
+  } else {
+    state.userExplicitView = false;
+  }
 
   try {
     const resp = await fetch("visualizer/data.json");
@@ -1578,7 +1724,7 @@ async function init() {
       state.perClassBaseRates = { ...PER_CLASS_BASE_RATES, ...payload.perClassBaseRates };
     }
     if (el.buildShaLabel && state.buildSha) {
-      el.buildShaLabel.textContent = `build ${state.buildSha}`;
+      el.buildShaLabel.textContent = `data snapshot ${state.buildSha}`;
     }
 
     if (!state.plays.length) {

@@ -1,14 +1,31 @@
-def buildCoverageTop5PlusOther(covProbs):
-  if not covProbs:
-    return {"Other": 1.0}
-  items=sorted(covProbs.items(), key=lambda x: -float(x[1]))
-  top=dict((k, float(v)) for k, v in items[:5])
-  rest=sum(float(v) for _, v in items[5:])
+import math
+
+
+def buildCoverageTop5PlusOther(covProbs, topN=5):
+  if not covProbs or topN <= 0:
+    return {}
+  cleaned={}
+  otherVal=0.0
+  for k, v in covProbs.items():
+    try:
+      fv=float(v)
+    except (TypeError, ValueError):
+      continue
+    if not math.isfinite(fv) or fv < 0.0:
+      fv=0.0
+    if k == "Other":
+      otherVal+=fv
+    else:
+      cleaned[k]=fv
+  items=sorted(cleaned.items(), key=lambda x: (-x[1], x[0]))
+  top=dict(items[:topN])
+  rest=otherVal + sum(v for _, v in items[topN:])
   if rest > 0.0:
-    top["Other"]=top.get("Other", 0.0) + rest
+    top["Other"]=rest
   total=sum(top.values())
-  if total > 0.0:
-    top={k: round(v / total, 4) for k, v in top.items()}
+  if not math.isfinite(total) or total <= 0.0:
+    return {}
+  top={k: round(v / total, 4) for k, v in top.items()}
   # Absorb tiny rounding drift into the last bucket so sum == 1.0
   drift=round(1.0 - sum(top.values()), 4)
   if abs(drift) > 0.0 and top:

@@ -119,3 +119,45 @@ def testPerClassBaseRatesSumToOne():
   for target, rates in PER_CLASS_BASE_RATES.items():
     total=sum(rates.values())
     assert abs(total - 1.0) <= 0.002, f"{target} base rates sum to {total:.4f}, expected 1.0 ± 0.002"
+
+
+def testBuildCoverageTop5PlusOtherEmptyReturnsEmpty():
+  assert buildCoverageTop5PlusOther({}) == {}
+
+
+def testBuildCoverageTop5PlusOtherZeroTotalReturnsEmpty():
+  assert buildCoverageTop5PlusOther({"Cover-1": 0.0, "Cover-2": 0.0}) == {}
+
+
+def testBuildCoverageTop5PlusOtherClampsNegativesAndNonFinite():
+  res=buildCoverageTop5PlusOther({
+    "Cover-1": -0.2,
+    "Cover-2": 0.8,
+    "Cover-3": 0.4,
+    "Cover-4": float("nan"),
+    "Cover-6": float("inf"),
+  })
+  assert res["Cover-1"] == 0.0
+  assert res["Cover-4"] == 0.0
+  assert res["Cover-6"] == 0.0
+  assert abs(res["Cover-2"] - 0.6667) <= 0.001
+  assert abs(res["Cover-3"] - 0.3333) <= 0.001
+  assert abs(sum(res.values()) * 100.0 - 100.0) <= 0.1
+
+
+def testBuildCoverageTop5PlusOtherTailMergeSixRowsEndingInOther():
+  cov={
+    "Cover-0": 0.05,
+    "Cover-1": 0.22,
+    "Cover-2": 0.15,
+    "Cover-3": 0.30,
+    "Cover-4": 0.10,
+    "Cover-6": 0.08,
+    "Quarters": 0.06,
+    "Other": 0.04,
+  }
+  res=buildCoverageTop5PlusOther(cov)
+  keys=list(res.keys())
+  assert len(keys) == 6, f"Expected 6 rows, got {len(keys)}: {keys}"
+  assert keys[-1] == "Other"
+  assert abs(sum(res.values()) * 100.0 - 100.0) <= 0.1
