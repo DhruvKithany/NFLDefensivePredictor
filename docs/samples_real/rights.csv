@@ -1,0 +1,5 @@
+file,dimensions,source,game,game_date,broadcast,permission_status,allowed_use,redistribution_confirmed
+real_broadcast_practice.jpg,1024x574,CBS Sports,Raiders vs Broncos (historical practice shot),,CBS Sports,to_confirm,local evaluation / failure documentation,no
+ten_lv_3rd_and_6.jpg,1024x523,FOX NFL,TEN @ LV,2026-12-27,FOX NFL,owner_provided,recorded visualizer example,pending_owner_confirmation
+ten_lv_3rd_and_1.jpg,1024x531,FOX NFL,TEN @ LV,2026-12-27,FOX NFL,owner_provided,recorded visualizer example,pending_owner_confirmation
+ten_lv_1st_and_10.jpg,1024x572,FOX NFL,TEN @ LV,2026-12-27,FOX NFL,owner_provided,recorded visualizer example,pending_owner_confirmation

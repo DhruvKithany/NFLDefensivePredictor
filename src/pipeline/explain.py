@@ -72,20 +72,26 @@ def generateRationaleBullets(posFeats, defProbs, runPass, situation):
 
   spreadW=float(posFeats.get("offSpreadWidth", 0.0))
   backCnt=int(round(posFeats.get("offBackfieldCount", 0)))
+  olCount=int(round(posFeats.get("olCount", 5)))
   formName=str(situation.get("offenseFormation", "SHOTGUN")).replace("_", " ").title()
   alignName=str(situation.get("receiverAlignment", "2x2"))
-  if backCnt == 0:
-    backDesc="0 backs behind the line"
-  elif backCnt == 1:
-    backDesc="only the QB in the backfield"
-  elif backCnt == 2:
-    backDesc="1 RB in the backfield"
+  if olCount < 4 or backCnt > 4:
+    bullets.append(
+      f"Mapped geometry degraded ({olCount} OL, {backCnt} backfield mapped) — formation alignment suppressed."
+    )
   else:
-    backDesc=f"{backCnt} backfield players behind the LOS"
-  bullets.append(
-    f"Offense spans {spreadW:.1f} yards wide with {backDesc}, "
-    f"matching {formName} in a {alignName} alignment."
-  )
+    if backCnt == 0:
+      backDesc="0 backs behind the line"
+    elif backCnt == 1:
+      backDesc="only the QB in the backfield"
+    elif backCnt == 2:
+      backDesc="1 RB in the backfield"
+    else:
+      backDesc=f"{backCnt} backfield players behind the LOS"
+    bullets.append(
+      f"Offense spans {spreadW:.1f} yards wide with {backDesc}, "
+      f"matching {formName} in a {alignName} alignment."
+    )
 
   down=int(situation.get("down", 1))
   ytg=int(situation.get("yardsToGo", 10))

@@ -49,7 +49,9 @@ Noise/dropout augmentation cut noisy-test LogLoss on Run Front from `9.2983` to 
 | Man / Zone (3-class) | 63.64% | 59.09% | -4.55 pp |
 | Blitz | 63.64% | 50.00% | -13.64 pp |
 
-Detector mAP@0.5 `0.9624` (`0.6902` mAP@0.5:0.95, precision `0.9399`, recall `0.9277`) is on **rendered synthetic Set A** frames (200 test images), not real broadcast footage. End-to-end Set A exact 11v11 count share is `12/37` (`32.43%`), with homography mean error `2.877 yd` (`6.312 yd` p90). For the `13/22` downstream baseline/result counts above, the 95% Wilson CI is roughly `39–77%`. Coverage (7-class) is **not yet evaluated downstream on vision-mapped plays**.
+Detector mAP@0.5 `0.9624` on **rendered synthetic Set A** frames (200 test images; `0.6902` mAP@0.5:0.95, precision `0.9399`, recall `0.9277`), not real broadcast footage. End-to-end Set A exact 11v11 count share is `12/37` (`32.43%`), with homography mean error `2.877 yd` (`6.312 yd` p90). **Vision pilot 13/22 (59.09%, Wilson CI 39–77%)** reports **vision-mapped pilot accuracy** for Shell and Man/Zone (not a "vision gap"). Coverage (7-class) is **not yet evaluated downstream on vision-mapped plays**.
+
+The 8 synthetic plays shown in the live recorded visualizer are **recorded stress examples** (incomplete detected counts `5v10`–`11v8`), **not** clean held-out proof.
 
 On 3 real FOX NFL broadcast frames from **Tennessee Titans at Las Vegas Raiders (Sunday, December 27, 2026, Allegiant Stadium; Final: LV 16, TEN 10)**, `gridiron_yolov8.pt` fallback + `hough-lines` detects `11` offense and `11` defense on all 3 (unretouched outputs; some jersey-clustering swaps remain):
 
@@ -109,7 +111,7 @@ in this repo. 15,959 non-kneel plays are modeled (165 QB kneels dropped; 370,852
   - `ten_lv_3rd_and_6.jpg`: Q2 8:58, TEN ball, 3rd & 6 at **LV 46** (TEN 0, LV 10), Cam Ward sacked by Adam Butler for -7 yds (`4th & 13 at TEN 47`). Coverage/blitz not publicly charted.
   - `ten_lv_3rd_and_1.jpg`: Q1 12:46, LV ball, 3rd & 1 at **TEN 39** (TEN 0, LV 0), Ashton Jeanty rush up the middle for 12 yds (`1st & 10 at TEN 27`). Run play; front not charted.
   - `ten_lv_1st_and_10.jpg`: Q1 12:09, LV ball, 1st & 10 at **TEN 27** (TEN 0, LV 0), Ashton Jeanty wildcat direct snap right end for -2 yds (`2nd & 12 at TEN 29`). Run play; front not charted.
-- **Vision evaluation scope:** Downstream vision-mapped evaluation covers 22 dropbacks only (Wilson 95% CI ≈ `39–77%` for `13/22`). Coverage (7-class) is not yet evaluated downstream on vision-mapped plays.
+- **Vision evaluation scope:** Downstream vision-mapped evaluation covers 22 dropbacks only (**Vision pilot 13/22 (59.09%, Wilson CI 39–77%)** vision-mapped pilot accuracy for Shell and Man/Zone; Blitz `50.00%`). Coverage (7-class) is not yet evaluated downstream on vision-mapped plays. The 8 synthetic plays in the live recorded visualizer are **recorded stress examples** (incomplete counts `5v10`–`11v8`), not clean held-out proof.
 - **Set B blocker & video tracking:** Kaggle competitions `nfl-health-and-safety-helmet-assignment` and `nfl-impact-detection` return HTTP 403 until competition rules are accepted on Kaggle.com. Real-footage fine-tuning and 10 Hz video tracking are not implemented.
 - **Tautological clean Run Box / Run Front scores:** Clean accuracy near 100% is expected because those labels are deterministic functions of input features (`boxCount`, `dlCount`). Only the noisy-test robustness metrics (`Run Front` LogLoss `9.2983 → 0.8765`, `Run Box` `6.1498 → 0.7910`) are meaningful.
 - **Observational EPA rankings:** Model C (`RMSE 1.3689` vs `1.3793` mean baseline) fits observational play-calling data without propensity weighting, so rankings reflect historical coach tendencies rather than causal treatment effects.
@@ -127,7 +129,7 @@ web/               Zero-dependency HTML/CSS/JS Canvas UI
 src/               Training, ETL, evaluation, and synthetic sample scripts
 src/pipeline/      Modular inference stages (ingest, detect, fieldMap, formation, defense, recommend, explain)
 models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt weights gitignored)
-samples/           8 strict 11v11 synthetic test-play PNG/JSON pairs (overlays/ gitignored)
+samples/           8 synthetic test-play PNG/JSON pairs (visualizer uses them as recorded stress examples, incomplete counts 5v10–11v8; overlays/ gitignored)
 tests/             10 pytest modules (31 passing tests)
 docs/              Cropped UI screenshots, failure overlays (docs/failures/), and design notes
 ```
@@ -141,6 +143,8 @@ docs/              Cropped UI screenshots, failure overlays (docs/failures/), an
 - [docs/samples_real/rights.csv](docs/samples_real/rights.csv) — Real broadcast frame provenance and permission tracker
 - [docs/UI_NOTES.md](docs/UI_NOTES.md) — FastAPI + Canvas frontend notes
 - [docs/DECISIONS.md](docs/DECISIONS.md) — Architectural decision log
+- [docs/EPA_AND_MODELING_PLAN.md](docs/EPA_AND_MODELING_PLAN.md) — Roadmap for propensity-weighted/causal EPA modeling and evaluation
+- [docs/DETECTION_BENCHMARK_PROTOCOL.md](docs/DETECTION_BENCHMARK_PROTOCOL.md) — Real-broadcast detection and homography benchmark protocol
 
 ## Licenses and Credits
 

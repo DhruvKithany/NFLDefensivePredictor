@@ -14,8 +14,8 @@
   --good: #4ADE80;
   --info: #6EC1FF;
 
-  --radius-panel: 10px;
-  --radius-ctrl: 6px;
+  --radius-panel: 6px;
+  --radius-ctrl: 4px;
   --font-display: "Barlow Condensed", "Arial Narrow", "Impact", sans-serif;
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -32,9 +32,9 @@ html, body {
   color: var(--chalk);
   font-family: var(--font-ui);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -68,40 +68,41 @@ html, body {
   top: 12px;
 }
 
-/* TopBar */
+/* TopBar: compact single row 48px */
 .topBar {
   background: var(--panel);
   border-bottom: 1px solid var(--line);
-  min-height: 56px;
+  height: 48px;
 }
 
 .topBarInner {
   max-width: 1680px;
   margin: 0 auto;
-  min-height: 56px;
-  padding: 8px 20px;
+  height: 48px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .brandGroup {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .brandMark {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 22px;
+  font-size: 20px;
   letter-spacing: 0.06em;
   color: var(--chalk);
   text-decoration: none;
   white-space: nowrap;
+  line-height: 1;
 }
 
 .brandSlash {
@@ -111,13 +112,13 @@ html, body {
 
 .modeBadge {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.08em;
   color: var(--chalk-dim);
   border: 1px solid var(--line);
   background: var(--booth);
-  padding: 3px 8px;
+  padding: 2px 6px;
   border-radius: var(--radius-ctrl);
   white-space: nowrap;
 }
@@ -125,8 +126,9 @@ html, body {
 .topNav {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .navLink {
@@ -134,9 +136,12 @@ html, body {
   font-weight: 500;
   color: var(--chalk-dim);
   text-decoration: none;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: var(--radius-ctrl);
   border: 1px solid transparent;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
   transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
@@ -157,37 +162,51 @@ html, body {
   color: var(--marker);
 }
 
-/* Metrics Strip */
+/* Metrics Strip: single nowrap horizontal row 38px */
 .metricsStrip {
   background: var(--booth);
   border-bottom: 1px solid var(--line);
+  height: 38px;
 }
 
 .metricsStripInner {
   max-width: 1680px;
   margin: 0 auto;
-  padding: 10px 20px;
+  height: 38px;
+  padding: 0 20px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 24px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.metricsStripInner::-webkit-scrollbar {
+  display: none;
 }
 
 .metricCell {
   display: inline-flex;
   align-items: baseline;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
+  flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
 }
 
 .metricVal {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--chalk);
+  font-variant-numeric: tabular-nums;
 }
 
 .metricLbl {
+  font-family: var(--font-ui);
   font-size: 12px;
   color: var(--chalk-dim);
 }
@@ -197,17 +216,23 @@ html, body {
   font-size: 11px;
   color: var(--chalk-dim);
   opacity: 0.85;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Main Grid */
+/* Main Broadcast Grid */
 .roomGrid {
   max-width: 1680px;
   margin: 0 auto;
-  padding: 16px 20px 32px;
+  padding: 12px 20px 28px;
   display: grid;
-  grid-template-columns: 280px minmax(640px, 1fr) 360px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 12px 16px;
   align-items: start;
+}
+
+.roomGrid > * {
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .panel {
@@ -224,6 +249,7 @@ html, body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--chalk);
+  line-height: 1.1;
 }
 
 .subHeading {
@@ -241,6 +267,7 @@ html, body {
   font-size: 11px;
   color: var(--chalk-dim);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .ctrlBtn {
@@ -249,7 +276,7 @@ html, body {
   color: var(--chalk);
   border: 1px solid var(--line);
   border-radius: var(--radius-ctrl);
-  padding: 6px 10px;
+  padding: 5px 10px;
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
@@ -275,14 +302,14 @@ kbd {
   color: var(--chalk-dim);
 }
 
-/* Play Rail */
+/* Compact Horizontal Play Rail / Filmstrip (<= 112px height) */
 .playRail {
-  padding: 12px;
-  position: sticky;
-  top: 12px;
-  max-height: calc(100vh - 24px);
+  grid-column: 1 / -1;
+  padding: 8px 12px 6px;
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  max-height: 112px;
 }
 
 .railHeader {
@@ -290,56 +317,87 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 10px;
+  line-height: 1;
 }
 
 .pagerGroup {
-  display: flex;
+  display: inline-flex;
   gap: 6px;
 }
 
 .pagerBtn {
-  padding: 4px 8px;
+  padding: 3px 9px;
   font-size: 11px;
+  min-height: 24px;
 }
 
 .railScroll {
-  overflow-y: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.railScroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.railScroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.railScroll::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+
+.railScroll::-webkit-scrollbar-thumb:hover {
+  background: var(--chalk-dim);
+}
+
+.railGroup {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-right: 2px;
+  gap: 3px;
+  flex: 0 0 auto;
 }
 
 .railGroupTitle {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.1em;
   color: var(--chalk-dim);
   text-transform: uppercase;
-  margin: 0 0 6px;
+  margin: 0;
   display: flex;
-  justify-content: space-between;
+  gap: 6px;
+  line-height: 1;
 }
 
 .railList {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 6px;
 }
 
 .railItem {
   appearance: none;
-  width: 100%;
+  width: 200px;
+  flex: 0 0 200px;
+  scroll-snap-align: start;
   text-align: left;
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-ctrl);
-  padding: 6px;
+  padding: 4px 6px;
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 62px minmax(0, 1fr);
   gap: 8px;
   align-items: center;
   color: var(--chalk);
@@ -358,10 +416,10 @@ kbd {
 }
 
 .railThumb {
-  width: 76px;
-  height: 44px;
+  width: 62px;
+  height: 36px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 3px;
   border: 1px solid var(--line);
   background: var(--booth);
   display: block;
@@ -375,12 +433,14 @@ kbd {
 }
 
 .railTitle {
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
   color: var(--chalk);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.2;
 }
 
 .railMeta {
@@ -391,6 +451,7 @@ kbd {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .railCountWarn {
@@ -401,19 +462,23 @@ kbd {
   color: var(--good);
 }
 
-/* Stage Column */
+/* Stage Column (Sticky on desktop so no dead black void!) */
 .stageCol {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  scroll-margin-top: 56px;
 }
 
 .errorBanner {
   background: var(--panel-2);
   border: 1px solid var(--alert);
   color: var(--chalk);
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-radius: var(--radius-panel);
   font-size: 13px;
 }
@@ -424,24 +489,27 @@ kbd {
   border: 1px solid var(--line);
   border-left: 3px solid var(--marker);
   border-radius: var(--radius-panel);
-  padding: 10px 14px;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .scorebugMain {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--chalk);
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 4px 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sbSep {
@@ -457,14 +525,15 @@ kbd {
 
 .sbBadge {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.06em;
-  padding: 2px 7px;
-  border-radius: 4px;
+  padding: 2px 6px;
+  border-radius: var(--radius-ctrl);
   border: 1px solid var(--line);
   background: var(--panel-2);
   color: var(--chalk-dim);
+  flex-shrink: 0;
 }
 
 .sbBadgeReal {
@@ -477,14 +546,16 @@ kbd {
   font-size: 11px;
   color: var(--chalk-dim);
   white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Stage Panel */
 .stagePanel {
-  padding: 12px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .stageToolbar {
@@ -523,7 +594,7 @@ kbd {
 .layerToggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 12px;
   color: var(--chalk-dim);
   cursor: pointer;
@@ -532,17 +603,28 @@ kbd {
 
 .layerToggle input[type="checkbox"] {
   accent-color: var(--marker);
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   margin: 0;
   cursor: pointer;
+}
+
+.frameNote {
+  font-size: 11px;
+  color: var(--chalk-dim);
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
+.frameNote:empty {
+  display: none;
 }
 
 .countWarning {
   background: rgba(255, 107, 74, 0.1);
   border: 1px solid var(--alert);
   color: var(--chalk);
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-radius: var(--radius-ctrl);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -607,6 +689,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--chalk-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .captionLegend {
@@ -657,7 +740,7 @@ kbd {
 .shortcutBar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 6px 16px;
   padding-top: 6px;
   border-top: 1px solid var(--line);
   font-family: var(--font-mono);
@@ -673,7 +756,7 @@ kbd {
 .drawerSummary {
   list-style: none;
   cursor: pointer;
-  padding: 12px 14px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -706,26 +789,25 @@ kbd {
   font-size: 11px;
   color: var(--chalk-dim);
   margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .drawerBody {
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .evidenceGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 16px;
 }
 
 .evItem {
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ctrl);
-  padding: 8px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -743,18 +825,20 @@ kbd {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--chalk);
+  font-variant-numeric: tabular-nums;
 }
 
 .bodyMuted {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-family: var(--font-ui);
+  font-size: 14px;
   color: var(--chalk-dim);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .runLocallyBox {
   border-top: 1px solid var(--line);
-  padding-top: 14px;
+  padding-top: 12px;
 }
 
 .runLocallyHead {
@@ -792,40 +876,59 @@ kbd {
   min-height: 14px;
 }
 
-/* Inspector Column */
+/* Unified Flat Inspector Column (NO box-in-box nesting!) */
 .inspectorCol {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  scroll-margin-top: 56px;
+  padding: 0;
 }
 
-.inspectorCard {
-  padding: 14px;
+.inspectorSection {
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.inspectorSection:first-child {
+  border-top: none;
 }
 
 .cardHeader {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 8px;
 }
 
-/* Call Card */
+.cardHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.revealBtn {
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--marker);
+  border-color: var(--line);
+}
+
+.revealBtn:hover {
+  border-color: var(--marker);
+}
+
+/* Call Card (flat inside unified inspector) */
 .callHero {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ctrl);
-  padding: 10px 12px;
+  border-left: 3px solid var(--marker);
+  padding: 4px 0 4px 12px;
 }
 
 .callHeroLabel {
@@ -840,7 +943,7 @@ kbd {
   font-family: var(--font-display);
   font-size: 32px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.05;
   color: var(--marker);
   letter-spacing: 0.03em;
 }
@@ -859,6 +962,7 @@ kbd {
   font-size: 11px;
   color: var(--good);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .callHeroDelta.neg {
@@ -868,17 +972,16 @@ kbd {
 .callMiniGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
 
 .callMiniCell {
-  background: var(--booth);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ctrl);
-  padding: 8px 10px;
+  padding: 2px 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -892,16 +995,18 @@ kbd {
 
 .callMiniVal {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
   color: var(--chalk);
   letter-spacing: 0.02em;
+  line-height: 1.1;
 }
 
 .callMiniSub {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--chalk-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .deltaPos {
@@ -912,7 +1017,7 @@ kbd {
   color: var(--alert);
 }
 
-/* Actual Outcome Card */
+/* Actual Outcome Section */
 .outcomeGrid {
   display: flex;
   flex-direction: column;
@@ -925,7 +1030,8 @@ kbd {
   gap: 12px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .outcomeRow:last-child {
@@ -941,6 +1047,7 @@ kbd {
 }
 
 .outcomeVal {
+  font-family: var(--font-ui);
   color: var(--chalk);
   text-align: right;
   font-weight: 500;
@@ -976,6 +1083,7 @@ kbd {
   font-size: 30px;
   font-weight: 700;
   line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 
 .rpNumPass {
@@ -990,10 +1098,9 @@ kbd {
   position: relative;
   display: flex;
   width: 100%;
-  height: 12px;
+  height: 10px;
   background: var(--booth);
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: visible;
 }
 
@@ -1021,15 +1128,16 @@ kbd {
 }
 
 .rationaleList {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   padding-left: 16px;
+  font-family: var(--font-ui);
   color: var(--chalk-dim);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .rationaleList li {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 /* Prob Bars */
@@ -1065,6 +1173,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--chalk-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .probBarRow {
@@ -1092,10 +1201,9 @@ kbd {
 
 .probBarTrack {
   position: relative;
-  height: 7px;
+  height: 6px;
   background: var(--booth);
-  border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .probBarFill {
@@ -1118,13 +1226,14 @@ kbd {
   font-size: 10px;
   color: var(--chalk-dim);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Ranked Plays Diverging EPA */
 .rankedList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 .epaAxisLegend {
@@ -1133,17 +1242,20 @@ kbd {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--chalk-dim);
-  padding: 0 2px;
+  padding: 0 2px 4px;
+  font-variant-numeric: tabular-nums;
 }
 
 .rankedBtn {
   appearance: none;
   width: 100%;
   text-align: left;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ctrl);
-  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  padding: 8px 8px 8px 10px;
   color: var(--chalk);
   cursor: pointer;
   display: flex;
@@ -1153,13 +1265,12 @@ kbd {
 }
 
 .rankedBtn:hover {
-  border-color: var(--chalk-dim);
+  background: var(--panel-2);
 }
 
 .rankedBtn[aria-pressed="true"] {
-  border-color: var(--marker);
-  background: var(--booth);
-  box-shadow: inset 3px 0 0 var(--marker);
+  border-left-color: var(--marker);
+  background: var(--panel-2);
 }
 
 .rankedRowTop {
@@ -1170,7 +1281,8 @@ kbd {
 }
 
 .rankedName {
-  font-size: 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 600;
   color: var(--chalk);
 }
@@ -1180,6 +1292,7 @@ kbd {
   font-size: 10px;
   color: var(--chalk-dim);
   margin-right: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 .rankedEpa {
@@ -1199,10 +1312,9 @@ kbd {
 
 .epaTrack {
   position: relative;
-  height: 14px;
+  height: 12px;
   background: var(--booth);
-  border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .epaZeroLine {
@@ -1218,7 +1330,7 @@ kbd {
   position: absolute;
   top: 2px;
   bottom: 2px;
-  border-radius: 2px;
+  border-radius: 1px;
   z-index: 2;
 }
 
@@ -1232,7 +1344,7 @@ kbd {
 
 .epaWhisker {
   position: absolute;
-  top: 6px;
+  top: 5px;
   height: 2px;
   background: var(--chalk);
   z-index: 3;
@@ -1240,7 +1352,7 @@ kbd {
 
 .epaWhiskerCap {
   position: absolute;
-  top: 3px;
+  top: 2px;
   width: 1.5px;
   height: 8px;
   background: var(--chalk);
@@ -1252,15 +1364,16 @@ kbd {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--chalk-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .footnoteText {
   margin: 0;
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: 12px;
   color: var(--chalk-dim);
-  line-height: 1.45;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
+  line-height: 1.5;
+  padding-top: 4px;
 }
 
 /* Coverage Radio Chips */
@@ -1272,14 +1385,14 @@ kbd {
 
 .covChip {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-ctrl);
-  padding: 7px 6px;
+  padding: 6px 6px;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--chalk-dim);
@@ -1335,9 +1448,10 @@ kbd {
 .appFooterInner {
   max-width: 1680px;
   margin: 0 auto;
-  padding: 14px 20px;
+  padding: 12px 20px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px 20px;
   font-family: var(--font-mono);
@@ -1345,39 +1459,34 @@ kbd {
   color: var(--chalk-dim);
 }
 
-/* Tablet: 768px - 1279px */
-@media (max-width: 1279px) {
+.footerMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.buildSha {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--chalk-dim);
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.buildSha:empty {
+  display: none;
+}
+
+/* Tablet: 768px - 1023px */
+@media (max-width: 1023px) {
   .roomGrid {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: 1fr;
     padding: 12px 16px 28px;
   }
 
-  .playRail {
-    grid-column: 1 / -1;
+  .stageCol {
     position: static;
-    max-height: none;
-  }
-
-  .railScroll {
-    flex-direction: row;
-    overflow-x: auto;
-    overflow-y: hidden;
-    gap: 16px;
-    padding-bottom: 4px;
-  }
-
-  .railGroup {
-    flex: 0 0 auto;
-  }
-
-  .railList {
-    flex-direction: row;
-    gap: 8px;
-  }
-
-  .railItem {
-    width: 190px;
-    flex: 0 0 auto;
   }
 
   .stageViewport.view-split {
@@ -1385,89 +1494,158 @@ kbd {
   }
 }
 
-/* Narrow Tablet / Mobile: < 960px */
-@media (max-width: 959px) {
-  .roomGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Mobile: < 768px */
+/* Mobile: < 768px — Stage (1) -> Inspector (2) -> Filmstrip (3) */
 @media (max-width: 767px) {
-  .roomGrid,
-  .stageCol,
-  .stageSurface,
-  .inspectorCol,
-  .playRail,
-  .scorebug,
-  .stageToolbar {
+  .topBar {
+    height: auto;
+    min-height: 48px;
+  }
+
+  .topBarInner {
+    height: auto;
+    min-height: 48px;
+    padding: 4px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .brandGroup {
     min-width: 0;
-    max-width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .brandMark {
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .modeBadge {
+    display: none;
+  }
+
+  .topNav {
+    gap: 0;
+    flex: 0 0 auto;
+  }
+
+  .navLink {
+    font-size: 11px;
+    padding: 0 5px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .metricsStripInner {
+    padding: 0 12px;
+    gap: 16px;
+  }
+
+  .roomGrid {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 24px;
+    gap: 12px;
   }
 
   .roomGrid > * {
     min-width: 0;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
-  .scorebugMain {
-    flex-wrap: wrap;
-    row-gap: 4px;
-    white-space: normal;
-  }
-
-  .diagramSvg {
+  /* Reorder: Stage -> Inspector -> Filmstrip */
+  .stageCol {
+    order: 1;
+    position: static;
     width: 100%;
-    height: auto;
-    display: block;
+    scroll-margin-top: 56px;
   }
 
-  .topBarInner {
-    padding: 8px 12px;
+  .inspectorCol {
+    order: 2;
+    width: 100%;
+    scroll-margin-top: 56px;
   }
 
-  .brandMark {
-    font-size: 19px;
+  .playRail {
+    order: 3;
+    width: 100%;
+    max-height: 112px;
   }
 
-  .metricsStripInner {
-    padding: 8px 12px;
-    gap: 6px 14px;
-  }
-
-  .roomGrid {
-    padding: 10px 12px 24px;
-    gap: 12px;
-  }
-
+  /* Single-line sticky scorebug <= 48px */
   .scorebug {
     position: sticky;
     top: 0;
-    z-index: 20;
-    padding: 8px 12px;
+    z-index: 30;
+    height: 44px;
+    max-height: 48px;
+    padding: 0 10px;
+    gap: 8px;
+    flex-wrap: nowrap;
+    overflow: hidden;
   }
 
   .scorebugMain {
-    font-size: 16px;
+    font-size: 15px;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1 1 auto;
+    line-height: 1.2;
+  }
+
+  .scorebugMain > * {
+    display: inline;
+    vertical-align: middle;
   }
 
   .scorebugMeta {
     font-size: 10px;
+    max-width: 84px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 0 0 auto;
   }
 
+  /* >= 44px tap targets */
   .ctrlBtn,
   .pagerBtn,
   .tabBtn,
   .covChip,
   .rankedBtn,
   .layerToggle,
-  .navLink {
+  .drawerSummary,
+  .revealBtn {
     min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .rankedBtn {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .drawerSummary {
+    display: flex;
+    align-items: center;
   }
 
   .layerToggle {
     padding: 0 4px;
+  }
+
+  .frameNote {
+    border-left: none;
+    padding-left: 0;
   }
 
   .tabGroup {
@@ -1489,12 +1667,17 @@ kbd {
   .shortcutBar {
     display: none;
   }
+
+  .railItem {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 400px) {
   .callMiniGrid {
     grid-template-columns: 1fr;
   }
+
   .stageCaption {
     flex-direction: column;
     align-items: flex-start;

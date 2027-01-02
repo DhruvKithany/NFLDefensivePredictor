@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="visualizer/style.css?v=5" />
+  <link rel="stylesheet" href="visualizer/style.css?v=7" />
 </head>
 <body>
   <a class="skipLink" href="#stagePanel">Skip to film stage</a>
@@ -46,13 +46,13 @@
       </div>
       <div class="metricCell">
         <span class="metricVal">59.09%</span>
-        <span class="metricLbl">Vision gap <span class="metricSub">(13/22 dropbacks · Set A 0.9624 mAP@0.5 synthetic)</span></span>
+        <span class="metricLbl">Vision pilot (13/22 · Wilson 39–77%)</span>
       </div>
     </div>
   </section>
 
   <main class="roomGrid">
-    <!-- Left Rail: Play Filmstrip -->
+    <!-- Top Horizontal Play Filmstrip -->
     <aside class="playRail panel" aria-label="Recorded plays filmstrip">
       <div class="railHeader">
         <h2 class="panelHeading">Filmstrip</h2>
@@ -64,7 +64,7 @@
       <div class="railScroll" id="playRailList"></div>
     </aside>
 
-    <!-- Center: Broadcast Stage -->
+    <!-- Primary Stage Column (Sticky on desktop) -->
     <section class="stageCol" id="stagePanel" aria-label="Play viewer stage">
       <div class="errorBanner" id="errorState" hidden role="alert"></div>
 
@@ -94,6 +94,7 @@
               <input type="checkbox" id="toggleLabels" checked />
               <span>Labels</span>
             </label>
+            <span class="frameNote monoTag" id="frameNote"></span>
           </div>
         </div>
 
@@ -135,17 +136,17 @@
         </div>
       </div>
 
-      <!-- Evidence & Run Locally Drawer sits cleanly under Stage on desktop -->
+      <!-- Evidence & Run Locally Drawer -->
       <details class="evidenceDrawer panel" id="evidenceDrawer">
         <summary class="drawerSummary">
           <span class="panelHeading">Evidence &amp; Pipeline Telemetry</span>
-          <span class="drawerMeta" id="drawerSummaryMeta">Set A error · Vision gap · Docker</span>
+          <span class="drawerMeta" id="drawerSummaryMeta">Set A error · Vision pilot · Docker</span>
         </summary>
         <div class="drawerBody">
           <div class="evidenceGrid" id="evidenceList"></div>
 
           <div class="visionGapNote">
-            <h3 class="subHeading">Measured Vision Gap (Set A &amp; 22 Dropbacks)</h3>
+            <h3 class="subHeading">Measured Vision Pilot (Set A &amp; 22 Dropbacks)</h3>
             <p class="bodyMuted">
               Detector mAP@0.5 <strong>0.9624</strong> is measured on synthetic rendered Set A frames, not real broadcast footage.
               Empirical Set A homography error is <strong>2.877 yd mean / 6.312 yd p90</strong>.
@@ -168,26 +169,29 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
       </details>
     </section>
 
-    <!-- Right Column: Inspector -->
-    <aside class="inspectorCol" id="inspectorCol" aria-label="Prediction inspector">
-      <div class="panel inspectorCard" id="callCard">
+    <!-- Right Column: Unified Flat Inspector -->
+    <aside class="inspectorCol panel" id="inspectorCol" aria-label="Prediction inspector">
+      <section class="inspectorSection" id="callCard">
         <div class="cardHeader">
           <h2 class="panelHeading">Predicted Look</h2>
           <span class="monoTag" id="callCardSource">—</span>
         </div>
         <div class="callHero" id="callHero"></div>
         <div class="callMiniGrid" id="callMiniGrid"></div>
-      </div>
+      </section>
 
-      <div class="panel inspectorCard" id="actualOutcomeCard" hidden>
+      <section class="inspectorSection" id="actualOutcomeCard" hidden>
         <div class="cardHeader">
           <h2 class="panelHeading">Actual Play Outcome</h2>
-          <span class="monoTag">PBP VERIFIED</span>
+          <div class="cardHeaderRight">
+            <button type="button" class="ctrlBtn revealBtn" id="revealOutcomeBtn" aria-expanded="false">Reveal</button>
+            <span class="monoTag" id="outcomeBadge">PBP CHECKED</span>
+          </div>
         </div>
         <div class="outcomeGrid" id="actualOutcomeBody"></div>
-      </div>
+      </section>
 
-      <div class="panel inspectorCard">
+      <section class="inspectorSection">
         <div class="cardHeader">
           <h2 class="panelHeading">Run / Pass Split</h2>
           <span class="monoTag" id="rpBaseTag">base 60.6% Pass</span>
@@ -208,42 +212,45 @@ docker run --rm -p 8000:8000 nfl-defensive-predictor</code></pre>
           <span class="baseTick rpBaseTick" id="rpBaseTick" style="left:60.58%" title="Historical majority Pass base rate: 60.58%"></span>
         </div>
         <ul class="rationaleList" id="rationaleList"></ul>
-      </div>
+      </section>
 
-      <div class="panel inspectorCard">
+      <section class="inspectorSection">
         <div class="cardHeader">
           <h2 class="panelHeading">Defensive Probabilities</h2>
           <span class="monoTag">tick = base rate</span>
         </div>
         <div id="probBarsWrap"></div>
-      </div>
+      </section>
 
-      <div class="panel inspectorCard">
+      <section class="inspectorSection">
         <div class="cardHeader">
           <h2 class="panelHeading">Ranked Play Calls</h2>
           <span class="monoTag">EPA vs 0</span>
         </div>
         <div class="rankedList" id="rankedPlaysList"></div>
         <p class="footnoteText">Observational expected EPA rankings — historical tendencies, not causal treatment effects.</p>
-      </div>
+      </section>
 
-      <div class="panel inspectorCard">
+      <section class="inspectorSection">
         <div class="cardHeader">
           <h2 class="panelHeading">Coverage Overlay</h2>
           <span class="monoTag">keys: C to cycle</span>
         </div>
         <div class="covChips" id="covChips" role="radiogroup" aria-label="Coverage shell overlay"></div>
-      </div>
+      </section>
     </aside>
   </main>
 
   <footer class="appFooter">
     <div class="appFooterInner">
       <span>PRE-SNAP // FILM ROOM · Recorded outputs from 3 FOX broadcast frames and 8 held-out synthetic Big Data Bowl 2025 plays. No live backend.</span>
-      <span>Observational heuristics, not causal treatment effects. Not affiliated with the NFL.</span>
+      <span class="footerMeta">
+        <span>Observational heuristics, not causal treatment effects. Not affiliated with the NFL.</span>
+        <span class="buildSha" id="buildShaLabel"></span>
+      </span>
     </div>
   </footer>
 
-  <script src="visualizer/app.js?v=5"></script>
+  <script src="visualizer/app.js?v=7"></script>
 </body>
 </html>

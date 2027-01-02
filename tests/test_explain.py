@@ -93,3 +93,29 @@ def testCoverageTop5PlusOtherSumsTo100Percent():
   pctSum=sum(top5.values()) * 100.0
   assert abs(pctSum - 100.0) <= 0.1, f"Expected 100.0 ± 0.1%, got {pctSum:.4f}%"
   assert "Other" in top5
+
+
+def testImpossibleFormationSuppressed():
+  posFeats={
+    "deepCount8": 2,
+    "safetyDepthMax": 12.0,
+    "boxCount": 7,
+    "dlCount": 4,
+    "offSpreadWidth": 25.0,
+    "olCount": 2,
+    "offBackfieldCount": 6,
+  }
+  bullets=generateRationaleBullets(posFeats, _baseDefProbs(), {"Pass": 0.6}, _baseSituation())
+  joined=" ".join(bullets).lower()
+  assert "matching" not in joined
+  assert "degraded" in joined
+  assert "suppressed" in joined
+
+
+def testPerClassBaseRatesSumToOne():
+  from src.exportStaticVisualizer import PER_CLASS_BASE_RATES
+
+  assert len(PER_CLASS_BASE_RATES) > 0
+  for target, rates in PER_CLASS_BASE_RATES.items():
+    total=sum(rates.values())
+    assert abs(total - 1.0) <= 0.002, f"{target} base rates sum to {total:.4f}, expected 1.0 ± 0.002"

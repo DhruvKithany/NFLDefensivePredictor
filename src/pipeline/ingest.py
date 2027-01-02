@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 
 
-def ingestImage(imageBytes=None, filePath=None):
+def ingestImage(imageBytes=None, filePath=None, minWidth=160, minHeight=120):
   imgBgr=None
   if imageBytes is not None:
     arr=np.frombuffer(imageBytes, dtype=np.uint8)
@@ -24,7 +24,7 @@ def ingestImage(imageBytes=None, filePath=None):
 
   h, w=imgBgr.shape[:2]
   channels=int(imgBgr.shape[2]) if imgBgr.ndim == 3 else 1
-  if h < 120 or w < 160:
+  if h < int(minHeight) or w < int(minWidth):
     return {
       "ok": False,
       "error": "Image resolution is too small.",

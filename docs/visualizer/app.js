@@ -3,15 +3,62 @@ const COVERAGE_OPTIONS = ["Cover-0", "Cover-1", "Cover-2", "Cover-3", "Cover-6",
 const PLAY_OPTIONS = ["Deep Pass", "Play Action Pass", "Short Pass", "Inside Run", "Outside Run"];
 const VALID_VIEWS = ["frame", "diagram", "split"];
 
+const PER_CLASS_BASE_RATES = {
+  isPass: {
+    n: 2532,
+    rates: { Pass: 0.6058, Run: 0.3942 },
+  },
+  manZone: {
+    n: 1534,
+    rates: { Zone: 0.6975, Man: 0.2568, Other: 0.0456 },
+  },
+  coverage: {
+    n: 1534,
+    rates: {
+      "Cover-3": 0.3292,
+      "Cover-1": 0.2099,
+      Quarters: 0.1525,
+      "Cover-2": 0.1428,
+      "Cover-6": 0.0730,
+      Other: 0.0535,
+      "Cover-0": 0.0391,
+    },
+  },
+  blitz: {
+    n: 1534,
+    rates: { NoBlitz: 0.7269, Blitz: 0.2731 },
+  },
+  shell: {
+    n: 1534,
+    rates: { "Single-High": 0.5391, "Two-High": 0.3761, Other: 0.0847 },
+  },
+  runBox: {
+    n: 998,
+    rates: { "Light(<=6)": 0.5862, "Standard(7)": 0.2675, "Heavy(8+)": 0.1463 },
+  },
+  runFront: {
+    n: 998,
+    rates: { "4-Down": 0.5691, "5-Down": 0.2295, "3-Down": 0.2014 },
+  },
+};
+
 const DEFAULT_BASE_RATES = {
-  shell: { rate: 0.539, n: 1534, label: "Single-High" },
+  shell: { rate: 0.5391, n: 1534, label: "Single-High" },
   manZone: { rate: 0.6975, n: 1534, label: "Zone" },
   coverage: { rate: 0.3292, n: 1534, label: "Cover-3" },
-  blitz: { rate: 0.727, n: 1534, label: "NoBlitz" },
-  runPass: { rate: 0.6058, n: 15959, label: "Pass" },
-  runBox: { rate: 0.586, n: 998, label: "Standard(7)" },
-  runFront: { rate: 0.569, n: 998, label: "4-Down" },
+  blitz: { rate: 0.7269, n: 1534, label: "NoBlitz" },
+  runPass: { rate: 0.6058, n: 2532, label: "Pass" },
+  isPass: { rate: 0.6058, n: 2532, label: "Pass" },
+  runBox: { rate: 0.5862, n: 998, label: "Light(<=6)" },
+  runFront: { rate: 0.5691, n: 998, label: "4-Down" },
 };
+
+const OUTCOME_SOURCE_LINKS = {
+  espn: "https://www.espn.com/nfl/playbyplay/_/gameId/401873152",
+  pfr: "https://www.pro-football-reference.com/boxscores/202612270rai.htm",
+};
+
+const RESERVED_HASHES = new Set(["", "top", "main", "main-content", "run-locally"]);
 
 /* Fallback metadata for the 3 FOX TEN @ LV frames if data.json is mid-export */
 const BROADCAST_FALLBACK = {
@@ -45,11 +92,14 @@ const state = {
   plays: [],
   visionSummary: {},
   baseRates: DEFAULT_BASE_RATES,
+  perClassBaseRates: PER_CLASS_BASE_RATES,
+  buildSha: "",
   currentIndex: 0,
   selectedPlay: "Deep Pass",
   selectedCov: "Cover-3",
   predictedCov: "Cover-3",
   viewMode: "diagram",
+  outcomeRevealed: false,
   layers: {
     zones: true,
     routes: true,
@@ -74,11 +124,13 @@ const el = {
   toggleZones: document.getElementById("toggleZones"),
   toggleRoutes: document.getElementById("toggleRoutes"),
   toggleLabels: document.getElementById("toggleLabels"),
+  frameNote: document.getElementById("frameNote"),
   callCardSource: document.getElementById("callCardSource"),
   callHero: document.getElementById("callHero"),
   callMiniGrid: document.getElementById("callMiniGrid"),
   actualOutcomeCard: document.getElementById("actualOutcomeCard"),
   actualOutcomeBody: document.getElementById("actualOutcomeBody"),
+  revealOutcomeBtn: document.getElementById("revealOutcomeBtn"),
   rpBaseTag: document.getElementById("rpBaseTag"),
   passPct: document.getElementById("passPct"),
   runPct: document.getElementById("runPct"),
@@ -93,6 +145,7 @@ const el = {
   evidenceList: document.getElementById("evidenceList"),
   visionGapList: document.getElementById("visionGapList"),
   drawerSummaryMeta: document.getElementById("drawerSummaryMeta"),
+  buildShaLabel: document.getElementById("buildShaLabel"),
   copyDockerBtn: document.getElementById("copyDockerBtn"),
   dockerCmd: document.getElementById("dockerCmd"),
   copyStatus: document.getElementById("copyStatus"),
@@ -137,13 +190,58 @@ function getPlaySlug(data) {
 }
 
 function getBaseRate(data, key) {
+  const canonicalKey = key === "runPass" ? "isPass" : key;
   const dataRates = data && data.baseRates ? data.baseRates : {};
   const globalRates = state.baseRates || {};
-  const entry = dataRates[key] ?? globalRates[key] ?? DEFAULT_BASE_RATES[key];
+  const fallback = DEFAULT_BASE_RATES[canonicalKey] || DEFAULT_BASE_RATES[key];
+  const entry = dataRates[key] ?? dataRates[canonicalKey] ?? globalRates[key] ?? globalRates[canonicalKey] ?? fallback;
   if (typeof entry === "number") {
-    return { rate: entry, n: DEFAULT_BASE_RATES[key].n, label: DEFAULT_BASE_RATES[key].label };
+    return { rate: entry, n: fallback ? fallback.n : 0, label: fallback ? fallback.label : "" };
   }
-  return entry || DEFAULT_BASE_RATES[key];
+  return entry || fallback;
+}
+
+function normalizeClassRatesEntry(raw, fallback) {
+  if (!raw || typeof raw !== "object") return fallback || null;
+  if (raw.rates && typeof raw.rates === "object") {
+    return {
+      n: Number.isFinite(Number(raw.n)) ? Number(raw.n) : (fallback ? fallback.n : 0),
+      rates: raw.rates,
+    };
+  }
+  // Support flat maps like { Pass: 0.6058, Run: 0.3942, n?: 2532 }
+  const rates = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === "n" || k === "label") continue;
+    const num = Number(v);
+    if (Number.isFinite(num)) rates[k] = num;
+  }
+  if (!Object.keys(rates).length) return fallback || null;
+  return {
+    n: Number.isFinite(Number(raw.n)) ? Number(raw.n) : (fallback ? fallback.n : 0),
+    rates,
+  };
+}
+
+function getHeadClassRates(data, headKey) {
+  const canonicalKey = headKey === "runPass" ? "isPass" : headKey;
+  const fallback = PER_CLASS_BASE_RATES[canonicalKey] || null;
+  const dataPerClass = data && data.perClassBaseRates ? data.perClassBaseRates : null;
+  const globalPerClass = state.perClassBaseRates || null;
+  const candidate =
+    (dataPerClass && (dataPerClass[canonicalKey] || dataPerClass[headKey])) ||
+    (globalPerClass && (globalPerClass[canonicalKey] || globalPerClass[headKey])) ||
+    null;
+  return normalizeClassRatesEntry(candidate, fallback);
+}
+
+function getClassBaseRate(data, headKey, className) {
+  const head = getHeadClassRates(data, headKey);
+  if (head && head.rates && Object.prototype.hasOwnProperty.call(head.rates, className)) {
+    return { rate: Number(head.rates[className]), n: head.n, label: className };
+  }
+  const fallback = getBaseRate(data, headKey);
+  return { rate: Number(fallback?.rate || 0), n: Number(fallback?.n || 0), label: className || fallback?.label || "" };
 }
 
 function getTopEntry(probs) {
@@ -153,17 +251,21 @@ function getTopEntry(probs) {
 
 function readHashState() {
   const raw = window.location.hash.replace(/^#/, "");
-  if (!raw || raw === "top" || raw === "run-locally") return {};
-  const params = new URLSearchParams(raw);
-  return {
-    play: params.get("play") || "",
-    call: params.get("call") || "",
-    cov: params.get("cov") || "",
-    view: params.get("view") || "",
-  };
+  if (RESERVED_HASHES.has(raw)) return {};
+  try {
+    const params = new URLSearchParams(raw);
+    return {
+      play: params.get("play") || "",
+      call: params.get("call") || "",
+      cov: params.get("cov") || "",
+      view: params.get("view") || "",
+    };
+  } catch {
+    return {};
+  }
 }
 
-function writeHashState() {
+function writeHashState(mode = "replace") {
   if (!state.currentData) return;
   const params = new URLSearchParams();
   params.set("play", getPlaySlug(state.currentData));
@@ -171,8 +273,67 @@ function writeHashState() {
   if (state.selectedCov) params.set("cov", state.selectedCov);
   if (state.viewMode !== "diagram") params.set("view", state.viewMode);
   const nextHash = `#${params.toString()}`;
-  if (window.location.hash !== nextHash) {
+  if (window.location.hash === nextHash) return;
+  if (mode === "push") {
+    history.pushState(null, "", nextHash);
+  } else {
     history.replaceState(null, "", nextHash);
+  }
+}
+
+function findPlayIndex(playKey) {
+  if (!playKey) return -1;
+  return state.plays.findIndex((p) => getPlaySlug(p) === playKey || p.name === playKey);
+}
+
+function applyHashState() {
+  if (!state.plays.length) return;
+  const raw = window.location.hash.replace(/^#/, "");
+  if (RESERVED_HASHES.has(raw)) return;
+  const h = readHashState();
+  const nextView = VALID_VIEWS.includes(h.view) ? h.view : "diagram";
+  setViewMode(nextView, false);
+
+  const nextIdx = h.play ? findPlayIndex(h.play) : state.currentIndex;
+  const resolvedIdx = nextIdx >= 0 ? nextIdx : state.currentIndex;
+  const validCall = h.call && PLAY_OPTIONS.includes(h.call) ? h.call : "";
+  const validCov = h.cov && COVERAGE_OPTIONS.includes(h.cov) ? h.cov : "";
+
+  if (resolvedIdx !== state.currentIndex) {
+    renderPlay(resolvedIdx, {
+      call: validCall,
+      cov: validCov,
+      skipHash: true,
+    });
+  } else {
+    if (validCall) {
+      state.selectedPlay = validCall;
+      updateRankedSelection();
+    }
+    if (validCov) {
+      state.selectedCov = validCov;
+      updateCoverageChipClasses();
+    }
+    renderSvgDiagram();
+  }
+}
+
+function syncLayerControlsForView() {
+  const isFrameOnly = state.viewMode === "frame";
+  [el.toggleZones, el.toggleRoutes, el.toggleLabels].forEach((input) => {
+    if (!input) return;
+    input.disabled = isFrameOnly;
+    const lbl = input.closest("label");
+    if (lbl) lbl.classList.toggle("isDisabled", isFrameOnly);
+  });
+  if (el.frameNote) {
+    if (isFrameOnly) {
+      el.frameNote.textContent = "Layers apply to Diagram / Split views";
+      el.frameNote.hidden = false;
+    } else {
+      el.frameNote.textContent = "";
+      el.frameNote.hidden = true;
+    }
   }
 }
 
@@ -187,7 +348,8 @@ function setViewMode(mode, syncHash = true) {
     btn.setAttribute("aria-selected", active ? "true" : "false");
     btn.tabIndex = active ? 0 : -1;
   });
-  if (syncHash) writeHashState();
+  syncLayerControlsForView();
+  if (syncHash) writeHashState("replace");
 }
 
 /* SVG Telestrator Diagram */
@@ -621,7 +783,8 @@ function renderScorebug(data) {
   const isReal = data.source === "broadcast";
 
   const matchup = data.matchup || fb.matchup || (isReal ? "FOX BROADCAST" : "SYNTHETIC BDB");
-  const gameDate = data.gameDate || fb.gameDate || (isReal ? "DEC 27, 2026" : "HELD-OUT");
+  const rawDate = data.gameDate || fb.gameDate || (isReal ? "DEC 27, 2026" : "HELD-OUT");
+  const gameDate = String(rawDate).replace(/^Sunday,\s*December\s+27,\s*2026$/i, "DEC 27, 2026");
   const downDist = `${fmtOrdinal(s.down || 1)} & ${s.yardsToGo ?? 10}`;
   const clock = fb.clockDisplay || fmtClockFromSeconds(s.gameSecondsRemaining);
   const yardlineText = data.yardlineLabel || fb.yardlineDisplay || (s.yardline100 != null ? `${s.yardline100} TO EZ` : "45 TO EZ");
@@ -707,7 +870,7 @@ function renderPlayRail() {
 
   el.playRailList.querySelectorAll(".railItem").forEach((btn) => {
     btn.addEventListener("click", () => {
-      renderPlay(Number(btn.dataset.idx));
+      selectPlay(Number(btn.dataset.idx), { hashMode: "push" });
     });
   });
 }
@@ -724,9 +887,9 @@ function renderCallCard(data) {
   const rpCall = passProb >= runProb ? "Pass" : "Run";
   const rpProb = Math.max(passProb, runProb);
 
-  const covBase = getBaseRate(data, "coverage");
+  const covBase = getClassBaseRate(data, "coverage", covName);
   const covDelta = (covProb - covBase.rate) * 100;
-  const covDeltaStr = `${covDelta >= 0 ? "+" : ""}${covDelta.toFixed(1)} pp vs base`;
+  const covDeltaStr = `${covDelta >= 0 ? "+" : ""}${covDelta.toFixed(1)} pp vs ${covName} base`;
 
   el.callCardSource.textContent = data.source === "broadcast" ? "REAL FRAME" : "SYNTHETIC";
 
@@ -734,19 +897,19 @@ function renderCallCard(data) {
     <div>
       <div class="callHeroLabel">Predicted Coverage</div>
       <div class="callHeroValue">${escapeHtml(covName)}</div>
-      <div class="callMiniSub">base ${(covBase.rate * 100).toFixed(1)}% · n=${covBase.n.toLocaleString()}</div>
+      <div class="callMiniSub">${escapeHtml(covName)} base ${(covBase.rate * 100).toFixed(1)}% · n=${covBase.n.toLocaleString()}</div>
     </div>
     <div>
       <div class="callHeroProb">${fmtPct(covProb)}</div>
-      <div class="callHeroDelta ${covDelta < 0 ? "neg" : ""}">${covDeltaStr}</div>
+      <div class="callHeroDelta ${covDelta < 0 ? "neg" : ""}">${escapeHtml(covDeltaStr)}</div>
     </div>
   `;
 
   const miniRows = [
-    ["Shell", shellName, shellProb, getBaseRate(data, "shell")],
-    ["Man / Zone", mzName, mzProb, getBaseRate(data, "manZone")],
-    ["Blitz", blitzName, blitzProb, getBaseRate(data, "blitz")],
-    ["Run / Pass", rpCall, rpProb, getBaseRate(data, "runPass")],
+    ["Shell", shellName, shellProb, getClassBaseRate(data, "shell", shellName)],
+    ["Man / Zone", mzName, mzProb, getClassBaseRate(data, "manZone", mzName)],
+    ["Blitz", blitzName, blitzProb, getClassBaseRate(data, "blitz", blitzName)],
+    ["Run / Pass", rpCall, rpProb, getClassBaseRate(data, "isPass", rpCall)],
   ];
 
   el.callMiniGrid.innerHTML = miniRows.map(([lbl, name, prob, base]) => {
@@ -757,47 +920,113 @@ function renderCallCard(data) {
       <div class="callMiniCell">
         <span class="callMiniKey">${lbl}</span>
         <span class="callMiniVal">${escapeHtml(name)}</span>
-        <span class="callMiniSub">${fmtPct(prob)} · <span class="${dCls}">${dTxt}</span> (base ${(base.rate * 100).toFixed(1)}%, n=${base.n.toLocaleString()})</span>
+        <span class="callMiniSub">${fmtPct(prob)} · <span class="${dCls}">${dTxt}</span> (${escapeHtml(name)} base ${(base.rate * 100).toFixed(1)}%, n=${base.n.toLocaleString()})</span>
       </div>
     `;
   }).join("");
 }
 
-/* Actual Outcome Card (Real broadcast frames only) */
+function ensureRevealOutcomeBtn() {
+  if (!el.actualOutcomeCard) return null;
+  let btn = el.revealOutcomeBtn || document.getElementById("revealOutcomeBtn");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "revealOutcomeBtn";
+    btn.className = "revealBtn";
+    btn.textContent = "Reveal actual play";
+    el.actualOutcomeCard.insertBefore(btn, el.actualOutcomeBody || null);
+  }
+  el.revealOutcomeBtn = btn;
+  if (!btn.dataset.bound) {
+    btn.dataset.bound = "true";
+    btn.addEventListener("click", () => {
+      state.outcomeRevealed = !state.outcomeRevealed;
+      if (state.currentData) renderActualOutcomeCard(state.currentData);
+    });
+  }
+  return btn;
+}
+
+/* Actual Outcome Card (Real broadcast frames only, gated behind reveal) */
 function renderActualOutcomeCard(data) {
-  if (data.source !== "broadcast") {
+  if (!el.actualOutcomeCard || !el.actualOutcomeBody) return;
+  const s = (data && data.situation) || {};
+  const fb = (data && BROADCAST_FALLBACK[data.name]) || {};
+  const actualPlay = (data && (data.actualPlay || s.actualPlay)) || "";
+  const isRealWithOutcome = Boolean(data && data.source === "broadcast" && actualPlay);
+
+  const revealBtn = ensureRevealOutcomeBtn();
+
+  if (!isRealWithOutcome) {
     el.actualOutcomeCard.hidden = true;
+    el.actualOutcomeBody.hidden = true;
+    el.actualOutcomeBody.innerHTML = "";
+    if (revealBtn) {
+      revealBtn.hidden = true;
+      revealBtn.setAttribute("aria-expanded", "false");
+    }
     return;
   }
+
   el.actualOutcomeCard.hidden = false;
-  const s = data.situation || {};
-  const fb = BROADCAST_FALLBACK[data.name] || {};
-  const actualPlay = data.actualPlay || s.actualPlay || "";
+  const badgeEl = el.actualOutcomeCard.querySelector(".outcomeBadge, .panelMeta, .cardMeta");
+  if (badgeEl) {
+    badgeEl.textContent = "Actual play · play-by-play checked";
+  }
+
+  if (!state.outcomeRevealed) {
+    if (revealBtn) {
+      revealBtn.hidden = false;
+      revealBtn.textContent = "Reveal actual play";
+      revealBtn.setAttribute("aria-expanded", "false");
+    }
+    el.actualOutcomeBody.hidden = true;
+    el.actualOutcomeBody.innerHTML = "";
+    return;
+  }
+
+  if (revealBtn) {
+    revealBtn.hidden = false;
+    revealBtn.textContent = "Hide";
+    revealBtn.setAttribute("aria-expanded", "true");
+  }
+  el.actualOutcomeBody.hidden = false;
+
   const actualResult = data.actualResult || s.actualResult || "";
   const nextPlay = data.nextPlay || s.nextPlay || "";
-  const covGT = data.coverageGroundTruth || s.coverageGroundTruth || fb.coverageGroundTruth || "Not charted in public PBP";
+  const covGT = data.coverageGroundTruth || s.coverageGroundTruth || fb.coverageGroundTruth || "Not charted in public play-by-play";
+  const espnUrl = data.espnUrl || OUTCOME_SOURCE_LINKS.espn;
+  const pfrUrl = data.pfrUrl || OUTCOME_SOURCE_LINKS.pfr;
 
   el.actualOutcomeBody.innerHTML = `
+    <div class="outcomeBadgeInline">Actual play · play-by-play checked</div>
     <div class="outcomeRow">
       <span class="outcomeKey">Play called</span>
-      <span class="outcomeVal ${actualPlay ? "" : "outcomeMuted"}">${escapeHtml(actualPlay || "Pending PBP export")}</span>
+      <span class="outcomeVal">${escapeHtml(actualPlay)}</span>
     </div>
     <div class="outcomeRow">
       <span class="outcomeKey">Result</span>
-      <span class="outcomeVal ${actualResult ? "" : "outcomeMuted"}">${escapeHtml(actualResult || "Pending PBP export")}</span>
+      <span class="outcomeVal ${actualResult ? "" : "outcomeMuted"}">${escapeHtml(actualResult || "Not recorded")}</span>
     </div>
     <div class="outcomeRow">
       <span class="outcomeKey">Next play</span>
-      <span class="outcomeVal ${nextPlay ? "" : "outcomeMuted"}">${escapeHtml(nextPlay || "Pending PBP export")}</span>
+      <span class="outcomeVal ${nextPlay ? "" : "outcomeMuted"}">${escapeHtml(nextPlay || "Not recorded")}</span>
     </div>
     <div class="outcomeRow">
       <span class="outcomeKey">Coverage</span>
       <span class="outcomeVal outcomeMuted">${escapeHtml(covGT)}</span>
     </div>
+    <div class="outcomeSources">
+      <a href="${escapeHtml(espnUrl)}" target="_blank" rel="noopener noreferrer">ESPN PBP</a>
+      <span aria-hidden="true">·</span>
+      <a href="${escapeHtml(pfrUrl)}" target="_blank" rel="noopener noreferrer">PFR Boxscore</a>
+      <span class="outcomeScope">Permission scope: pending owner confirmation (unofficial FOX frame)</span>
+    </div>
   `;
 }
 
-/* ProbBars with base-rate vertical tick; Coverage = Top 5 + explicit Other summing to 100.0% */
+/* ProbBars with per-class historical base-rate tick; Coverage = Top 5 + explicit Other summing to 100.0% */
 function renderProbBars(data) {
   const look = data.defensiveLook || {};
   const specs = [
@@ -812,17 +1041,43 @@ function renderProbBars(data) {
   el.probBarsWrap.innerHTML = specs.map((spec) => {
     const entries = Object.entries(spec.probs || {}).sort((a, b) => b[1] - a[1]);
     if (!entries.length) return "";
-    const base = getBaseRate(data, spec.key);
-    const basePct = Math.max(0, Math.min(100, base.rate * 100));
+    const headBase = getHeadClassRates(data, spec.key);
+    const groupN = headBase ? headBase.n : getBaseRate(data, spec.key).n;
 
     let rows = [];
     if (spec.includeOther) {
       const nonOther = entries.filter(([k]) => k !== "Other");
       const top5 = nonOther.slice(0, spec.topN);
+      const top5Names = new Set(top5.map(([k]) => k));
       const topSumRaw = top5.reduce((acc, [, v]) => acc + Number(v || 0), 0);
       const otherRaw = Math.max(0, entries.reduce((acc, [, v]) => acc + Number(v || 0), 0) - topSumRaw);
-      rows = top5.map(([k, v], i) => ({ name: k, val: v, isTop: i === 0, isOther: false }));
-      rows.push({ name: "Other", val: otherRaw, isTop: false, isOther: true });
+
+      let otherBaseRate = null;
+      if (headBase && headBase.rates) {
+        otherBaseRate = Object.entries(headBase.rates)
+          .filter(([k]) => !top5Names.has(k))
+          .reduce((acc, [, v]) => acc + Number(v || 0), 0);
+      }
+
+      rows = top5.map(([k, v], i) => {
+        const clsBase = getClassBaseRate(data, spec.key, k);
+        return {
+          name: k,
+          val: v,
+          isTop: i === 0,
+          isOther: false,
+          baseRate: clsBase.rate,
+          baseN: clsBase.n,
+        };
+      });
+      rows.push({
+        name: "Other",
+        val: otherRaw,
+        isTop: false,
+        isOther: true,
+        baseRate: otherBaseRate != null ? otherBaseRate : getClassBaseRate(data, spec.key, "Other").rate,
+        baseN: groupN,
+      });
 
       // Ensure displayed percentages sum cleanly to 100.0%
       const rounded = rows.map((r) => Number((r.val * 100).toFixed(1)));
@@ -830,13 +1085,18 @@ function renderProbBars(data) {
       rounded[rounded.length - 1] = Math.max(0, Number((rounded[rounded.length - 1] + diff).toFixed(1)));
       rows.forEach((r, i) => { r.pctDisplay = rounded[i]; });
     } else {
-      rows = entries.slice(0, spec.topN).map(([k, v], i) => ({
-        name: k,
-        val: v,
-        isTop: i === 0,
-        isOther: k === "Other",
-        pctDisplay: Number((v * 100).toFixed(1)),
-      }));
+      rows = entries.slice(0, spec.topN).map(([k, v], i) => {
+        const clsBase = getClassBaseRate(data, spec.key, k);
+        return {
+          name: k,
+          val: v,
+          isTop: i === 0,
+          isOther: k === "Other",
+          pctDisplay: Number((v * 100).toFixed(1)),
+          baseRate: clsBase.rate,
+          baseN: clsBase.n,
+        };
+      });
     }
 
     const totalShown = spec.includeOther
@@ -845,16 +1105,17 @@ function renderProbBars(data) {
 
     const barsHtml = rows.map((r) => {
       const width = Math.max(0, Math.min(100, r.pctDisplay));
+      const classBasePct = Math.max(0, Math.min(100, Number(r.baseRate || 0) * 100));
       const rowCls = `probBarRow${r.isTop ? " isTop" : ""}${r.isOther ? " isOther" : ""}`;
       return `
         <div class="${rowCls}">
           <div class="probBarHead">
             <span>${escapeHtml(r.name)}</span>
-            <span>${r.pctDisplay.toFixed(1)}%</span>
+            <span>${r.pctDisplay.toFixed(1)}% <span class="probBarBase">(base ${classBasePct.toFixed(1)}%)</span></span>
           </div>
           <div class="probBarTrack">
             <div class="probBarFill" style="width:${width.toFixed(1)}%"></div>
-            <span class="baseTick" style="left:${basePct.toFixed(1)}%" title="Majority base rate: ${basePct.toFixed(1)}% (n=${base.n.toLocaleString()})"></span>
+            <span class="baseTick" style="left:${classBasePct.toFixed(1)}%" title="Historical ${escapeHtml(r.name)} base rate: ${classBasePct.toFixed(1)}% (n=${Number(r.baseN || groupN).toLocaleString()})"></span>
           </div>
         </div>
       `;
@@ -864,7 +1125,7 @@ function renderProbBars(data) {
       <div class="probGroup">
         <div class="probGroupHead">
           <span class="probGroupTitle">${spec.title}</span>
-          <span class="probGroupMeta">base ${basePct.toFixed(1)}% · n=${base.n.toLocaleString()}</span>
+          <span class="probGroupMeta">tick = class base rate · n=${Number(groupN).toLocaleString()}</span>
         </div>
         ${barsHtml}
         ${totalShown ? `<div class="probSumNote">Top 5 + Other = ${totalShown}%</div>` : ""}
@@ -927,7 +1188,7 @@ function renderRankedPlays(data) {
       state.selectedPlay = btn.dataset.play;
       updateRankedSelection();
       renderSvgDiagram();
-      writeHashState();
+      writeHashState("replace");
     });
   });
 }
@@ -957,7 +1218,7 @@ function renderCoverageChips() {
       state.selectedCov = input.value;
       updateCoverageChipClasses();
       renderSvgDiagram();
-      writeHashState();
+      writeHashState("replace");
     });
   });
 }
@@ -984,7 +1245,6 @@ function renderEvidence(data) {
     ["Detect / Field / Form", `${fmtPct(sc.detect)} / ${fmtPct(sc.fieldMap)} / ${fmtPct(sc.formation)}`],
     ["Shell / Man-Zone", `${fmtPct(dc.shell)} / ${fmtPct(dc.manZone)}`],
     ["Coverage / Blitz", `${fmtPct(dc.coverage)} / ${fmtPct(dc.blitz)}`],
-    ["Play value conf", fmtPct(sc.recommend)],
   ];
   el.evidenceList.innerHTML = rows.map(([k, v]) => `
     <div class="evItem"><span class="evKey">${escapeHtml(k)}</span><span class="evVal">${escapeHtml(v)}</span></div>
@@ -1006,10 +1266,17 @@ function renderEvidence(data) {
   el.drawerSummaryMeta.textContent = `${ev.mappingMethod || "hough-lines"} · ${errLabel}`;
 }
 
+function selectPlay(idx, opts = {}) {
+  renderPlay(idx, opts);
+}
+
 /* Main Play Renderer */
 function renderPlay(idx, opts = {}) {
   const data = state.plays[idx];
   if (!data) return;
+  if (!opts.preserveOutcome) {
+    state.outcomeRevealed = false;
+  }
   state.currentIndex = idx;
   state.currentData = data;
 
@@ -1034,12 +1301,19 @@ function renderPlay(idx, opts = {}) {
   // Keep active rail item scrolled into view smoothly (respecting reduced motion in CSS)
   const activeRail = el.playRailList.querySelector('[aria-current="true"]');
   if (activeRail && typeof activeRail.scrollIntoView === "function" && !opts.skipScroll) {
-    activeRail.scrollIntoView({ block: "nearest", inline: "nearest" });
+    activeRail.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
-  if (data.countWarning) {
+  const isIncompleteSynth = data.source !== "broadcast" && (data.nOffense !== 11 || data.nDefense !== 11);
+  if (data.countWarning || isIncompleteSynth) {
+    const incompleteNote = "Incomplete count — recorded synthetic stress example";
+    const warningText = data.countWarning
+      ? (isIncompleteSynth && !String(data.countWarning).includes("Incomplete count")
+          ? `${incompleteNote}. ${data.countWarning}`
+          : data.countWarning)
+      : incompleteNote;
     el.countWarning.hidden = false;
-    el.countWarning.textContent = data.countWarning;
+    el.countWarning.textContent = warningText;
   } else {
     el.countWarning.hidden = true;
     el.countWarning.textContent = "";
@@ -1052,7 +1326,7 @@ function renderPlay(idx, opts = {}) {
   el.visionCaption.textContent = `${data.nPlayers} detected (${data.nOffense} offense, ${data.nDefense} defense) · ${data.nLines} yard lines`;
 
   // Run/Pass split
-  const passBase = getBaseRate(data, "runPass");
+  const passBase = getClassBaseRate(data, "isPass", "Pass");
   const passPctNum = Number(((data.runPass?.Pass || 0) * 100).toFixed(1));
   const runPctNum = Math.max(0, Number((100 - passPctNum).toFixed(1)));
   el.passPct.textContent = `${passPctNum.toFixed(1)}%`;
@@ -1060,7 +1334,7 @@ function renderPlay(idx, opts = {}) {
   el.rpSplitPass.style.width = `${passPctNum.toFixed(1)}%`;
   el.rpSplitRun.style.width = `${runPctNum.toFixed(1)}%`;
   el.rpBaseTick.style.left = `${(passBase.rate * 100).toFixed(1)}%`;
-  el.rpBaseTag.textContent = `base ${(passBase.rate * 100).toFixed(1)}% Pass`;
+  el.rpBaseTag.textContent = `base ${(passBase.rate * 100).toFixed(1)}% Pass (n=${passBase.n.toLocaleString()})`;
   el.rationaleList.innerHTML = (data.rationale || []).slice(0, 4).map((note) => `<li>${escapeHtml(note)}</li>`).join("");
 
   renderCallCard(data);
@@ -1070,8 +1344,9 @@ function renderPlay(idx, opts = {}) {
   renderCoverageChips();
   renderSvgDiagram();
   renderEvidence(data);
+  syncLayerControlsForView();
 
-  if (!opts.skipHash) writeHashState();
+  if (!opts.skipHash) writeHashState(opts.hashMode || "replace");
 }
 
 function cycleCoverage() {
@@ -1079,17 +1354,19 @@ function cycleCoverage() {
   state.selectedCov = COVERAGE_OPTIONS[(idx + 1) % COVERAGE_OPTIONS.length];
   updateCoverageChipClasses();
   renderSvgDiagram();
-  writeHashState();
+  writeHashState("replace");
 }
 
 function bindEvents() {
+  window.addEventListener("hashchange", applyHashState);
+
   el.prevBtn.addEventListener("click", () => {
     if (!state.plays.length) return;
-    renderPlay((state.currentIndex - 1 + state.plays.length) % state.plays.length);
+    selectPlay((state.currentIndex - 1 + state.plays.length) % state.plays.length, { hashMode: "push" });
   });
   el.nextBtn.addEventListener("click", () => {
     if (!state.plays.length) return;
-    renderPlay((state.currentIndex + 1) % state.plays.length);
+    selectPlay((state.currentIndex + 1) % state.plays.length, { hashMode: "push" });
   });
 
   document.querySelectorAll(".tabBtn").forEach((btn) => {
@@ -1139,10 +1416,10 @@ function bindEvents() {
     }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      if (state.plays.length) renderPlay((state.currentIndex - 1 + state.plays.length) % state.plays.length);
+      if (state.plays.length) selectPlay((state.currentIndex - 1 + state.plays.length) % state.plays.length, { hashMode: "push" });
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      if (state.plays.length) renderPlay((state.currentIndex + 1) % state.plays.length);
+      if (state.plays.length) selectPlay((state.currentIndex + 1) % state.plays.length, { hashMode: "push" });
     } else if (e.key === "f" || e.key === "F") {
       setViewMode("frame");
     } else if (e.key === "d" || e.key === "D") {
@@ -1158,7 +1435,7 @@ function bindEvents() {
         state.selectedPlay = ranked[rankIdx].playType;
         updateRankedSelection();
         renderSvgDiagram();
-        writeHashState();
+        writeHashState("replace");
       }
     }
   });
@@ -1175,8 +1452,15 @@ async function init() {
     const payload = await resp.json();
     state.plays = payload.plays || [];
     state.visionSummary = payload.visionSummary || {};
+    state.buildSha = payload.buildSha || "";
     if (payload.baseRates && typeof payload.baseRates === "object") {
       state.baseRates = { ...DEFAULT_BASE_RATES, ...payload.baseRates };
+    }
+    if (payload.perClassBaseRates && typeof payload.perClassBaseRates === "object") {
+      state.perClassBaseRates = { ...PER_CLASS_BASE_RATES, ...payload.perClassBaseRates };
+    }
+    if (el.buildShaLabel && state.buildSha) {
+      el.buildShaLabel.textContent = `build ${state.buildSha}`;
     }
 
     if (!state.plays.length) {
@@ -1187,17 +1471,16 @@ async function init() {
 
     let startIdx = 0;
     if (initialHash.play) {
-      const found = state.plays.findIndex(
-        (p) => getPlaySlug(p) === initialHash.play || p.name === initialHash.play
-      );
+      const found = findPlayIndex(initialHash.play);
       if (found >= 0) startIdx = found;
     }
 
-    renderPlay(startIdx, {
+    selectPlay(startIdx, {
       call: initialHash.call,
       cov: initialHash.cov,
       skipScroll: true,
       skipHash: !initialHash.play,
+      hashMode: "replace",
     });
   } catch (err) {
     el.errorState.hidden = false;

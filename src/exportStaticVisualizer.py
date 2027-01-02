@@ -1,6 +1,7 @@
 import glob
 import json
 import os
+import subprocess
 import cv2
 from src.configLoader import loadConfig
 from src.pipeline.explain import buildCoverageTop5PlusOther
@@ -18,6 +19,36 @@ BASE_RATES={
   "nDropbacks": 1534,
   "nRuns": 998,
 }
+
+PER_CLASS_BASE_RATES={
+  "isPass": {"Pass": 0.6058, "Run": 0.3942},
+  "manZone": {"Zone": 0.6975, "Man": 0.2568, "Other": 0.0456},
+  "coverage": {
+    "Cover-3": 0.3292,
+    "Cover-1": 0.2099,
+    "Quarters": 0.1525,
+    "Cover-2": 0.1428,
+    "Cover-6": 0.0730,
+    "Other": 0.0535,
+    "Cover-0": 0.0391,
+  },
+  "blitz": {"NoBlitz": 0.7269, "Blitz": 0.2731},
+  "shell": {"Single-High": 0.5391, "Two-High": 0.3761, "Other": 0.0847},
+  "runBox": {"Light(<=6)": 0.5862, "Standard(7)": 0.2675, "Heavy(8+)": 0.1463},
+  "runFront": {"4-Down": 0.5691, "5-Down": 0.2295, "3-Down": 0.2014},
+}
+
+
+def _getBuildSha():
+  try:
+    sha=subprocess.check_output(
+      ["git", "rev-parse", "--short", "HEAD"],
+      text=True,
+      stderr=subprocess.DEVNULL,
+    ).strip()
+    return sha or "unknown"
+  except Exception:
+    return "unknown"
 
 
 REAL_BROADCAST_EXAMPLES=[
@@ -191,6 +222,14 @@ def buildRecord(pipe, path, situation, label, source, overlayName, outDir, gameI
     if k in situation:
       sitRecord[k]=situation[k]
 
+  mirroredFields={}
+  for k in [
+    "actualPlay", "actualResult", "nextPlay", "coverageGroundTruth",
+    "gameDate", "venue", "broadcast", "finalScore", "formationTag", "possession",
+  ]:
+    if k in sitRecord:
+      mirroredFields[k]=sitRecord[k]
+
   covTop5PlusOther=buildCoverageTop5PlusOther(res["defensiveLook"].get("coverage", {}))
 
   return {
@@ -203,6 +242,7 @@ def buildRecord(pipe, path, situation, label, source, overlayName, outDir, gameI
     "overlayPath": f"visualizer/overlays/{overlayWebpName}",
     "thumbPath": f"visualizer/overlays/{thumbWebpName}",
     "situation": sitRecord,
+    **mirroredFields,
     "fieldProvenance": buildFieldProvenance(source, sitOut),
     "nPlayers": res["nPlayers"],
     "nLines": res["nLines"],
@@ -287,10 +327,12 @@ def exportVisualizerData(cfg, outDir="docs/visualizer"):
 
   payload={
     "mode": "recorded-visualizer",
+    "buildSha": _getBuildSha(),
     "sampleCount": len(records),
     "broadcastCount": sum(1 for r in records if r["source"] == "broadcast"),
     "syntheticCount": sum(1 for r in records if r["source"] == "synthetic"),
     "baseRates": BASE_RATES,
+    "perClassBaseRates": PER_CLASS_BASE_RATES,
     "visionSummary": visionSummary,
     "plays": records,
   }

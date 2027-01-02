@@ -58,6 +58,8 @@ phase3:
   maxAcceptedBoxes: 24
   lopsidedMaxDiff: 4
   broadcastBottomMaskFrac: 0.15
+  minImageWidth: 160
+  minImageHeight: 120
 
 phase4:
   topKPlays: 5

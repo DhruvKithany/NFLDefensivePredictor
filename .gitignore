@@ -3,6 +3,7 @@ data/raw/
 data/processed/
 data/rendered/
 *.csv
+!docs/samples_real/rights.csv
 *.parquet
 *.zip
 
