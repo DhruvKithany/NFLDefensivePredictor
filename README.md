@@ -4,7 +4,7 @@ Pre-snap NFL defensive predictor combining YOLOv8 player detection and homograph
 
 > **Live Recorded Visualizer:** [https://dhruvkithany.github.io/NFLDefensivePredictor/](https://dhruvkithany.github.io/NFLDefensivePredictor/) — static recorded visualizer live on GitHub Pages (no live backend; local Docker/FastAPI for custom uploads).
 >
-> **Status: in development.** Research prototype with two distinct evaluation regimes:
+> **Status: paused (portfolio-ready research prototype).** Not a live production backend; active development is paused here as a resume-ready snapshot with two distinct evaluation regimes:
 > tabular models evaluated on held-out Big Data Bowl 2025 games, and a vision front end evaluated
 > separately on rendered synthetic Set A frames plus 3 real FOX NFL broadcast spot-check frames.
 > End-to-end accuracy drops when vision-mapped coordinates replace true tracking; both numbers are reported below.
