@@ -84,9 +84,9 @@ uvicorn app.server:app --host 0.0.0.0 --port 8000
 Tests & visualizer release verification:
 
 ```bash
-python -m pytest -q                              # 85 passed across 15 pytest modules
-node --test tests/js/state.test.mjs              # visualizer state & hash tests
-node --test tests/js/diagramGeometry.test.mjs    # diagram geometry tests
+python -m pytest -q                              # 94 passed across 16 pytest modules
+node --test tests/js/state.test.mjs              # 26/26 visualizer state & hash tests
+node --test tests/js/diagramGeometry.test.mjs    # 8/8 diagram geometry tests
 python -m src.exportStaticVisualizer             # regenerate docs/visualizer/data.json
 python scripts/build_visualizer_release.py       # stamp release meta/asset versions & release.json
 python scripts/build_visualizer_release.py --check  # fail-closed validation (used in CI)
@@ -96,7 +96,7 @@ python scripts/build_visualizer_release.py --check  # fail-closed validation (us
 
 ### Model weights & fresh-clone note
 
-- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 85 passed across 15 pytest modules run from a fresh clone.
+- **Included in repo:** `models/phase1Bundle.joblib` (`3.00 MiB`) and `models/phase2Bundle.joblib` (`16.14 MiB`) are intentionally tracked so tabular inference, the FastAPI UI on synthetic samples (via color-contour fallback), and all 94 passed across 16 pytest modules run from a fresh clone.
 - **Not included in repo (`*.pt` is gitignored):**
   - `models/setA_detector.pt` (`6.16 MiB`) — retrain locally with `python -m src.renderSetA` followed by `python -m src.trainSetADetector` (requires Big Data Bowl 2025 data).
   - `models/fieldKeypoints.pt` (`1.02 MiB`) — retrain locally with `python -m src.trainKeypointModel` (requires rendered Set A keypoints).
@@ -140,7 +140,7 @@ src/               Part 4 standalone experimental utilities (not yet wired into 
                    src/pipeline/disguiseMotion.py, src/pipeline/roleConstraints.py, src/syntheticManifest.py, src/uncertaintyTools.py
 models/            Tracked LightGBM bundles (phase1/phase2) + metric JSONs (*.pt weights gitignored)
 samples/           8 synthetic test-play PNG/JSON pairs (visualizer uses them as recorded stress examples, incomplete counts 5v10–11v8; overlays/ gitignored)
-tests/             85 passed across 15 pytest modules
+tests/             94 passed across 16 pytest modules + 34 Node tests (state 26, diagram 8)
 docs/              Cropped UI screenshots, failure overlays (docs/failures/), and design notes
 docs/visualizer/   Static recorded visualizer assets (state.js, diagram.js, app.js, style.css, data.json, release.json)
 scripts/           Release stamping & fail-closed validation (build_visualizer_release.py)

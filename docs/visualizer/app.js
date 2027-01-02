@@ -2,10 +2,10 @@
 (function () {
   "use strict";
 
-  const EXPECTED_RELEASE_ID = "part11-a65b5cb9bc6d";
+  const EXPECTED_RELEASE_ID = "part11-32f2be41f2d0";
   const EXPECTED_SCHEMA_VERSION = 2;
-  const EXPECTED_ASSET_VERSION = "05b13e96ec9d";
-  const EXPECTED_DATA_SHA256 = "6a2695000f9a685accb427c3afca5d55d54f51b117c69d541c2c5b8a1a4fab22";
+  const EXPECTED_ASSET_VERSION = "9d23da7382f5";
+  const EXPECTED_DATA_SHA256 = "8a13f5b97c73906c269262eb3db209658db67e5e5024751710a8e2568dd6423f";
 
   const VS = window.VisualizerState;
   const COVERAGE_OPTIONS = (VS && VS.COVERAGE_OPTIONS) || [

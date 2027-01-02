@@ -187,7 +187,7 @@ def computeAndRenderRelease(docsDir):
     "dataSha256": dataSha256,
     "releaseId": releaseId,
     "schemaVersion": 2,
-    "sourceCommit": _getCleanSourceCommit(),
+    "sourceCommit": None,
   }
   renderedFiles[RELEASE_REL_PATH] = (
     json.dumps(releaseManifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
