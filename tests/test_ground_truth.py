@@ -28,6 +28,10 @@ FORBIDDEN_STRINGS = (
   "fumble",
   "LV 40",
   "4th & 12",
+  "Dike",
+  "Chimere Dike",
+  "incomplete deep left",
+  "Cover-2 (Two-High)",
 )
 ESPN_GAME_ID = "401873152"
 PFR_GAME_ID = "202612270rai"

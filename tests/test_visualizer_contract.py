@@ -104,7 +104,7 @@ def test_top_level_schema_v2_keys_and_counts():
   assert data["broadcastCount"] == 3
   assert data["syntheticCount"] == 8
   assert len(data["plays"]) == 11
-  assert data["releaseId"].startswith("part11-")
+  assert data["releaseId"].startswith("part16-")
 
 
 def test_base_rates_and_per_class_base_rates_shape():

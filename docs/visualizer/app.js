@@ -2,10 +2,10 @@
 (function () {
   "use strict";
 
-  const EXPECTED_RELEASE_ID = "part11-0fb51e568911";
+  const EXPECTED_RELEASE_ID = "part16-3ee5715576d9";
   const EXPECTED_SCHEMA_VERSION = 2;
-  const EXPECTED_ASSET_VERSION = "88ebe58f8fbb";
-  const EXPECTED_DATA_SHA256 = "b4f3a03d4d0e21df369a24591f004ff1a9b6d25c0d3012b2755109db2b45dea7";
+  const EXPECTED_ASSET_VERSION = "5e2419545298";
+  const EXPECTED_DATA_SHA256 = "d43ff7e8fd68f588c62216fb176b6ad401279b9a550c318220da2439374840ff";
 
   const VS = window.VisualizerState;
   const COVERAGE_OPTIONS = (VS && VS.COVERAGE_OPTIONS) || [
@@ -53,6 +53,7 @@
     transientNotice: "",
     transientNoticeTimer: null,
     exportStatusTimer: null,
+    exportStatusGeneration: 0,
     diagramWidthBucket: "normal",
     diagramRenderedWidth: 760,
     layers: {
@@ -571,15 +572,20 @@
     };
   }
 
-  function transitionToState(next, options = {}) {
-    if (!state.plays.length) return;
+  function clearExportStatus() {
+    state.exportStatusGeneration += 1;
+    if (state.exportStatusTimer) {
+      clearTimeout(state.exportStatusTimer);
+      state.exportStatusTimer = null;
+    }
     if (el.exportStatus && el.exportStatus.textContent) {
-      if (state.exportStatusTimer) {
-        clearTimeout(state.exportStatusTimer);
-        state.exportStatusTimer = null;
-      }
       el.exportStatus.textContent = "";
     }
+  }
+
+  function transitionToState(next, options = {}) {
+    if (!state.plays.length) return;
+    clearExportStatus();
     const prev = getCurrentCanonicalState();
     const resolvedIdx = Number.isInteger(next.playIndex) && next.playIndex >= 0 && next.playIndex < state.plays.length
       ? next.playIndex
@@ -1509,8 +1515,8 @@
     updateRailFilterState();
 
     const activeRail = el.playRailList && el.playRailList.querySelector('[aria-current="true"]');
-    if (activeRail && typeof activeRail.scrollIntoView === "function" && !opts.skipScroll) {
-      activeRail.scrollIntoView({ block: "nearest", inline: "center" });
+    if (activeRail && !opts.skipScroll) {
+      scrollRailCardIntoView(activeRail);
     }
 
     const isIncompleteSynth = play.source !== "broadcast" && (det.nOffense !== 11 || det.nDefense !== 11);
@@ -1573,19 +1579,43 @@
     syncLayerControlsForView();
   }
 
+  function scrollRailCardIntoView(card) {
+    const scroller = el.playRailList;
+    if (!scroller || !card || typeof scroller.scrollTo !== "function") return;
+    const pad = 12;
+    const sRect = scroller.getBoundingClientRect();
+    const cRect = card.getBoundingClientRect();
+    if (scroller.scrollWidth > scroller.clientWidth + 1) {
+      const targetLeft = scroller.scrollLeft + (cRect.left - sRect.left) - pad;
+      const rightDelta = (cRect.right + pad) - sRect.right;
+      if (cRect.left < sRect.left + pad) {
+        scroller.scrollTo({ left: Math.max(0, targetLeft), behavior: "auto" });
+      } else if (rightDelta > 0) {
+        scroller.scrollTo({ left: scroller.scrollLeft + rightDelta, behavior: "auto" });
+      }
+    }
+    if (scroller.scrollHeight > scroller.clientHeight + 1) {
+      const targetTop = scroller.scrollTop + (cRect.top - sRect.top) - pad;
+      const bottomDelta = (cRect.bottom + pad) - sRect.bottom;
+      if (cRect.top < sRect.top + pad) {
+        scroller.scrollTo({ top: Math.max(0, targetTop), behavior: "auto" });
+      } else if (bottomDelta > 0) {
+        scroller.scrollTo({ top: scroller.scrollTop + bottomDelta, behavior: "auto" });
+      }
+    }
+  }
+
   /* Export v1 Wrapper JSON with clear-then-set rAF live announcement */
   function announceExportStatus(message) {
     if (!el.exportStatus) return;
-    if (state.exportStatusTimer) {
-      clearTimeout(state.exportStatusTimer);
-      state.exportStatusTimer = null;
-    }
-    el.exportStatus.textContent = "";
+    clearExportStatus();
+    const gen = state.exportStatusGeneration;
     requestAnimationFrame(() => {
-      if (!el.exportStatus) return;
+      if (!el.exportStatus || gen !== state.exportStatusGeneration) return;
       el.exportStatus.textContent = message;
     });
     state.exportStatusTimer = setTimeout(() => {
+      if (gen !== state.exportStatusGeneration) return;
       if (el.exportStatus) el.exportStatus.textContent = "";
       state.exportStatusTimer = null;
     }, EXPORT_ANNOUNCE_MS);

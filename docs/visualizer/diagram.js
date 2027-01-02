@@ -17,7 +17,7 @@
   const HASH_OFFSET = 3.08;   // NFL hashes ~6.17 yd apart (±3.08 from center)
   const OUTLIER_DEPTH_YD = 22;
   const ZONE_GAP_YD = 0.35;
-  const EDGE_PAD = 18;
+  const EDGE_PAD = 26;
 
   const TWO_HIGH_FAMILY = new Set(["Cover-2", "Quarters", "Cover-6"]);
   const ONE_HIGH_FAMILY = new Set(["Cover-1", "Cover-3", "Cover-0"]);

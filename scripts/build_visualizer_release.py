@@ -24,7 +24,7 @@ ASSET_REL_PATHS = (
 DATA_REL_PATH = "visualizer/data.json"
 RELEASE_REL_PATH = "visualizer/release.json"
 
-_RE_PART11_ID = re.compile(r"part11-[0-9a-f]{12}")
+_RE_RELEASE_ID = re.compile(r"part(?:11|16)-[0-9a-f]{12}")
 _RE_QUERY_V = re.compile(r"\?v=(?:[0-9a-f]{12}|\d+|__VISUALIZER_ASSET_VERSION__)")
 _RE_DATA_SHA_META = re.compile(
   r'(<meta\s+name="visualizer-data-sha256"\s+content=")([^"]*)(")'
@@ -48,7 +48,7 @@ _RE_JS_ASSET_VERSION_CONST = re.compile(
   r'((?:EXPECTED_ASSET_VERSION|ASSET_VERSION|VISUALIZER_ASSET_VERSION|assetVersion)\s*[:=]\s*["\'])([0-9a-f]{12}|__VISUALIZER_ASSET_VERSION__)(["\'])'
 )
 _RE_JS_RELEASE_ID_CONST = re.compile(
-  r'((?:EXPECTED_RELEASE_ID|RELEASE_ID|VISUALIZER_RELEASE_ID|releaseId)\s*[:=]\s*["\'])(part11-[0-9a-f]{12}|__VISUALIZER_RELEASE_ID__)(["\'])'
+  r'((?:EXPECTED_RELEASE_ID|RELEASE_ID|VISUALIZER_RELEASE_ID|releaseId)\s*[:=]\s*["\'])(part(?:11|16)-[0-9a-f]{12}|__VISUALIZER_RELEASE_ID__)(["\'])'
 )
 
 
@@ -72,7 +72,7 @@ def _atomicWriteBytes(outPath, rawBytes):
 
 def normalizeText(text, relPath):
   """Replace release tokens and previously stamped values with canonical tokens."""
-  text = _RE_PART11_ID.sub(RELEASE_ID_TOKEN, text)
+  text = _RE_RELEASE_ID.sub(RELEASE_ID_TOKEN, text)
   if relPath == "index.html":
     text = _RE_DATA_SHA_META.sub(rf"\g<1>{DATA_SHA256_TOKEN}\g<3>", text)
     text = _RE_DATA_URL_META.sub(rf"\g<1>{DATA_SHA256_TOKEN}\g<3>", text)
@@ -162,7 +162,7 @@ def computeAndRenderRelease(docsDir):
     assetHash.update(b"\n")
 
   assetContentHash = assetHash.hexdigest()
-  releaseId = "part11-" + _sha256Hex(f"{assetContentHash}:{dataContentHash}".encode("utf-8"))[:12]
+  releaseId = "part16-" + _sha256Hex(f"{assetContentHash}:{dataContentHash}".encode("utf-8"))[:12]
   assetVersion = assetContentHash[:12]
 
   finalDataObj = dict(dataObj)
