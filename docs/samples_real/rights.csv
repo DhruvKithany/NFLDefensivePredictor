@@ -3,3 +3,5 @@ real_broadcast_practice.jpg,1024x574,CBS Sports,Raiders vs Broncos (historical p
 ten_lv_3rd_and_6.jpg,1024x523,FOX NFL,TEN @ LV,2026-12-27,FOX NFL,owner_provided,recorded visualizer example,pending_owner_confirmation
 ten_lv_3rd_and_1.jpg,1024x531,FOX NFL,TEN @ LV,2026-12-27,FOX NFL,owner_provided,recorded visualizer example,pending_owner_confirmation
 ten_lv_1st_and_10.jpg,1024x572,FOX NFL,TEN @ LV,2026-12-27,FOX NFL,owner_provided,recorded visualizer example,pending_owner_confirmation
+kaggle_set_b_ha_summary,various,Kaggle nfl-health-and-safety-helmet-assignment,NFL game clips (local only),2027-01-02,NFL / Kaggle,owner_rules_accepted_2027-01-02_cli_verified,local training/eval only (conservative Competition-Use Only pending rules text copy; public_weights_allowed=owner_decision_required),no
+kaggle_set_b_id_summary,various,Kaggle nfl-impact-detection,NFL game clips (local only),2027-01-02,NFL / Kaggle,owner_rules_accepted_2027-01-02_cli_verified,local training/eval only (Competition-Use Only; public_weights_allowed=owner_decision_required),no

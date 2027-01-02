@@ -1,0 +1,111 @@
+# Configuration for NFL Kaggle Set B helmet detection data pipeline.
+# Local data remains strictly gitignored and non-redistributable.
+
+schema_version: 1
+split_seed: 20270102
+split_algorithm_version: group_hash_sha256_v1
+label_policy_version: set_b_helmet_v1
+canonical_family: nfl_kaggle_helmet
+
+paths:
+  raw_root: data/raw/kaggle
+  interim_root: data/interim/kaggle_set_b
+  processed_root: data/processed/kaggle_set_b
+  manifest_root: data/manifests/kaggle_set_b
+  artifacts_root: artifacts/kaggle_set_b
+
+competitions:
+  - slug: nfl-health-and-safety-helmet-assignment
+    source_code: ha
+    display_name: NFL Health and Safety Helmet Assignment
+    image_labels_csv: extracted/image_labels.csv
+    images_dir: extracted/images
+    train_labels_csv: extracted/train_labels.csv
+  - slug: nfl-impact-detection
+    source_code: id
+    display_name: NFL Impact Detection
+    image_labels_csv: extracted/image_labels.csv
+    images_dir: extracted/images
+    train_labels_csv: extracted/train_labels.csv
+
+classes:
+  0: helmet
+
+# Lane A: static image_labels.csv helmet detection policy (set_b_helmet_v1).
+# Any label not listed here must fail closed.
+still_label_actions:
+  Helmet: keep
+  Helmet-Blurred: keep
+  Helmet-Difficult: keep
+  Helmet-Partial: keep
+  Helmet-Sideline: drop
+
+# Lane B: video train_labels.csv filtering policy (set_b_helmet_v1).
+video_drop_identities:
+  - H00
+  - V00
+
+video_visibility_policy:
+  ha_drop_sideline_player: true
+  id_min_visibility: 1
+  id_allow_missing_visibility: true
+
+# Bounding box geometry validation (no silent clipping).
+min_box_width_px: 4
+min_box_height_px: 4
+coordinate_tolerance_px: 1
+include_empty_images: false
+
+# Deterministic split hash thresholds over bucket = sha256[:8] % 10000.
+split_thresholds:
+  bucket_modulus: 10000
+  train_max_bucket: 7000
+  val_max_bucket: 8500
+
+# Video frame sampling defaults (used only after frame indexing is verified).
+video_frame_sampling:
+  train:
+    stride: 15
+    max_frames: 40
+  val:
+    stride: 15
+    max_frames: 40
+  test_gold:
+    stride: 30
+    max_frames: 30
+
+# Frame indexing convention is NOT yet verified against rendered video overlays.
+# Leave null/false until overlay verification proof is recorded.
+video_frame_index_base: null
+video_frame_index_verified: false
+
+audit:
+  max_tracked_file_bytes: 5242880
+  required_ignored_probes:
+    - data/raw/kaggle/probe.txt
+    - data/interim/kaggle_set_b/probe.txt
+    - data/processed/kaggle_set_b/probe.txt
+    - data/manifests/kaggle_set_b/probe.txt
+    - artifacts/kaggle_set_b/probe.txt
+    - data/setB/probe.txt
+    - reports/detector/local_only/probe.txt
+  forbidden_path_prefixes:
+    - data/raw/kaggle/
+    - data/interim/kaggle_set_b/
+    - data/processed/kaggle_set_b/
+    - data/manifests/kaggle_set_b/
+    - artifacts/kaggle_set_b/
+    - data/setB/
+    - data/setb/
+    - reports/detector/local_only/
+  forbidden_extensions:
+    - .mp4
+    - .mov
+    - .avi
+    - .mkv
+    - .pt
+    - .pth
+    - .onnx
+    - .safetensors
+    - .zip
+    - .parquet

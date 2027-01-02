@@ -43,3 +43,17 @@ logs/
 runs/
 *.log
 samples/overlays/
+
+# Kaggle Set B restricted competition data, local only
+data/raw/kaggle/
+data/interim/kaggle_set_b/
+data/processed/kaggle_set_b/
+data/manifests/kaggle_set_b/
+artifacts/kaggle_set_b/
+data/setB/
+data/setb/
+reports/detector/local_only/
+*.mp4
+*.mov
+*.avi
+*.mkv
